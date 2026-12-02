@@ -54,6 +54,28 @@ async function initDb() {
       payment_reference TEXT,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      sid VARCHAR NOT NULL PRIMARY KEY,
+      sess JSON NOT NULL,
+      expire TIMESTAMP(6) NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS user_sessions_expire_idx
+      ON user_sessions (expire);
+
+    CREATE TABLE IF NOT EXISTS tutor_memberships (
+      id SERIAL PRIMARY KEY,
+      tutor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      package_name VARCHAR(20) NOT NULL
+        CHECK (package_name IN ('Basic', 'Plus', 'Premium')),
+      amount INTEGER NOT NULL,
+      daily_limit INTEGER NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'pending',
+      starts_at TIMESTAMPTZ,
+      expires_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
   `);
 }
 
