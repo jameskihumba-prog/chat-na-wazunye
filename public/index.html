@@ -311,6 +311,56 @@ footer p {color:#d1e1d8}
 document.getElementById("year").textContent = new Date().getFullYear();
 </script>
 
+<script>
+document.getElementById("registerForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const form = event.target;
+  const message = document.getElementById("registerMessage");
+  const button = form.querySelector('button[type="submit"]');
+
+  const data = Object.fromEntries(new FormData(form).entries());
+
+  data.languages = data.languages
+    .split(",")
+    .map(language => language.trim())
+    .filter(Boolean);
+
+  if (data.hourlyRate === "") {
+    delete data.hourlyRate;
+  }
+
+  button.disabled = true;
+  button.textContent = "Creating account...";
+  message.textContent = "Please wait...";
+
+  try {
+    const response = await fetch("/api/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Registration failed.");
+    }
+
+    message.textContent = "Success! Your account has been created.";
+    form.reset();
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Create Account";
+  }
+});
+</script>
+
 </body>
   
 /* Improved mobile-friendly design */
