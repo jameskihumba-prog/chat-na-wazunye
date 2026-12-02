@@ -1,14 +1,39 @@
 
-require("dotenv").config();
-
 const express = require("express");
 const path = require("path");
 const bcrypt = require("bcryptjs");
+const session = require("express-session");
+const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
+
+const PgSession = connectPgSimple(session);
 
 const app = express();
 
+app.set("trust proxy", 1);
+
+if (!process.env.SESSION_SECRET) {
+  throw new Error("SESSION_SECRET is missing from environment variables.");
+}
+
 app.use(express.json({ limit: "20kb" }));
+
+app.use(session({
+  store: new PgSession({
+    pool,
+    tableName: "user_sessions",
+    createTableIfMissing: false
+  }),
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  }
+}));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
