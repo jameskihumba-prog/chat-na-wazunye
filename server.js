@@ -185,6 +185,115 @@ app.post("/api/register", async (req, res) => {
   }
 });
 
+// USER LOGIN
+app.post("/api/login", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = req.body.password;
+
+    if (!email || typeof password !== "string") {
+      return res.status(400).json({
+        error: "Enter your email and password."
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT id, full_name, email, country, role, password_hash
+       FROM users
+       WHERE email = $1`,
+      [email]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        error: "Incorrect email or password."
+      });
+    }
+
+    const user = result.rows[0];
+    const passwordMatches = await bcrypt.compare(
+      password,
+      user.password_hash
+    );
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        error: "Incorrect email or password."
+      });
+    }
+
+    req.session.regenerate((err) => {
+      if (err) {
+        console.error("Session error:", err);
+        return res.status(500).json({
+          error: "Unable to start your session."
+        });
+      }
+
+      req.session.user = {
+        id: user.id,
+        fullName: user.full_name,
+        email: user.email,
+        country: user.country,
+        role: user.role
+      };
+
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error("Session save error:", saveError);
+          return res.status(500).json({
+            error: "Unable to save your login session."
+          });
+        }
+
+        return res.json({
+          message: "Login successful.",
+          user: req.session.user
+        });
+      });
+    });
+
+  } catch (error) {
+    console.error("Login error:", error.message);
+    return res.status(500).json({
+      error: "Login failed. Please try again."
+    });
+  }
+});
+
+// CHECK CURRENT LOGIN
+app.get("/api/me", (req, res) => {
+  if (!req.session.user) {
+    return res.json({ loggedIn: false });
+  }
+
+  res.json({
+    loggedIn: true,
+    user: req.session.user
+  });
+});
+
+// USER LOGOUT
+app.post("/api/logout", (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      return res.status(500).json({
+        error: "Could not log out."
+      });
+    }
+
+    res.clearCookie("connect.sid", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production"
+    });
+
+    res.json({
+      message: "You have logged out successfully."
+    });
+  });
+});
+
 // M-PESA PAYMENT CONFIGURATION
 const required = [
   "DARAJA_CONSUMER_KEY",
