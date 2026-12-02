@@ -2,122 +2,323 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tutor Membership | Teach & Earn</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    * { box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutor Membership | Teach & Earn</title>
 
-    body {
-      margin: 0;
-      padding: 25px;
-      font-family: Arial, sans-serif;
-      background: #f1f7f3;
-      color: #183b27;
-    }
+<style>
+:root {
+  --green: #087b50;
+  --dark: #06452f;
+  --light: #eaf7f0;
+  --gold: #e7b64b;
+  --text: #18372b;
+  --muted: #718078;
+}
 
-    .container {
-      max-width: 1000px;
-      margin: 30px auto;
-      text-align: center;
-    }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-    h1 { color: #087b48; }
+body {
+  font-family: Arial, sans-serif;
+  background: #f5faf6;
+  color: var(--text);
+}
 
-    .intro { color: #637468; }
+header {
+  background: white;
+  padding: 18px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 15px rgba(0,0,0,.06);
+}
 
-    .plans {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 20px;
-      margin-top: 35px;
-    }
+.logo {
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--green);
+  text-decoration: none;
+}
 
-    .plan {
-      background: white;
-      padding: 28px 20px;
-      border-radius: 15px;
-      box-shadow: 0 5px 20px #12332612;
-    }
+.logo span { color: var(--gold); }
 
-    .price {
-      font-size: 32px;
-      font-weight: bold;
-      color: #087b48;
-    }
+header a:last-child {
+  color: var(--green);
+  text-decoration: none;
+  font-weight: 700;
+}
 
-    .plan button {
-      width: 100%;
-      padding: 13px;
-      border: 0;
-      border-radius: 8px;
-      background: #087b48;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
+.hero {
+  background: linear-gradient(120deg, #06452f, #0b9863);
+  color: white;
+  text-align: center;
+  padding: 65px 20px;
+}
 
-    .notice {
-      margin-top: 25px;
-      padding: 15px;
-      background: #fff8e5;
-      border-radius: 10px;
-      color: #70541b;
-    }
+.hero h1 {
+  font-size: clamp(30px, 5vw, 43px);
+  margin-bottom: 13px;
+}
 
-    a { color: #087b48; }
-  </style>
+.hero p {
+  color: #e0f1e7;
+  max-width: 600px;
+  margin: auto;
+}
+
+main {
+  max-width: 1120px;
+  margin: auto;
+  padding: 55px 20px;
+}
+
+.heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.heading h2 {
+  color: var(--dark);
+  font-size: 30px;
+  margin-bottom: 9px;
+}
+
+.heading p { color: var(--muted); }
+
+.packages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.card {
+  background: white;
+  border: 1px solid #e0eae3;
+  border-radius: 17px;
+  padding: 30px 25px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.card.popular {
+  border: 2px solid var(--green);
+  position: relative;
+}
+
+.popular-tag {
+  background: var(--green);
+  color: white;
+  text-align: center;
+  border-radius: 30px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  margin: -44px auto 24px;
+}
+
+.card h3 {
+  color: var(--dark);
+  font-size: 23px;
+  margin-bottom: 9px;
+}
+
+.description {
+  color: var(--muted);
+  font-size: 14px;
+  min-height: 42px;
+}
+
+.price {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--green);
+  margin: 20px 0 3px;
+}
+
+.period {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+ul {
+  list-style: none;
+  margin-bottom: 25px;
+  flex-grow: 1;
+}
+
+li {
+  padding: 10px 0;
+  border-bottom: 1px solid #edf1ed;
+  font-size: 14px;
+}
+
+li::before {
+  content: "✓";
+  color: var(--green);
+  font-weight: bold;
+  margin-right: 9px;
+}
+
+button {
+  width: 100%;
+  border: none;
+  padding: 14px;
+  border-radius: 9px;
+  background: var(--green);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover { background: var(--dark); }
+
+.popular button {
+  background: var(--gold);
+  color: var(--dark);
+}
+
+.note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 30px;
+  line-height: 1.7;
+}
+
+footer {
+  background: var(--dark);
+  color: #d9eae0;
+  text-align: center;
+  padding: 25px 15px;
+  font-size: 14px;
+}
+
+@media(max-width: 800px) {
+  .packages { grid-template-columns: 1fr; }
+  .card.popular { margin-top: 12px; }
+  header { padding: 16px 5%; }
+}
+</style>
 </head>
+
 <body>
 
-<div class="container">
+<header>
+  <a href="/" class="logo">Teach <span>&</span> Earn</a>
+  <a href="/login.html">Log out / Login</a>
+</header>
+
+<section class="hero">
   <h1>Choose Your Tutor Membership</h1>
-  <p class="intro">
-    Select a monthly membership to connect with potential learners.
+  <p>
+    Grow your teaching opportunities and connect with learners
+    from around the world.
+  </p>
+</section>
+
+<main>
+
+  <div class="heading">
+    <h2>Simple and Affordable Packages</h2>
+    <p>Select a monthly plan that suits your teaching goals.</p>
+  </div>
+
+  <div class="packages">
+
+    <div class="card">
+      <h3>Basic</h3>
+      <p class="description">A great starting point for new tutors.</p>
+
+      <div class="price">KES 100</div>
+      <p class="period">Per month</p>
+
+      <ul>
+        <li>Up to 3 potential learner matches daily</li>
+        <li>Worldwide tutor visibility</li>
+        <li>Monthly membership</li>
+        <li>Access to the tutor platform</li>
+      </ul>
+
+      <button type="button" onclick="choosePackage('Basic')">
+        Choose Basic
+      </button>
+    </div>
+
+    <div class="card popular">
+      <div class="popular-tag">MOST POPULAR</div>
+      <h3>Plus</h3>
+      <p class="description">For tutors ready to grow their reach.</p>
+
+      <div class="price">KES 300</div>
+      <p class="period">Per month</p>
+
+      <ul>
+        <li>Up to 7 potential learner matches daily</li>
+        <li>Worldwide tutor visibility</li>
+        <li>Monthly membership</li>
+        <li>Access to the tutor platform</li>
+      </ul>
+
+      <button type="button" onclick="choosePackage('Plus')">
+        Choose Plus
+      </button>
+    </div>
+
+    <div class="card">
+      <h3>Premium</h3>
+      <p class="description">For tutors seeking more opportunities.</p>
+
+      <div class="price">KES 600</div>
+      <p class="period">Per month</p>
+
+      <ul>
+        <li>Up to 15 potential learner matches daily</li>
+        <li>Worldwide tutor visibility</li>
+        <li>Monthly membership</li>
+        <li>Access to the tutor platform</li>
+      </ul>
+
+      <button type="button" onclick="choosePackage('Premium')">
+        Choose Premium
+      </button>
+    </div>
+
+  </div>
+
+  <p class="note">
+    Daily limits refer to potential learner matches, not guaranteed
+    customers or earnings.<br>
+    Membership is for tutors. Learners can register and use the
+    learner platform for free.
   </p>
 
-  <div class="plans">
+  <p id="message" class="note" role="status"></p>
 
-    <div class="plan">
-      <h2>Basic</h2>
-      <div class="price">KES 100</div>
-      <p>Per month</p>
-      <p>Up to 3 potential learner matches per day</p>
-      <button onclick="selectPlan('Basic')">Choose Basic</button>
-    </div>
+</main>
 
-    <div class="plan">
-      <h2>Plus</h2>
-      <div class="price">KES 300</div>
-      <p>Per month</p>
-      <p>Up to 7 potential learner matches per day</p>
-      <button onclick="selectPlan('Plus')">Choose Plus</button>
-    </div>
-
-    <div class="plan">
-      <h2>Premium</h2>
-      <div class="price">KES 600</div>
-      <p>Per month</p>
-      <p>Up to 15 potential learner matches per day</p>
-      <button onclick="selectPlan('Premium')">Choose Premium</button>
-    </div>
-
-  </div>
-
-  <div class="notice" id="notice">
-    Choose a package to continue. Payment activation will be connected after the payment system is completed.
-  </div>
-
-  <p><a href="/login.html">Log out / Return to login</a></p>
-</div>
+<footer>
+  <strong>Teach & Earn</strong>
+  <p>Learn. Teach. Connect. Grow.</p>
+  <p>© <span id="year"></span> Teach & Earn. All rights reserved.</p>
+</footer>
 
 <script>
-  function selectPlan(plan) {
-    document.getElementById("notice").textContent =
-      plan + " selected. Payment is not yet enabled. Your membership will not activate until payment integration is completed.";
-  }
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+
+function choosePackage(packageName) {
+  document.getElementById("message").textContent =
+    packageName + " selected. Membership payment setup is coming next.";
+}
 </script>
 
 </body>
