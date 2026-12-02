@@ -237,9 +237,63 @@ footer p {color:#d1e1d8}
   </p>
 </section>
 
-<section class="content">
-  <div class="panel" style="text-align:center">
-    <h2>Ready to teach or learn?</h2>
+
+<section class="content" id="register">
+  <div class="section-heading">
+    <h2>Join Teach & Earn</h2>
+    <p>Create your free account as a tutor or learner.</p>
+  </div>
+
+  <div class="panel" style="max-width:650px;margin:auto">
+    <form id="registerForm">
+      <label>Full name</label>
+      <input name="fullName" required maxlength="150"
+        style="width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>Email address</label>
+      <input name="email" type="email" required
+        style="width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>Phone number</label>
+      <input name="phone" type="tel"
+        style="width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>Country</label>
+      <input name="country" required
+        style="width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>Register as</label>
+      <select name="role" required
+        style="width:100%;padding:12px;margin:8px 0 16px">
+        <option value="learner">Learner</option>
+        <option value="tutor">Tutor</option>
+      </select>
+
+      <label>Languages (separate with commas)</label>
+      <input name="languages"
+        placeholder="English, Swahili, French"
+        style="width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>Hourly lesson rate (tutors only, KES)</label>
+      <input name="hourlyRate" type="number" min="1"
+        placeholder="e.g. 500"
+        style="width:100%;padding:12px;margin:8px 0 16px">
+
+      <label>Password (at least 8 characters)</label>
+      <input name="password" type="password" required
+        minlength="8" maxlength="72" autocomplete="new-password"
+        style="width:100%;padding:12px;margin:8px 0 16px">
+
+      <button type="submit" class="btn primary"
+        style="width:100%;border:0;cursor:pointer">
+        Create Account
+      </button>
+
+      <p id="registerMessage" role="status"></p>
+    </form>
+  </div>
+</section>
+
     <p>Join Teach & Earn and connect through language learning.</p>
     <p>Registration and account features are coming in the next development step.</p>
   </div>
