@@ -2,194 +2,253 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login | Teach & Earn</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | Teach & Earn</title>
 
-  <style>
-    * { box-sizing: border-box; }
+<style>
+:root {
+  --green: #087b50;
+  --dark: #06452f;
+  --light: #eaf7f0;
+  --gold: #e7b64b;
+  --text: #18372b;
+  --muted: #718078;
+}
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f1f7f3;
-      color: #183b27;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-    .container {
-      background: white;
-      width: 100%;
-      max-width: 420px;
-      padding: 32px 25px;
-      border-radius: 16px;
-      box-shadow: 0 5px 25px rgba(0,0,0,.08);
-    }
+body {
+  min-height: 100vh;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #06452f, #0b9863);
+  font-family: Arial, sans-serif;
+}
 
-    h1 {
-      text-align: center;
-      margin-top: 0;
-      color: #176b3a;
-    }
+.container {
+  width: 100%;
+  max-width: 440px;
+  background: white;
+  padding: 40px 35px;
+  border-radius: 20px;
+  box-shadow: 0 20px 55px rgba(0,0,0,.2);
+}
 
-    p {
-      text-align: center;
-      color: #637468;
-    }
+.logo {
+  text-align: center;
+  color: var(--green);
+  font-size: 29px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
 
-    label {
-      display: block;
-      margin: 18px 0 7px;
-      font-weight: bold;
-    }
+.logo span { color: var(--gold); }
 
-    input {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #ccd8ce;
-      border-radius: 8px;
-      font-size: 16px;
-    }
+.subtitle {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 35px;
+}
 
-    .show-password {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      font-weight: normal;
-    }
+.welcome {
+  text-align: center;
+  margin-bottom: 27px;
+}
 
-    .show-password input {
-      width: auto;
-    }
+.welcome h2 {
+  color: var(--dark);
+  font-size: 25px;
+  margin-bottom: 8px;
+}
 
-    button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 22px;
-      border: 0;
-      border-radius: 8px;
-      background: #176b3a;
-      color: white;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-    }
+.welcome p {
+  color: var(--muted);
+  font-size: 14px;
+}
 
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
+label {
+  display: block;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
 
-    #message {
-      margin-top: 15px;
-      text-align: center;
-      color: #b42318;
-    }
+input {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 20px;
+  border: 1px solid #dce7df;
+  border-radius: 9px;
+  background: #fbfdfb;
+  font-size: 15px;
+  outline: none;
+}
 
-    .links {
-      text-align: center;
-      margin-top: 22px;
-      line-height: 2;
-    }
+input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(8,123,80,.1);
+}
 
-    a {
-      color: #176b3a;
-      font-weight: bold;
-    }
-  </style>
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: var(--green);
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  background: var(--dark);
+  transform: translateY(-2px);
+}
+
+button:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.message {
+  text-align: center;
+  font-size: 14px;
+  margin-top: 17px;
+}
+
+.register {
+  text-align: center;
+  margin-top: 27px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+a {
+  color: var(--green);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.back {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+@media(max-width: 480px) {
+  .container { padding: 32px 23px; }
+}
+</style>
 </head>
 
 <body>
-  <main class="container">
-    <h1>Teach & Earn</h1>
-    <p>Welcome back! Log in to your account.</p>
 
-    <form id="loginForm">
-      <label for="email">Email address</label>
-      <input
-        type="email"
-        id="email"
-        required
-        autocomplete="email"
-      >
+<div class="container">
 
-      <label for="password">Password</label>
-      <input
-        type="password"
-        id="password"
-        required
-        autocomplete="current-password"
-      >
+  <div class="logo">Teach <span>&</span> Earn</div>
+  <p class="subtitle">Learn. Teach. Connect. Grow.</p>
 
-      <label class="show-password">
-        <input type="checkbox" id="showPassword">
-        Show Password
-      </label>
+  <div class="welcome">
+    <h2>Welcome Back!</h2>
+    <p>Log in to continue your journey with us.</p>
+  </div>
 
-      <button type="submit" id="loginButton">Log In</button>
-      <div id="message" role="alert"></div>
-    </form>
+  <form id="loginForm">
 
-    <div class="links">
-      <a href="/">About Teach & Earn</a><br>
-      <a href="/register.html">Create an account</a>
-    </div>
-  </main>
+    <label for="email">Email Address</label>
+    <input
+      id="email"
+      type="email"
+      placeholder="Enter your email"
+      autocomplete="email"
+      required
+    >
 
-  <script>
-    const form = document.getElementById("loginForm");
-    const message = document.getElementById("message");
-    const button = document.getElementById("loginButton");
+    <label for="password">Password</label>
+    <input
+      id="password"
+      type="password"
+      placeholder="Enter your password"
+      autocomplete="current-password"
+      required
+    >
 
-    document.getElementById("showPassword")
-      .addEventListener("change", function() {
-        document.getElementById("password").type =
-          this.checked ? "text" : "password";
-      });
+    <button type="submit" id="loginButton">
+      Log In →
+    </button>
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
+    <p class="message" id="message" role="status"></p>
 
-      message.textContent = "";
-      button.disabled = true;
-      button.textContent = "Logging in...";
+  </form>
 
-      try {
-        const response = await fetch("/api/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          credentials: "same-origin",
-          body: JSON.stringify({
-            email: document.getElementById("email").value,
-            password: document.getElementById("password").value
-          })
-        });
+  <div class="register">
+    Don't have an account?
+    <a href="/register.html">Create Account</a>
+  </div>
 
-        const data = await response.json();
+  <a href="/" class="back">← Back to homepage</a>
 
-        if (!response.ok) {
-          throw new Error(data.error || "Login failed.");
-        }
+</div>
 
-        if (data.user.role === "tutor") {
-          window.location.href = "/packages.html";
-        } else {
-          window.location.href = "/dashboard.html";
-        }
+<script>
+const form = document.getElementById("loginForm");
+const message = document.getElementById("message");
+const button = document.getElementById("loginButton");
 
-      } catch (error) {
-        message.textContent = error.message;
-        button.disabled = false;
-        button.textContent = "Log In";
-      }
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  message.textContent = "";
+  message.style.color = "#b42318";
+  button.disabled = true;
+  button.textContent = "Logging in...";
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ email, password })
     });
-  </script>
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Login failed.");
+    }
+
+    message.style.color = "#087b50";
+    message.textContent = "Login successful! Redirecting...";
+
+    if (result.user.role === "tutor") {
+      window.location.href = "/packages.html";
+    } else {
+      window.location.href = "/dashboard.html";
+    }
+
+  } catch (error) {
+    message.textContent = error.message;
+    button.disabled = false;
+    button.textContent = "Log In →";
+  }
+});
+</script>
+
 </body>
 </html>
