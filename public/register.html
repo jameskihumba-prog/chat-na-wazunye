@@ -26,9 +26,7 @@
     }
 
     h1, .subtitle { text-align: center; }
-
     h1 { color: #087b48; }
-
     .subtitle { color: #64756d; }
 
     label {
@@ -43,6 +41,18 @@
       border: 1px solid #d5e1d9;
       border-radius: 8px;
       font-size: 16px;
+    }
+
+    .show-password {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-weight: normal;
+    }
+
+    .show-password input {
+      width: auto;
     }
 
     button {
@@ -110,13 +120,15 @@
     <input name="hourlyRate" type="number" min="1" max="1000000"
       placeholder="e.g. 500">
 
-    <label>Password (at least 8 characters)</label>
-    <input name="password" type="password" required
-      <label style="display:block; margin-top:10px;">
-  <input type="checkbox" id="showPassword">
-  Show Password
-</label>
-      minlength="8" maxlength="72" autocomplete="new-password">
+    <label for="password">Password (at least 8 characters)</label>
+    <input id="password" name="password" type="password"
+      required minlength="8" maxlength="72"
+      autocomplete="new-password">
+
+    <label class="show-password">
+      <input type="checkbox" id="showPassword">
+      Show Password
+    </label>
 
     <button type="submit">Create Account</button>
     <p id="registerMessage" role="status"></p>
@@ -130,6 +142,11 @@
 </div>
 
 <script>
+document.getElementById("showPassword").addEventListener("change", function() {
+  document.getElementById("password").type =
+    this.checked ? "text" : "password";
+});
+
 document.getElementById("registerForm").addEventListener("submit", async function(event) {
   event.preventDefault();
 
@@ -184,11 +201,6 @@ document.getElementById("registerForm").addEventListener("submit", async functio
   }
 });
 </script>
-<script>
-  document.getElementById("showPassword").addEventListener("change", function () {
-    document.getElementById("password").type =
-      this.checked ? "text" : "password";
-  });
-</script>
+
 </body>
 </html>
