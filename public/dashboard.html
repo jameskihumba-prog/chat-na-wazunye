@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learner Dashboard | Teach & Earn</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f7f3;
+      color: #183b27;
+    }
+
+    header {
+      background: #087b48;
+      color: white;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h2 { margin: 0; }
+
+    .logout {
+      background: white;
+      color: #087b48;
+      padding: 10px 16px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    .welcome {
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px #12332610;
+    }
+
+    .welcome h1 { color: #087b48; }
+
+    .free {
+      color: #087b48;
+      font-weight: bold;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-top: 25px;
+    }
+
+    .feature {
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px #12332610;
+    }
+
+    .feature h3 { color: #087b48; }
+
+    .feature p {
+      color: #637468;
+      line-height: 1.6;
+    }
+
+    .feature button {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 8px;
+      background: #087b48;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #status {
+      margin-top: 20px;
+      padding: 15px;
+      background: #fff8e5;
+      border-radius: 9px;
+      color: #70541b;
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #637468;
+    }
+
+    @media (max-width: 500px) {
+      header { padding: 16px; }
+      .container { margin: 15px auto; padding: 14px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h2>Teach & Earn</h2>
+  <a href="#" class="logout" id="logoutButton">Log Out</a>
+</header>
+
+<main class="container">
+
+  <section class="welcome">
+    <h1>Welcome, <span id="learnerName">Learner</span>!</h1>
+
+    <p>
+      Welcome to your learning dashboard. Connect with language tutors
+      from around the world and improve your communication skills.
+    </p>
+
+    <p class="free">Your learner account is FREE.</p>
+  </section>
+
+  <section class="features">
+
+    <div class="feature">
+      <h3>Find a Tutor</h3>
+      <p>Discover tutors who can help you learn a new language.</p>
+      <button onclick="showMessage('Tutor discovery is coming soon!')">
+        Find Tutors
+      </button>
+    </div>
+
+    <div class="feature">
+      <h3>Text Chat</h3>
+      <p>Practise languages through written conversations.</p>
+      <button onclick="showMessage('Text chat is coming soon!')">
+        Start Chatting
+      </button>
+    </div>
+
+    <div class="feature">
+      <h3>Voice Calls</h3>
+      <p>Improve your speaking and listening skills with tutors.</p>
+      <button onclick="showMessage('Voice calls are coming soon!')">
+        Voice Learning
+      </button>
+    </div>
+
+    <div class="feature">
+      <h3>Video Calls</h3>
+      <p>Learn face-to-face with tutors around the world.</p>
+      <button onclick="showMessage('Video calls are coming soon!')">
+        Video Learning
+      </button>
+    </div>
+
+  </section>
+
+  <div id="status" role="status"></div>
+
+</main>
+
+<footer>
+  Teach & Earn — Learn Languages. Connect Globally.
+</footer>
+
+<script>
+  async function loadDashboard() {
+    try {
+      const response = await fetch("/api/me", {
+        credentials: "same-origin"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.loggedIn) {
+        window.location.href = "/login.html";
+        return;
+      }
+
+      if (data.user.role !== "learner") {
+        window.location.href = "/packages.html";
+        return;
+      }
+
+      document.getElementById("learnerName").textContent =
+        data.user.fullName || "Learner";
+
+    } catch (error) {
+      window.location.href = "/login.html";
+    }
+  }
+
+  function showMessage(message) {
+    const status = document.getElementById("status");
+    status.textContent = message;
+    status.style.display = "block";
+  }
+
+  document.getElementById("logoutButton").addEventListener("click", async function(event) {
+    event.preventDefault();
+
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST",
+        credentials: "same-origin"
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout failed. Please try again.");
+      }
+
+      window.location.href = "/login.html";
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  });
+
+  loadDashboard();
+</script>
+
+</body>
+</html>
