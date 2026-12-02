@@ -1,65 +1,261 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chat na Wazunye | M-Pesa Payments</title>
-<meta name="description" content="Make a fast and secure M-Pesa payment to Chat na Wazunye.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach & Earn | Chat, Teach and Get Paid Hourly</title>
+<meta name="description" content="Teach languages online, connect with learners and earn money for completed lessons.">
 <style>
-:root{--green:#087b48;--dark:#123326;--muted:#64756d;--line:#e2ebe6;--bg:#f4f8f5}
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--dark)}
-header{background:#fff;border-bottom:1px solid var(--line);padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
-.brand{font-size:20px;font-weight:800}.brand span{color:var(--green)}.tag{font-size:12px;color:var(--muted)}
-main{max-width:980px;margin:54px auto;padding:0 20px;display:grid;grid-template-columns:1fr 420px;gap:38px;align-items:center}
-h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:14px 0}.intro{color:var(--muted);font-size:17px;line-height:1.6;max-width:470px}
-.pill{display:inline-block;background:#e3f4eb;color:var(--green);padding:8px 13px;border-radius:30px;font-size:12px;font-weight:bold}
-.points{margin-top:28px;display:grid;gap:13px;color:#43564c}.points div:before{content:"✓";color:var(--green);font-weight:bold;margin-right:10px}
-.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 16px 45px #12332612}
-.card h2{margin:0 0 8px;font-size:23px}.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 22px}
-label{display:block;font-size:13px;font-weight:bold;margin:17px 0 8px}
-input{width:100%;padding:15px;border:1px solid #d5e1da;border-radius:11px;font-size:16px;outline:none}
-input:focus{border-color:var(--green);box-shadow:0 0 0 3px #087b4818}
-button{width:100%;border:0;border-radius:11px;background:var(--green);color:white;padding:16px;font-size:16px;font-weight:bold;margin-top:20px;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}.secure{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
-.notice{display:none;margin-top:16px;padding:13px;border-radius:10px;font-size:14px;line-height:1.5;background:#eef7f1;color:#165c39}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px}
-@media(max-width:760px){main{grid-template-columns:1fr;margin:30px auto;gap:25px}.card{padding:23px}header{padding:16px 5%}}
+:root {
+  --green:#087b48;
+  --dark:#123326;
+  --muted:#64756d;
+  --bg:#f4f8f5;
+  --line:#e2ebe6;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--dark);
+}
+header {
+  background:white;
+  padding:18px 7%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--line);
+}
+.logo {font-size:23px;font-weight:800}
+.logo span {color:var(--green)}
+nav a {
+  text-decoration:none;
+  color:var(--dark);
+  margin-left:20px;
+  font-weight:bold;
+  font-size:14px;
+}
+.hero {
+  max-width:1100px;
+  margin:70px auto;
+  padding:20px;
+  display:grid;
+  grid-template-columns:1.2fr 1fr;
+  gap:40px;
+  align-items:center;
+}
+.pill {
+  display:inline-block;
+  background:#e3f4eb;
+  color:var(--green);
+  padding:9px 15px;
+  border-radius:30px;
+  font-weight:bold;
+  font-size:12px;
+}
+h1 {
+  font-size:clamp(38px,6vw,62px);
+  line-height:1.05;
+  margin:20px 0;
+}
+h1 span {color:var(--green)}
+.intro {
+  color:var(--muted);
+  font-size:18px;
+  line-height:1.7;
+}
+.actions {display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn {
+  display:inline-block;
+  padding:15px 23px;
+  border-radius:10px;
+  text-decoration:none;
+  font-weight:bold;
+}
+.primary {background:var(--green);color:white}
+.secondary {border:1px solid var(--green);color:var(--green)}
+.hero-card {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:30px;
+  box-shadow:0 15px 40px #12332612;
+}
+.hero-card h2 {margin-top:0}
+.feature {
+  padding:13px 0;
+  border-bottom:1px solid var(--line);
+  color:#43564c;
+}
+section.content {
+  max-width:1100px;
+  margin:60px auto;
+  padding:20px;
+}
+.section-heading {text-align:center;margin-bottom:30px}
+.section-heading p {color:var(--muted)}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:20px;
+}
+.panel {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:25px;
+}
+.panel h3 {margin-top:0}
+.price {
+  font-size:30px;
+  color:var(--green);
+  font-weight:bold;
+}
+.price small {font-size:13px;color:var(--muted)}
+ul {padding-left:20px;color:var(--muted);line-height:2}
+.highlight {border:2px solid var(--green)}
+.note {
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+  margin-top:22px;
+}
+footer {
+  background:#123326;
+  color:white;
+  text-align:center;
+  padding:30px 15px;
+  margin-top:70px;
+}
+footer p {color:#d1e1d8}
+@media(max-width:750px) {
+  header {padding:16px 5%;flex-wrap:wrap;gap:15px}
+  nav a {margin-left:10px}
+  .hero {grid-template-columns:1fr;margin:30px auto}
+  .grid {grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-<header><div><div class="brand">Chat na <span>Wazunye</span></div><div class="tag">Simple • Convenient • M-Pesa</div></div><div class="tag">Kenya · KES</div></header>
+
+<header>
+  <div class="logo">Teach <span>& Earn</span></div>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#membership">Membership</a>
+  </nav>
+</header>
+
 <main>
-<section>
-<div class="pill">PAYMENTS MADE SIMPLE</div>
-<h1>Pay easily with<br><span style="color:var(--green)">M-Pesa.</span></h1>
-<p class="intro">Welcome to Chat na Wazunye. Enter your payment details and we'll send an M-Pesa payment prompt to your phone.</p>
-<div class="points"><div>Fast STK Push payment request</div><div>Pay securely from your M-Pesa menu</div><div>Payment confirmation after processing</div></div>
+<section class="hero">
+  <div>
+    <div class="pill">LEARN • TEACH • EARN</div>
+    <h1>Chat, Teach and <span>Get Paid Hourly.</span></h1>
+    <p class="intro">
+      Share your language skills with learners around the world.
+      Connect through conversations, teach online and earn money
+      for completed lessons.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="#membership">Become a Tutor</a>
+      <a class="btn secondary" href="#how">Find a Tutor</a>
+    </div>
+  </div>
+
+  <div class="hero-card">
+    <h2>Welcome to Teach & Earn</h2>
+    <div class="feature">✓ Teach languages you know</div>
+    <div class="feature">✓ Connect with potential learners</div>
+    <div class="feature">✓ Set your hourly lesson rate</div>
+    <div class="feature">✓ Earn from completed lessons</div>
+  </div>
 </section>
-<section class="card">
-<h2>Make a payment</h2>
-<p class="sub">Enter the phone number registered with M-Pesa and the amount you wish to pay.</p>
-<form id="payForm">
-<label for="phone">M-Pesa phone number</label>
-<input id="phone" name="phone" type="tel" inputmode="tel" placeholder="07XXXXXXXX" value="0729595813" required>
-<label for="amount">Amount (KES)</label>
-<input id="amount" name="amount" type="number" min="1" max="150000" step="1" placeholder="e.g. 500" required>
-<button id="payButton" type="submit">Pay Now with M-Pesa</button>
-</form>
-<div class="notice" id="notice" role="status"></div>
-<div class="secure">🔒 Your payment request is processed through Safaricom Daraja.</div>
+
+<section class="content" id="how">
+  <div class="section-heading">
+    <h2>How Teach & Earn Works</h2>
+    <p>A simple platform for tutors and language learners.</p>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <h3>1. Join</h3>
+      <p>Register as a tutor or learner and create your profile.</p>
+    </div>
+    <div class="panel">
+      <h3>2. Connect</h3>
+      <p>Learners find tutors who teach the languages they want to learn.</p>
+    </div>
+    <div class="panel">
+      <h3>3. Learn and Earn</h3>
+      <p>Arrange lessons. Tutors earn according to completed lessons and agreed rates.</p>
+    </div>
+  </div>
+</section>
+
+<section class="content" id="membership">
+  <div class="section-heading">
+    <h2>Tutor Membership Packages</h2>
+    <p>Choose a monthly package to access potential learner matches.</p>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>Basic</h3>
+      <div class="price">KES 100 <small>/ month</small></div>
+      <ul>
+        <li>Up to 3 potential learner matches daily</li>
+        <li>Tutor profile</li>
+        <li>Monthly membership</li>
+      </ul>
+    </div>
+
+    <div class="panel highlight">
+      <h3>Plus</h3>
+      <div class="price">KES 300 <small>/ month</small></div>
+      <ul>
+        <li>Up to 7 potential learner matches daily</li>
+        <li>Tutor profile</li>
+        <li>Monthly membership</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Premium</h3>
+      <div class="price">KES 600 <small>/ month</small></div>
+      <ul>
+        <li>Up to 15 potential learner matches daily</li>
+        <li>Tutor profile</li>
+        <li>Monthly membership</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">
+    Match limits are maximum potential learner matches, not guaranteed customers or earnings.
+  </p>
+</section>
+
+<section class="content">
+  <div class="panel" style="text-align:center">
+    <h2>Ready to teach or learn?</h2>
+    <p>Join Teach & Earn and connect through language learning.</p>
+    <p>Registration and account features are coming in the next development step.</p>
+  </div>
 </section>
 </main>
-<footer>© <span id="year"></span> Chat na Wazunye · Need help? WhatsApp 0729595813</footer>
+
+<footer>
+  <strong>Teach & Earn</strong>
+  <p>Chat, Teach and Get Paid Hourly</p>
+  <p>Kenya · All prices in KES</p>
+  <p>© <span id="year"></span> Teach & Earn</p>
+</footer>
+
 <script>
-document.getElementById('year').textContent=new Date().getFullYear();
-const form=document.getElementById('payForm'), btn=document.getElementById('payButton'), notice=document.getElementById('notice');
-form.addEventListener('submit',async e=>{
- e.preventDefault(); notice.style.display='block'; notice.textContent='Sending your M-Pesa prompt…'; btn.disabled=true;
- try{
-  const res=await fetch('/api/stkpush',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:document.getElementById('phone').value,amount:document.getElementById('amount').value})});
-  const data=await res.json(); if(!res.ok) throw new Error(data.error||'Could not start payment.');
-  notice.textContent=data.message||'Request sent. Check your phone and enter your M-Pesa PIN to complete payment.';
- }catch(err){notice.textContent=err.message; }
- finally{btn.disabled=false;}
-});
+document.getElementById("year").textContent = new Date().getFullYear();
 </script>
-</body></html>
+
+</body>
+</html>
