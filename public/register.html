@@ -2,178 +2,303 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Register | Teach & Earn</title>
-  <style>
-    * { box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account | Teach & Earn</title>
 
-    body {
-      margin: 0;
-      padding: 20px;
-      font-family: Arial, sans-serif;
-      background: #f1f7f3;
-      color: #183b27;
-    }
+<style>
+:root {
+  --green: #087b50;
+  --dark: #06452f;
+  --light: #eaf7f0;
+  --gold: #e7b64b;
+  --text: #18372b;
+  --muted: #718078;
+}
 
-    .container {
-      max-width: 600px;
-      margin: 30px auto;
-      background: white;
-      padding: 28px;
-      border-radius: 16px;
-      box-shadow: 0 5px 25px #12332612;
-    }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-    h1, .subtitle { text-align: center; }
-    h1 { color: #087b48; }
-    .subtitle { color: #64756d; }
+body {
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #06452f, #0b9863);
+  padding: 25px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-    label {
-      display: block;
-      font-weight: bold;
-      margin: 16px 0 7px;
-    }
+.container {
+  width: 100%;
+  max-width: 560px;
+  background: white;
+  padding: 38px;
+  border-radius: 20px;
+  box-shadow: 0 20px 55px rgba(0,0,0,.2);
+}
 
-    input, select {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #d5e1d9;
-      border-radius: 8px;
-      font-size: 16px;
-    }
+.logo {
+  text-align: center;
+  color: var(--green);
+  font-size: 27px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
 
-    .show-password {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      font-weight: normal;
-    }
+.logo span { color: var(--gold); }
 
-    .show-password input {
-      width: auto;
-    }
+.subtitle {
+  text-align: center;
+  color: var(--muted);
+  margin-bottom: 28px;
+  font-size: 14px;
+}
 
-    button {
-      width: 100%;
-      padding: 15px;
-      margin-top: 22px;
-      background: #087b48;
-      color: white;
-      border: 0;
-      border-radius: 8px;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-    }
+h2 {
+  color: var(--dark);
+  font-size: 23px;
+  margin-bottom: 7px;
+}
 
-    button:disabled { opacity: .6; }
+.intro {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 23px;
+}
 
-    #registerMessage {
-      text-align: center;
-      line-height: 1.5;
-    }
+label {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
 
-    .links {
-      text-align: center;
-      margin-top: 20px;
-      line-height: 2;
-    }
+input, select {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #dce7df;
+  border-radius: 9px;
+  font-size: 15px;
+  outline: none;
+  background: #fbfdfb;
+  margin-bottom: 17px;
+}
 
-    a {
-      color: #087b48;
-      font-weight: bold;
-    }
-  </style>
+input:focus, select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(8,123,80,.1);
+}
+
+.role-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 19px;
+}
+
+.role-option {
+  border: 1px solid #dce7df;
+  border-radius: 10px;
+  padding: 14px;
+  cursor: pointer;
+  text-align: center;
+  background: #fbfdfb;
+}
+
+.role-option:has(input:checked) {
+  border: 2px solid var(--green);
+  background: var(--light);
+}
+
+.role-option input {
+  width: auto;
+  margin: 0 5px 0 0;
+}
+
+.role-option label {
+  display: inline;
+  cursor: pointer;
+}
+
+button {
+  width: 100%;
+  border: none;
+  padding: 15px;
+  border-radius: 10px;
+  background: var(--green);
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  background: var(--dark);
+  transform: translateY(-2px);
+}
+
+button:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.message {
+  margin-top: 15px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.login-link {
+  text-align: center;
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+a {
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back {
+  display: block;
+  text-align: center;
+  margin-top: 17px;
+  font-size: 13px;
+}
+
+@media(max-width: 500px) {
+  .container { padding: 27px 20px; }
+  body { padding: 15px 10px; }
+}
+</style>
 </head>
+
 <body>
 
 <div class="container">
-  <h1>Join Teach & Earn</h1>
-  <p class="subtitle">Create your free account as a tutor or learner.</p>
+
+  <div class="logo">Teach <span>&</span> Earn</div>
+  <p class="subtitle">Learn. Teach. Connect. Grow.</p>
+
+  <h2>Create Your Account</h2>
+  <p class="intro">Join our worldwide language learning community.</p>
 
   <form id="registerForm">
 
-    <label>Full name</label>
-    <input name="fullName" required maxlength="150">
+    <label for="fullName">Full Name</label>
+    <input id="fullName" name="fullName" type="text"
+      placeholder="Enter your full name" required>
 
-    <label>Email address</label>
-    <input name="email" type="email" required maxlength="255">
+    <label for="email">Email Address</label>
+    <input id="email" name="email" type="email"
+      placeholder="you@example.com" required>
 
-    <label>Phone number</label>
-    <input name="phone" type="tel">
+    <label for="phone">Phone Number</label>
+    <input id="phone" name="phone" type="tel"
+      placeholder="Enter your phone number">
 
-    <label>Country</label>
-    <input name="country" required maxlength="100">
+    <label for="country">Country</label>
+    <input id="country" name="country" type="text"
+      placeholder="Your country">
 
-    <label>Register as</label>
-    <select name="role" required>
-      <option value="learner">Learner</option>
-      <option value="tutor">Tutor</option>
-    </select>
+    <label>I want to join as:</label>
+    <div class="role-box">
+      <div class="role-option">
+        <input type="radio" id="learner" name="role"
+          value="learner" checked>
+        <label for="learner">📚 Learner</label>
+      </div>
 
-    <label>Languages (separate with commas)</label>
-    <input name="languages" placeholder="English, Swahili, French">
+      <div class="role-option">
+        <input type="radio" id="tutor" name="role"
+          value="tutor">
+        <label for="tutor">👨‍🏫 Tutor</label>
+      </div>
+    </div>
 
-    <label>Hourly lesson rate (tutors only, KES)</label>
-    <input name="hourlyRate" type="number" min="1" max="1000000"
-      placeholder="e.g. 500">
+    <label for="languages">Languages you know or want to learn</label>
+    <input id="languages" name="languages" type="text"
+      placeholder="e.g. English, Swahili, French">
 
-    <label for="password">Password (at least 8 characters)</label>
+    <div id="rateField" hidden>
+      <label for="hourlyRate">Your hourly teaching rate (KES)</label>
+      <input id="hourlyRate" name="hourlyRate" type="number"
+        min="1" step="1" placeholder="e.g. 500">
+    </div>
+
+    <label for="password">Password</label>
     <input id="password" name="password" type="password"
-      required minlength="8" maxlength="72"
-      autocomplete="new-password">
+      placeholder="At least 8 characters" minlength="8" required>
 
-    <label class="show-password">
-      <input type="checkbox" id="showPassword">
-      Show Password
-    </label>
+    <button type="submit" id="submitButton">Create My Account →</button>
 
-    <button type="submit">Create Account</button>
-    <p id="registerMessage" role="status"></p>
+    <p class="message" id="message" role="status"></p>
 
   </form>
 
-  <div class="links">
-    Already registered? <a href="/login.html">Log in</a><br>
-    <a href="/">Back to About Teach & Earn</a>
+  <div class="login-link">
+    Already have an account? <a href="/login.html">Log in</a>
   </div>
+
+  <a href="/" class="back">← Back to homepage</a>
+
 </div>
 
 <script>
-document.getElementById("showPassword").addEventListener("change", function() {
-  document.getElementById("password").type =
-    this.checked ? "text" : "password";
+const form = document.getElementById("registerForm");
+const message = document.getElementById("message");
+const button = document.getElementById("submitButton");
+const rateField = document.getElementById("rateField");
+const hourlyRate = document.getElementById("hourlyRate");
+
+function updateRoleFields() {
+  const isTutor = document.getElementById("tutor").checked;
+  rateField.hidden = !isTutor;
+  hourlyRate.required = isTutor;
+}
+
+document.querySelectorAll('input[name="role"]').forEach(input => {
+  input.addEventListener("change", updateRoleFields);
 });
 
-document.getElementById("registerForm").addEventListener("submit", async function(event) {
+updateRoleFields();
+
+form.addEventListener("submit", async function(event) {
   event.preventDefault();
 
-  const form = event.target;
-  const message = document.getElementById("registerMessage");
-  const button = form.querySelector('button[type="submit"]');
-
-  const data = Object.fromEntries(new FormData(form).entries());
-
-  data.languages = data.languages
-    .split(",")
-    .map(language => language.trim())
-    .filter(Boolean);
-
-  if (data.hourlyRate === "") {
-    delete data.hourlyRate;
-  }
-
+  message.textContent = "";
+  message.style.color = "#b42318";
   button.disabled = true;
   button.textContent = "Creating account...";
-  message.textContent = "Please wait...";
+
+  const data = {
+    fullName: document.getElementById("fullName").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    phone: document.getElementById("phone").value.trim(),
+    country: document.getElementById("country").value.trim(),
+    role: document.querySelector('input[name="role"]:checked').value,
+    languages: document.getElementById("languages").value
+      .split(",").map(item => item.trim()).filter(Boolean),
+    password: document.getElementById("password").value
+  };
+
+  if (data.role === "tutor") {
+    data.hourlyRate = hourlyRate.value;
+  }
 
   try {
     const response = await fetch("/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
       body: JSON.stringify(data)
     });
 
@@ -183,21 +308,21 @@ document.getElementById("registerForm").addEventListener("submit", async functio
       throw new Error(result.error || "Registration failed.");
     }
 
-    message.style.color = "#087b48";
-    message.textContent =
-      "Success! Your account has been created. Redirecting to login...";
+    message.style.color = "#087b50";
+    message.textContent = "Account created successfully! Taking you to login...";
 
     form.reset();
+    updateRoleFields();
 
     setTimeout(() => {
       window.location.href = "/login.html";
     }, 1500);
 
   } catch (error) {
-    message.style.color = "#b42318";
     message.textContent = error.message;
+  } finally {
     button.disabled = false;
-    button.textContent = "Create Account";
+    button.textContent = "Create My Account →";
   }
 });
 </script>
