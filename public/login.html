@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login | Teach & Earn</title>
+
   <style>
     * { box-sizing: border-box; }
 
@@ -54,6 +55,18 @@
       font-size: 16px;
     }
 
+    .show-password {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-weight: normal;
+    }
+
+    .show-password input {
+      width: auto;
+    }
+
     button {
       width: 100%;
       padding: 14px;
@@ -90,8 +103,8 @@
     }
   </style>
 </head>
-<body>
 
+<body>
   <main class="container">
     <h1>Teach & Earn</h1>
     <p>Welcome back! Log in to your account.</p>
@@ -113,6 +126,11 @@
         autocomplete="current-password"
       >
 
+      <label class="show-password">
+        <input type="checkbox" id="showPassword">
+        Show Password
+      </label>
+
       <button type="submit" id="loginButton">Log In</button>
       <div id="message" role="alert"></div>
     </form>
@@ -127,6 +145,12 @@
     const form = document.getElementById("loginForm");
     const message = document.getElementById("message");
     const button = document.getElementById("loginButton");
+
+    document.getElementById("showPassword")
+      .addEventListener("change", function() {
+        document.getElementById("password").type =
+          this.checked ? "text" : "password";
+      });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -167,6 +191,5 @@
       }
     });
   </script>
-
 </body>
 </html>
