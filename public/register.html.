@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register | Teach & Earn</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f1f7f3;
+      color: #183b27;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 30px auto;
+      background: white;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 5px 25px #12332612;
+    }
+
+    h1, .subtitle { text-align: center; }
+
+    h1 { color: #087b48; }
+
+    .subtitle { color: #64756d; }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 16px 0 7px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d5e1d9;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 22px;
+      background: #087b48;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: .6; }
+
+    #registerMessage {
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .links {
+      text-align: center;
+      margin-top: 20px;
+      line-height: 2;
+    }
+
+    a {
+      color: #087b48;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Join Teach & Earn</h1>
+  <p class="subtitle">Create your free account as a tutor or learner.</p>
+
+  <form id="registerForm">
+
+    <label>Full name</label>
+    <input name="fullName" required maxlength="150">
+
+    <label>Email address</label>
+    <input name="email" type="email" required maxlength="255">
+
+    <label>Phone number</label>
+    <input name="phone" type="tel">
+
+    <label>Country</label>
+    <input name="country" required maxlength="100">
+
+    <label>Register as</label>
+    <select name="role" required>
+      <option value="learner">Learner</option>
+      <option value="tutor">Tutor</option>
+    </select>
+
+    <label>Languages (separate with commas)</label>
+    <input name="languages" placeholder="English, Swahili, French">
+
+    <label>Hourly lesson rate (tutors only, KES)</label>
+    <input name="hourlyRate" type="number" min="1" max="1000000"
+      placeholder="e.g. 500">
+
+    <label>Password (at least 8 characters)</label>
+    <input name="password" type="password" required
+      minlength="8" maxlength="72" autocomplete="new-password">
+
+    <button type="submit">Create Account</button>
+    <p id="registerMessage" role="status"></p>
+
+  </form>
+
+  <div class="links">
+    Already registered? <a href="/login.html">Log in</a><br>
+    <a href="/">Back to About Teach & Earn</a>
+  </div>
+</div>
+
+<script>
+document.getElementById("registerForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const form = event.target;
+  const message = document.getElementById("registerMessage");
+  const button = form.querySelector('button[type="submit"]');
+
+  const data = Object.fromEntries(new FormData(form).entries());
+
+  data.languages = data.languages
+    .split(",")
+    .map(language => language.trim())
+    .filter(Boolean);
+
+  if (data.hourlyRate === "") {
+    delete data.hourlyRate;
+  }
+
+  button.disabled = true;
+  button.textContent = "Creating account...";
+  message.textContent = "Please wait...";
+
+  try {
+    const response = await fetch("/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Registration failed.");
+    }
+
+    message.style.color = "#087b48";
+    message.textContent =
+      "Success! Your account has been created. Redirecting to login...";
+
+    form.reset();
+
+    setTimeout(() => {
+      window.location.href = "/login.html";
+    }, 1500);
+
+  } catch (error) {
+    message.style.color = "#b42318";
+    message.textContent = error.message;
+    button.disabled = false;
+    button.textContent = "Create Account";
+  }
+});
+</script>
+
+</body>
+</html>
