@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat na Wazunye</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f8f4;
+      color: #183b27;
+    }
+    header {
+      background: #087b42;
+      color: white;
+      padding: 24px;
+      text-align: center;
+    }
+    main {
+      max-width: 450px;
+      margin: 35px auto;
+      padding: 25px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 3px 15px #0001;
+    }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input { border: 1px solid #bbb; }
+    button {
+      border: 0;
+      background: #087b42;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #message { margin-top: 12px; }
+    footer { text-align: center; padding: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Chat na Wazunye</h1>
+    <p>Your trusted online shop</p>
+  </header>
+
+  <main>
+    <h2>Welcome!</h2>
+    <p>Shop with us and pay conveniently using M-Pesa.</p>
+
+    <h3>M-Pesa Payment</h3>
+    <form id="paymentForm">
+      <label>Amount (KES)</label>
+      <input id="amount" type="number" min="1"
+        placeholder="Enter amount" required>
+
+      <label>M-Pesa phone number</label>
+      <input id="phone" type="tel"
+        placeholder="0712345678" required>
+
+      <button type="submit">Pay with M-Pesa</button>
+    </form>
+
+    <p id="message"></p>
+    <p>WhatsApp orders: <a href="https://wa.me/254729595813">0729595813</a></p>
+  </main>
+
+  <footer>© 2026 Chat na Wazunye</footer>
+
+  <script>
+    document.getElementById("paymentForm")
+      .addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const message = document.getElementById("message");
+        message.textContent = "Sending payment request...";
+
+        try {
+          const response = await fetch("/api/stkpush", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+              amount: document.getElementById("amount").value,
+              phone: document.getElementById("phone").value
+            })
+          });
+          const data = await response.json();
+          message.textContent = data.message || data.error;
+        } catch (error) {
+          message.textContent = "Payment request failed. Please try again.";
+        }
+      });
+  </script>
+</body>
+</html>
