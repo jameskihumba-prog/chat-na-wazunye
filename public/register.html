@@ -112,6 +112,10 @@
 
     <label>Password (at least 8 characters)</label>
     <input name="password" type="password" required
+      <label style="display:block; margin-top:10px;">
+  <input type="checkbox" id="showPassword">
+  Show Password
+</label>
       minlength="8" maxlength="72" autocomplete="new-password">
 
     <button type="submit">Create Account</button>
@@ -180,6 +184,11 @@ document.getElementById("registerForm").addEventListener("submit", async functio
   }
 });
 </script>
-
+<script>
+  document.getElementById("showPassword").addEventListener("change", function () {
+    document.getElementById("password").type =
+      this.checked ? "text" : "password";
+  });
+</script>
 </body>
 </html>
