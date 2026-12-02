@@ -3,559 +3,478 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teach & Earn | Chat, Teach and Get Paid Hourly</title>
-<meta name="description" content="Teach languages online, connect with learners and earn money for completed lessons.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teach & Earn | Learn, Teach and Earn</title>
+<meta name="description" content="Connect with language learners and tutors worldwide. Teach languages, learn new skills and connect through conversation.">
+
 <style>
 :root {
-  --green:#087b48;
-  --dark:#123326;
-  --muted:#64756d;
-  --bg:#f4f8f5;
-  --line:#e2ebe6;
+  --green: #087b50;
+  --dark: #06452f;
+  --light: #eaf7f0;
+  --gold: #e7b64b;
+  --text: #18372b;
+  --muted: #64776c;
+  --white: #ffffff;
 }
-* {box-sizing:border-box}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html { scroll-behavior: smooth; }
+
 body {
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:var(--bg);
-  color:var(--dark);
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--text);
+  background: var(--white);
+  line-height: 1.6;
 }
+
 header {
-  background:white;
-  padding:18px 7%;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  border-bottom:1px solid var(--line);
+  background: white;
+  padding: 17px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 15px rgba(0,0,0,.06);
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
-.logo {font-size:23px;font-weight:800}
-.logo span {color:var(--green)}
+
+.logo {
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.logo span { color: var(--gold); }
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
 nav a {
-  text-decoration:none;
-  color:var(--dark);
-  margin-left:20px;
-  font-weight:bold;
-  font-size:14px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
 }
+
+nav a:hover { color: var(--green); }
+
+.nav-button {
+  background: var(--green);
+  color: white !important;
+  padding: 11px 20px;
+  border-radius: 8px;
+}
+
 .hero {
-  max-width:1100px;
-  margin:70px auto;
-  padding:20px;
-  display:grid;
-  grid-template-columns:1.2fr 1fr;
-  gap:40px;
-  align-items:center;
+  background: linear-gradient(120deg, #06452f, #087b50);
+  color: white;
+  padding: 95px 7%;
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 45px;
+  align-items: center;
 }
-.pill {
-  display:inline-block;
-  background:#e3f4eb;
-  color:var(--green);
-  padding:9px 15px;
-  border-radius:30px;
-  font-weight:bold;
-  font-size:12px;
+
+.hero-tag {
+  display: inline-block;
+  background: rgba(255,255,255,.13);
+  color: #ffe2a0;
+  padding: 8px 15px;
+  border-radius: 30px;
+  font-size: 13px;
+  margin-bottom: 22px;
 }
-h1 {
-  font-size:clamp(38px,6vw,62px);
-  line-height:1.05;
-  margin:20px 0;
+
+.hero h1 {
+  font-size: clamp(38px, 5vw, 62px);
+  line-height: 1.12;
+  margin-bottom: 22px;
 }
-h1 span {color:var(--green)}
-.intro {
-  color:var(--muted);
-  font-size:18px;
-  line-height:1.7;
+
+.hero h1 span { color: #f5cc70; }
+
+.hero p {
+  font-size: 17px;
+  color: #e2f1e9;
+  max-width: 540px;
+  margin-bottom: 30px;
 }
-.actions {display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
 .btn {
-  display:inline-block;
-  padding:15px 23px;
-  border-radius:10px;
-  text-decoration:none;
-  font-weight:bold;
+  display: inline-block;
+  text-decoration: none;
+  padding: 14px 24px;
+  border-radius: 9px;
+  font-weight: 700;
+  transition: .2s;
 }
-.primary {background:var(--green);color:white}
-.secondary {border:1px solid var(--green);color:var(--green)}
+
+.btn:hover { transform: translateY(-3px); }
+
+.btn-gold {
+  background: var(--gold);
+  color: #193324;
+}
+
+.btn-outline {
+  border: 1px solid white;
+  color: white;
+}
+
 .hero-card {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:22px;
-  padding:30px;
-  box-shadow:0 15px 40px #12332612;
+  background: white;
+  color: var(--text);
+  border-radius: 22px;
+  padding: 30px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.18);
 }
-.hero-card h2 {margin-top:0}
+
+.hero-card h3 {
+  color: var(--dark);
+  font-size: 23px;
+  margin-bottom: 8px;
+}
+
+.hero-card > p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
 .feature {
-  padding:13px 0;
-  border-bottom:1px solid var(--line);
-  color:#43564c;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 0;
+  border-bottom: 1px solid #edf1ed;
 }
-section.content {
-  max-width:1100px;
-  margin:60px auto;
-  padding:20px;
+
+.feature:last-child { border: none; }
+
+.feature-icon {
+  width: 43px;
+  height: 43px;
+  background: var(--light);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
 }
-.section-heading {text-align:center;margin-bottom:30px}
-.section-heading p {color:var(--muted)}
-.grid {
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:20px;
+
+.feature strong { display: block; }
+.feature small { color: var(--muted); }
+
+section {
+  padding: 75px 7%;
 }
-.panel {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:18px;
-  padding:25px;
+
+.section-heading {
+  text-align: center;
+  max-width: 650px;
+  margin: 0 auto 42px;
 }
-.panel h3 {margin-top:0}
-.price {
-  font-size:30px;
-  color:var(--green);
-  font-weight:bold;
+
+.section-heading h2 {
+  font-size: 34px;
+  color: var(--dark);
+  margin-bottom: 12px;
 }
-.price small {font-size:13px;color:var(--muted)}
-ul {padding-left:20px;color:var(--muted);line-height:2}
-.highlight {border:2px solid var(--green)}
-.note {
-  text-align:center;
-  color:var(--muted);
-  font-size:13px;
-  margin-top:22px;
+
+.section-heading p { color: var(--muted); }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
 }
+
+.card {
+  padding: 28px;
+  border: 1px solid #e8eee9;
+  border-radius: 17px;
+  background: white;
+  box-shadow: 0 8px 25px rgba(0,0,0,.04);
+}
+
+.card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--light);
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  margin-bottom: 18px;
+}
+
+.card h3 {
+  color: var(--dark);
+  margin-bottom: 9px;
+}
+
+.card p { color: var(--muted); font-size: 15px; }
+
+.about {
+  background: #f4faf6;
+}
+
+.about-content {
+  max-width: 800px;
+  margin: auto;
+  text-align: center;
+}
+
+.about-content h2 {
+  color: var(--dark);
+  font-size: 34px;
+  margin-bottom: 18px;
+}
+
+.about-content p {
+  color: var(--muted);
+  margin-bottom: 15px;
+}
+
+.cta {
+  background: var(--dark);
+  color: white;
+  text-align: center;
+  padding: 75px 7%;
+}
+
+.cta h2 {
+  font-size: 34px;
+  margin-bottom: 12px;
+}
+
+.cta p {
+  color: #d8eee2;
+  margin-bottom: 25px;
+}
+
 footer {
-  background:#123326;
-  color:white;
-  text-align:center;
-  padding:30px 15px;
-  margin-top:70px;
-}
-footer p {color:#d1e1d8}
-@media(max-width:750px) {
-  header {padding:16px 5%;flex-wrap:wrap;gap:15px}
-  nav a {margin-left:10px}
-  .hero {grid-template-columns:1fr;margin:30px auto}
-  .grid {grid-template-columns:1fr}
-}
-/* Improved mobile-friendly design */
-html {
-  scroll-behavior: smooth;
-  overflow-x: hidden;
+  background: #032e20;
+  color: #d4e8dc;
+  padding: 28px 7%;
+  text-align: center;
+  font-size: 14px;
 }
 
-body {
-  width: 100%;
-  overflow-x: hidden;
-}
+footer strong { color: white; }
 
-img {
-  max-width: 100%;
-  height: auto;
-}
-
-a, button {
-  -webkit-tap-highlight-color: transparent;
-}
-
-a:focus-visible, button:focus-visible {
-  outline: 3px solid #087b48;
-  outline-offset: 3px;
-}
-
-/* Tablets */
-@media (max-width: 900px) {
-  .hero,
-  section.content {
-    max-width: 100%;
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-
-  .grid {
-    gap: 14px;
-  }
-
-  .panel {
-    padding: 20px;
-  }
-}
-
-/* Mobile phones */
-@media (max-width: 600px) {
+@media (max-width: 800px) {
   header {
-    padding: 16px 18px;
-    flex-direction: column;
-    align-items: flex-start;
+    padding: 15px 5%;
+    flex-wrap: wrap;
     gap: 14px;
-  }
-
-  .logo {
-    font-size: 24px;
   }
 
   nav {
-    display: flex;
     width: 100%;
+    justify-content: space-between;
+    gap: 10px;
     flex-wrap: wrap;
-    gap: 10px 20px;
   }
 
-  nav a {
-    margin: 0;
-    padding: 8px 0;
-    font-size: 14px;
-  }
+  nav a { font-size: 13px; }
 
   .hero {
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-    margin: 25px auto;
-    padding: 15px 18px;
-    align-items: stretch;
-  }
-
-  h1 {
-    font-size: clamp(36px, 10vw, 48px);
-    line-height: 1.08;
-  }
-
-  .intro {
-    font-size: 16px;
-    line-height: 1.65;
-  }
-
-  .actions {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .btn {
-    width: 100%;
-    text-align: center;
-    padding: 16px;
-    min-height: 50px;
-  }
-
-  .hero-card {
-    padding: 23px;
-    border-radius: 17px;
-  }
-
-  section.content {
-    margin: 35px auto;
-    padding: 15px 18px;
-  }
-
-  .section-heading h2 {
-    font-size: 27px;
-  }
-
-  .section-heading p {
-    font-size: 15px;
-    line-height: 1.6;
-  }
-
-  .grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    padding: 65px 6%;
   }
 
-  .panel {
-    padding: 23px;
-    border-radius: 16px;
-  }
+  .hero-card { max-width: 500px; }
 
-  .price {
-    font-size: 32px;
-  }
+  section { padding: 60px 6%; }
 
-  footer {
-    padding: 30px 18px;
-    line-height: 1.7;
-  }
+  .cards { grid-template-columns: 1fr; }
+
+  .section-heading h2,
+  .about-content h2,
+  .cta h2 { font-size: 28px; }
 }
 
-/* Very small phones */
-@media (max-width: 360px) {
-  h1 {
-    font-size: 34px;
-  }
-
-  .hero-card,
-  .panel {
-    padding: 18px;
-  }
-
-  .logo {
-    font-size: 21px;
-  }
+@media (max-width: 400px) {
+  .logo { font-size: 22px; }
+  nav a { font-size: 12px; }
 }
 </style>
 </head>
+
 <body>
 
 <header>
-  <div class="logo">Teach <span>& Earn</span></div>
+  <a href="/" class="logo">Teach <span>&</span> Earn</a>
+
   <nav>
-  <a href="#how">How it works</a>
-  <a href="#about">About</a>
-  <a href="#membership">Membership</a>
-</nav>
+    <a href="#home">Home</a>
+    <a href="#how">How it works</a>
+    <a href="#about">About</a>
+    <a href="/login.html">Login</a>
+    <a href="/register.html" class="nav-button">Join Now</a>
+  </nav>
 </header>
 
 <main>
-<section class="content" id="register">
-  <div class="section-heading">
-    <h2>Join Teach & Earn</h2>
-    <p>Create your free account as a tutor or learner.</p>
-  </div>
-
-  <div class="panel" style="max-width:650px;margin:auto">
-    <form id="registerForm">
-      <label>Full name</label>
-      <input name="fullName" required maxlength="150"
-        style="width:100%;padding:12px;margin:8px 0 16px">
-
-      <label>Email address</label>
-      <input name="email" type="email" required
-        style="width:100%;padding:12px;margin:8px 0 16px">
-
-      <label>Phone number</label>
-      <input name="phone" type="tel"
-        style="width:100%;padding:12px;margin:8px 0 16px">
-
-      <label>Country</label>
-      <input name="country" required
-        style="width:100%;padding:12px;margin:8px 0 16px">
-
-      <label>Register as</label>
-      <select name="role" required
-        style="width:100%;padding:12px;margin:8px 0 16px">
-        <option value="learner">Learner</option>
-        <option value="tutor">Tutor</option>
-      </select>
-
-      <label>Languages (separate with commas)</label>
-      <input name="languages"
-        placeholder="English, Swahili, French"
-        style="width:100%;padding:12px;margin:8px 0 16px">
-
-      <label>Hourly lesson rate (tutors only, KES)</label>
-      <input name="hourlyRate" type="number" min="1"
-        placeholder="e.g. 500"
-        style="width:100%;padding:12px;margin:8px 0 16px">
-
-      <label>Password (at least 8 characters)</label>
-      <input name="password" type="password" required
-        minlength="8" maxlength="72" autocomplete="new-password"
-        style="width:100%;padding:12px;margin:8px 0 16px">
-
-      <button type="submit" class="btn primary"
-        style="width:100%;border:0;cursor:pointer">
-        Create Account
-      </button>
-
-      <p id="registerMessage" role="status"></p>
-    </form>
-  </div>
-</section>
-  <section class="hero">
+<section class="hero" id="home">
   <div>
-    <div class="pill">LEARN • TEACH • EARN</div>
-    <h1>Chat, Teach and <span>Get Paid Hourly.</span></h1>
-    <p class="intro">
-      Share your language skills with learners around the world.
-      Connect through conversations, teach online and earn money
-      for completed lessons.
+    <div class="hero-tag">🌍 Connect with the world</div>
+    <h1>Share Your Language.<br><span>Grow Your Future.</span></h1>
+    <p>
+      Connect with language learners and tutors around the world.
+      Teach what you know, learn something new and build meaningful
+      connections through conversation.
     </p>
+
     <div class="actions">
-      <a class="btn primary" href="#membership">Become a Tutor</a>
-      <a class="btn secondary" href="#how">Find a Tutor</a>
+      <a href="/register.html" class="btn btn-gold">Get Started →</a>
+      <a href="#how" class="btn btn-outline">Discover More</a>
     </div>
   </div>
 
   <div class="hero-card">
-    <h2>Welcome to Teach & Earn</h2>
-    <div class="feature">✓ Teach languages you know</div>
-    <div class="feature">✓ Connect with potential learners</div>
-    <div class="feature">✓ Set your hourly lesson rate</div>
-    <div class="feature">✓ Earn from completed lessons</div>
+    <h3>A world of conversations awaits</h3>
+    <p>Learn, teach and connect from wherever you are.</p>
+
+    <div class="feature">
+      <div class="feature-icon">💬</div>
+      <div>
+        <strong>Text Chat</strong>
+        <small>Practice languages through messages</small>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-icon">🎙️</div>
+      <div>
+        <strong>Voice Conversations</strong>
+        <small>Improve your speaking confidence</small>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-icon">🎥</div>
+      <div>
+        <strong>Video Learning</strong>
+        <small>Connect face-to-face with others</small>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-icon">💚</div>
+      <div>
+        <strong>Global Community</strong>
+        <small>Meet people from different cultures</small>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="content" id="how">
+<section id="how">
   <div class="section-heading">
     <h2>How Teach & Earn Works</h2>
-    <p>A simple platform for tutors and language learners.</p>
+    <p>A simple way to share knowledge, discover languages and connect with people worldwide.</p>
   </div>
-  <div class="grid">
-    <div class="panel">
-      <h3>1. Join</h3>
-      <p>Register as a tutor or learner and create your profile.</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">📝</div>
+      <h3>1. Create an Account</h3>
+      <p>Register as a tutor or learner and tell us about the languages you know or want to learn.</p>
     </div>
-    <div class="panel">
-      <h3>2. Connect</h3>
-      <p>Learners find tutors who teach the languages they want to learn.</p>
+
+    <div class="card">
+      <div class="card-icon">🌐</div>
+      <h3>2. Connect Worldwide</h3>
+      <p>Find opportunities to connect with people who share your language interests.</p>
     </div>
-    <div class="panel">
-      <h3>3. Learn and Earn</h3>
-      <p>Arrange lessons. Tutors earn according to completed lessons and agreed rates.</p>
+
+    <div class="card">
+      <div class="card-icon">🚀</div>
+      <h3>3. Learn and Grow</h3>
+      <p>Build confidence, exchange knowledge and make every conversation count.</p>
     </div>
   </div>
 </section>
-<section class="content" id="about">
+
+<section class="about" id="about">
+  <div class="about-content">
+    <h2>Bringing the World Closer, One Conversation at a Time</h2>
+    <p>
+      Teach & Earn is a language connection platform designed to bring
+      tutors and learners together from different countries and cultures.
+    </p>
+    <p>
+      We believe language creates opportunities. Whether you want to
+      teach a language you know or learn a new one, our goal is to make
+      connecting with people simple and accessible.
+    </p>
+    <p>
+      Join our growing community and discover what a conversation can do.
+    </p>
+  </div>
+</section>
+
+<section>
   <div class="section-heading">
-    <h2>About Teach &amp; Earn</h2>
-    <p>Connecting language tutors and learners from all over the world.</p>
+    <h2>One Platform. Many Possibilities.</h2>
+    <p>Explore different ways to learn, teach and communicate.</p>
   </div>
 
-  <div class="panel">
-    <p>
-      Teach &amp; Earn is an online platform that brings language tutors
-      and learners together. We help people share language skills,
-      connect with others and create learning opportunities worldwide.
-    </p>
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">👨‍🏫</div>
+      <h3>For Tutors</h3>
+      <p>Share your language knowledge, build your profile and reach learners around the world.</p>
+    </div>
 
-    <h3>Our Mission</h3>
-    <p>
-      Our mission is to make language learning accessible while helping
-      tutors earn money by sharing their knowledge and skills.
-    </p>
+    <div class="card">
+      <div class="card-icon">📚</div>
+      <h3>For Learners</h3>
+      <p>Discover languages, meet tutors and develop your communication skills.</p>
+    </div>
 
-    <h3>For Tutors</h3>
-    <p>
-      Create a profile, list the languages you teach, set your hourly
-      lesson rate and connect with learners.
-    </p>
-
-    <h3>For Learners</h3>
-    <p>
-      Connect with tutors and improve your language skills through
-      text chat, voice calls and video calls.
-    </p>
-
-    <h3>Our Global Community</h3>
-    <p>
-      We welcome tutors and learners from all over the world.
-      Everyone can connect, teach and learn across borders.
-    </p>
+    <div class="card">
+      <div class="card-icon">🌍</div>
+      <h3>For Everyone</h3>
+      <p>Explore cultures, exchange ideas and create connections across borders.</p>
+    </div>
   </div>
 </section>
-<section class="content" id="membership">
-  <div class="section-heading">
-    <h2>Tutor Membership Packages</h2>
-    <p>Choose a monthly package to access potential learner matches.</p>
-  </div>
 
-  <div class="grid">
-    <div class="panel">
-      <h3>Basic</h3>
-      <div class="price">KES 100 <small>/ month</small></div>
-      <ul>
-        <li>Up to 3 potential learner matches daily</li>
-        <li>Tutor profile</li>
-        <li>Monthly membership</li>
-      </ul>
-    </div>
-
-    <div class="panel highlight">
-      <h3>Plus</h3>
-      <div class="price">KES 300 <small>/ month</small></div>
-      <ul>
-        <li>Up to 7 potential learner matches daily</li>
-        <li>Tutor profile</li>
-        <li>Monthly membership</li>
-      </ul>
-    </div>
-
-    <div class="panel">
-      <h3>Premium</h3>
-      <div class="price">KES 600 <small>/ month</small></div>
-      <ul>
-        <li>Up to 15 potential learner matches daily</li>
-        <li>Tutor profile</li>
-        <li>Monthly membership</li>
-      </ul>
-    </div>
-  </div>
-  <p class="note">
-    Match limits are maximum potential learner matches, not guaranteed customers or earnings.
-  </p>
-</section>
-
-
-
-
-    <p>Join Teach & Earn and connect through language learning.</p>
-    <p>Registration and account features are coming in the next development step.</p>
-  </div>
+<section class="cta">
+  <h2>Your Next Conversation Starts Here</h2>
+  <p>Become part of a worldwide community of language enthusiasts.</p>
+  <a href="/register.html" class="btn btn-gold">Create Your Account →</a>
 </section>
 </main>
 
 <footer>
   <strong>Teach & Earn</strong>
-  <p>Chat, Teach and Get Paid Hourly</p>
-  <p>Kenya · All prices in KES</p>
-  <p>© <span id="year"></span> Teach & Earn</p>
+  <p>Learn. Teach. Connect. Grow.</p>
+  <p>© <span id="year"></span> Teach & Earn. All rights reserved.</p>
 </footer>
 
 <script>
 document.getElementById("year").textContent = new Date().getFullYear();
 </script>
 
-<script>
-document.getElementById("registerForm").addEventListener("submit", async function(event) {
-  event.preventDefault();
-
-  const form = event.target;
-  const message = document.getElementById("registerMessage");
-  const button = form.querySelector('button[type="submit"]');
-
-  const data = Object.fromEntries(new FormData(form).entries());
-
-  data.languages = data.languages
-    .split(",")
-    .map(language => language.trim())
-    .filter(Boolean);
-
-  if (data.hourlyRate === "") {
-    delete data.hourlyRate;
-  }
-
-  button.disabled = true;
-  button.textContent = "Creating account...";
-  message.textContent = "Please wait...";
-
-  try {
-    const response = await fetch("/api/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(data)
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || "Registration failed.");
-    }
-
-    message.textContent = "Success! Your account has been created.";
-    form.reset();
-
-  } catch (error) {
-    message.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "Create Account";
-  }
-});
-</script>
-
 </body>
-  
-
-
 </html>
