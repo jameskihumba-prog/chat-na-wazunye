@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat na Wazunye | M-Pesa Payments</title>
+<meta name="description" content="Make a fast and secure M-Pesa payment to Chat na Wazunye.">
+<style>
+:root{--green:#087b48;--dark:#123326;--muted:#64756d;--line:#e2ebe6;--bg:#f4f8f5}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--dark)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:20px;font-weight:800}.brand span{color:var(--green)}.tag{font-size:12px;color:var(--muted)}
+main{max-width:980px;margin:54px auto;padding:0 20px;display:grid;grid-template-columns:1fr 420px;gap:38px;align-items:center}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:14px 0}.intro{color:var(--muted);font-size:17px;line-height:1.6;max-width:470px}
+.pill{display:inline-block;background:#e3f4eb;color:var(--green);padding:8px 13px;border-radius:30px;font-size:12px;font-weight:bold}
+.points{margin-top:28px;display:grid;gap:13px;color:#43564c}.points div:before{content:"✓";color:var(--green);font-weight:bold;margin-right:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 16px 45px #12332612}
+.card h2{margin:0 0 8px;font-size:23px}.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 22px}
+label{display:block;font-size:13px;font-weight:bold;margin:17px 0 8px}
+input{width:100%;padding:15px;border:1px solid #d5e1da;border-radius:11px;font-size:16px;outline:none}
+input:focus{border-color:var(--green);box-shadow:0 0 0 3px #087b4818}
+button{width:100%;border:0;border-radius:11px;background:var(--green);color:white;padding:16px;font-size:16px;font-weight:bold;margin-top:20px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}.secure{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
+.notice{display:none;margin-top:16px;padding:13px;border-radius:10px;font-size:14px;line-height:1.5;background:#eef7f1;color:#165c39}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px}
+@media(max-width:760px){main{grid-template-columns:1fr;margin:30px auto;gap:25px}.card{padding:23px}header{padding:16px 5%}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Chat na <span>Wazunye</span></div><div class="tag">Simple • Convenient • M-Pesa</div></div><div class="tag">Kenya · KES</div></header>
+<main>
+<section>
+<div class="pill">PAYMENTS MADE SIMPLE</div>
+<h1>Pay easily with<br><span style="color:var(--green)">M-Pesa.</span></h1>
+<p class="intro">Welcome to Chat na Wazunye. Enter your payment details and we'll send an M-Pesa payment prompt to your phone.</p>
+<div class="points"><div>Fast STK Push payment request</div><div>Pay securely from your M-Pesa menu</div><div>Payment confirmation after processing</div></div>
+</section>
+<section class="card">
+<h2>Make a payment</h2>
+<p class="sub">Enter the phone number registered with M-Pesa and the amount you wish to pay.</p>
+<form id="payForm">
+<label for="phone">M-Pesa phone number</label>
+<input id="phone" name="phone" type="tel" inputmode="tel" placeholder="07XXXXXXXX" value="0729595813" required>
+<label for="amount">Amount (KES)</label>
+<input id="amount" name="amount" type="number" min="1" max="150000" step="1" placeholder="e.g. 500" required>
+<button id="payButton" type="submit">Pay Now with M-Pesa</button>
+</form>
+<div class="notice" id="notice" role="status"></div>
+<div class="secure">🔒 Your payment request is processed through Safaricom Daraja.</div>
+</section>
+</main>
+<footer>© <span id="year"></span> Chat na Wazunye · Need help? WhatsApp 0729595813</footer>
+<script>
+document.getElementById('year').textContent=new Date().getFullYear();
+const form=document.getElementById('payForm'), btn=document.getElementById('payButton'), notice=document.getElementById('notice');
+form.addEventListener('submit',async e=>{
+ e.preventDefault(); notice.style.display='block'; notice.textContent='Sending your M-Pesa prompt…'; btn.disabled=true;
+ try{
+  const res=await fetch('/api/stkpush',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:document.getElementById('phone').value,amount:document.getElementById('amount').value})});
+  const data=await res.json(); if(!res.ok) throw new Error(data.error||'Could not start payment.');
+  notice.textContent=data.message||'Request sent. Check your phone and enter your M-Pesa PIN to complete payment.';
+ }catch(err){notice.textContent=err.message; }
+ finally{btn.disabled=false;}
+});
+</script>
+</body></html>
