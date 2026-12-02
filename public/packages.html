@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutor Membership | Teach & Earn</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 25px;
+      font-family: Arial, sans-serif;
+      background: #f1f7f3;
+      color: #183b27;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 30px auto;
+      text-align: center;
+    }
+
+    h1 { color: #087b48; }
+
+    .intro { color: #637468; }
+
+    .plans {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 20px;
+      margin-top: 35px;
+    }
+
+    .plan {
+      background: white;
+      padding: 28px 20px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px #12332612;
+    }
+
+    .price {
+      font-size: 32px;
+      font-weight: bold;
+      color: #087b48;
+    }
+
+    .plan button {
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 8px;
+      background: #087b48;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .notice {
+      margin-top: 25px;
+      padding: 15px;
+      background: #fff8e5;
+      border-radius: 10px;
+      color: #70541b;
+    }
+
+    a { color: #087b48; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Choose Your Tutor Membership</h1>
+  <p class="intro">
+    Select a monthly membership to connect with potential learners.
+  </p>
+
+  <div class="plans">
+
+    <div class="plan">
+      <h2>Basic</h2>
+      <div class="price">KES 100</div>
+      <p>Per month</p>
+      <p>Up to 3 potential learner matches per day</p>
+      <button onclick="selectPlan('Basic')">Choose Basic</button>
+    </div>
+
+    <div class="plan">
+      <h2>Plus</h2>
+      <div class="price">KES 300</div>
+      <p>Per month</p>
+      <p>Up to 7 potential learner matches per day</p>
+      <button onclick="selectPlan('Plus')">Choose Plus</button>
+    </div>
+
+    <div class="plan">
+      <h2>Premium</h2>
+      <div class="price">KES 600</div>
+      <p>Per month</p>
+      <p>Up to 15 potential learner matches per day</p>
+      <button onclick="selectPlan('Premium')">Choose Premium</button>
+    </div>
+
+  </div>
+
+  <div class="notice" id="notice">
+    Choose a package to continue. Payment activation will be connected after the payment system is completed.
+  </div>
+
+  <p><a href="/login.html">Log out / Return to login</a></p>
+</div>
+
+<script>
+  function selectPlan(plan) {
+    document.getElementById("notice").textContent =
+      plan + " selected. Payment is not yet enabled. Your membership will not activate until payment integration is completed.";
+  }
+</script>
+
+</body>
+</html>
