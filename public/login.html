@@ -179,6 +179,10 @@ a {
 
     <label for="password">Password</label>
     <input
+      <label style="display:flex; gap:8px; align-items:center; margin:10px 0 18px;">
+  <input type="checkbox" id="showLoginPassword">
+  Show Password
+</label>
       id="password"
       type="password"
       placeholder="Enter your password"
@@ -249,6 +253,11 @@ form.addEventListener("submit", async function(event) {
   }
 });
 </script>
-
+<script>
+document.getElementById("showLoginPassword").addEventListener("change", function() {
+  document.getElementById("password").type =
+    this.checked ? "text" : "password";
+});
+</script>
 </body>
 </html>
