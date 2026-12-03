@@ -340,7 +340,7 @@ form.addEventListener("submit", async function(event) {
 
     message.style.color = "#087b50";
     message.textContent = "Account created successfully! Taking you to login...";
-
+localStorage.setItem("registeredEmail", data.email);
     form.reset();
     updateRoleFields();
 
