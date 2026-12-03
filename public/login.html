@@ -168,47 +168,41 @@ a {
 
   <form id="loginForm">
 
-    <label for="email">Email Address</label>
-    <input
-      id="email"
-      type="email"
-      placeholder="Enter your email"
-      autocomplete="email"
-      required
-    >
+  <label for="email">Email Address</label>
+  <input
+    id="email"
+    type="email"
+    placeholder="Enter your email"
+    autocomplete="email"
+    required
+  >
 
-    <<label for="password">Password</label>
-<input
-  id="password"
-  type="password"
-  placeholder="Enter your password"
-  autocomplete="current-password"
-  required
->
+  <label for="password">Password</label>
+  <input
+    id="password"
+    type="password"
+    placeholder="Enter your password"
+    autocomplete="current-password"
+    required
+  >
 
-<label style="display:flex; gap:8px; align-items:center; margin:10px 0 18px;">
-  <input type="checkbox" id="showLoginPassword">
-  Show Password
-</label>
+  <label style="display:flex; gap:8px; align-items:center; margin:10px 0 18px;">
+    <input type="checkbox" id="showLoginPassword">
+    Show Password
+  </label>
 
-    <button type="submit" id="loginButton">
-      Log In →
-    </button>
+  <button type="submit" id="loginButton">
+    Log In →
+  </button>
 
-    <p class="message" id="message" role="status"></p>
-
-  </form>
-
-  <div class="register">
-    Don't have an account?
-    <a href="/register.html">Create Account</a>
-  </div>
-
-  <a href="/" class="back">← Back to homepage</a>
-
-</div>
-
+  <p class="message" id="message" role="status"></p>
 <script>
+const savedEmail = localStorage.getItem("registeredEmail");
+
+if (savedEmail) {
+  document.getElementById("email").value = savedEmail;
+}
+
 const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
 const button = document.getElementById("loginButton");
