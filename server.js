@@ -7,33 +7,46 @@ const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
 
 const PgSession = connectPgSimple(session);
-
 const app = express();
 
-app.set("trust proxy", 1);
+const port = process.env.PORT || 3000;
+const SESSION_LIFETIME = 7 * 24 * 60 * 60 * 1000;
 
 if (!process.env.SESSION_SECRET) {
   throw new Error("SESSION_SECRET is missing from environment variables.");
 }
 
-app.use(express.json({ limit: "20kb" }));
+// Render runs behind a proxy. This must be set before session middleware.
 app.set("trust proxy", 1);
+
+app.use(express.json({ limit: "20kb" }));
+
+// SESSION CONFIGURATION
 app.use(session({
+  name: "teachEarn.sid",
+
   store: new PgSession({
     pool,
     tableName: "user_sessions",
-    createTableIfMissing: false
+    createTableIfMissing: true,
+    ttl: 7 * 24 * 60 * 60,
+    pruneSessionInterval: 15 * 60
   }),
+
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
+  rolling: true,
+
   cookie: {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: true,
     sameSite: "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000
+    path: "/",
+    maxAge: SESSION_LIFETIME
   }
 }));
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
@@ -211,6 +224,7 @@ app.post("/api/login", async (req, res) => {
     }
 
     const user = result.rows[0];
+
     const passwordMatches = await bcrypt.compare(
       password,
       user.password_hash
@@ -224,7 +238,8 @@ app.post("/api/login", async (req, res) => {
 
     req.session.regenerate((err) => {
       if (err) {
-        console.error("Session error:", err);
+        console.error("Session regeneration error:", err);
+
         return res.status(500).json({
           error: "Unable to start your session."
         });
@@ -241,6 +256,7 @@ app.post("/api/login", async (req, res) => {
       req.session.save((saveError) => {
         if (saveError) {
           console.error("Session save error:", saveError);
+
           return res.status(500).json({
             error: "Unable to save your login session."
           });
@@ -255,6 +271,7 @@ app.post("/api/login", async (req, res) => {
 
   } catch (error) {
     console.error("Login error:", error.message);
+
     return res.status(500).json({
       error: "Login failed. Please try again."
     });
@@ -264,7 +281,9 @@ app.post("/api/login", async (req, res) => {
 // CHECK CURRENT LOGIN
 app.get("/api/me", (req, res) => {
   if (!req.session.user) {
-    return res.json({ loggedIn: false });
+    return res.json({
+      loggedIn: false
+    });
   }
 
   res.json({
@@ -277,15 +296,18 @@ app.get("/api/me", (req, res) => {
 app.post("/api/logout", (req, res) => {
   req.session.destroy((err) => {
     if (err) {
+      console.error("Logout error:", err);
+
       return res.status(500).json({
         error: "Could not log out."
       });
     }
 
-    res.clearCookie("connect.sid", {
+    res.clearCookie("teachEarn.sid", {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production"
+      secure: true,
+      path: "/"
     });
 
     res.json({
@@ -352,6 +374,7 @@ async function getToken() {
   return data.access_token;
 }
 
+// M-PESA STK PUSH
 app.post("/api/stkpush", async (req, res) => {
   try {
     configCheck();
@@ -441,7 +464,6 @@ app.post("/api/stkpush", async (req, res) => {
 });
 
 // M-PESA CALLBACK
-// Payments are not yet verified or activated by this callback.
 app.post("/api/mpesa/callback", (req, res) => {
   console.log(
     "M-Pesa callback received:",
@@ -455,8 +477,6 @@ app.post("/api/mpesa/callback", (req, res) => {
 });
 
 // START SERVER AFTER DATABASE INITIALIZATION
-const port = process.env.PORT || 3000;
-
 initDb()
   .then(() => {
     app.listen(port, () => {
