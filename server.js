@@ -17,7 +17,7 @@ if (!process.env.SESSION_SECRET) {
 }
 
 app.use(express.json({ limit: "20kb" }));
-
+app.set("trust proxy", 1);
 app.use(session({
   store: new PgSession({
     pool,
