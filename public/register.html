@@ -125,6 +125,21 @@ input:focus, select:focus {
   cursor: pointer;
 }
 
+.password-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.password-toggle input {
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+}
+
 button {
   width: 100%;
   border: none;
@@ -211,6 +226,7 @@ a {
       placeholder="Your country">
 
     <label>I want to join as:</label>
+
     <div class="role-box">
       <div class="role-option">
         <input type="radio" id="learner" name="role"
@@ -239,7 +255,14 @@ a {
     <input id="password" name="password" type="password"
       placeholder="At least 8 characters" minlength="8" required>
 
-    <button type="submit" id="submitButton">Create My Account →</button>
+    <label class="password-toggle" for="showRegisterPassword">
+      <input type="checkbox" id="showRegisterPassword">
+      Show Password
+    </label>
+
+    <button type="submit" id="submitButton">
+      Create My Account →
+    </button>
 
     <p class="message" id="message" role="status"></p>
 
@@ -259,6 +282,13 @@ const message = document.getElementById("message");
 const button = document.getElementById("submitButton");
 const rateField = document.getElementById("rateField");
 const hourlyRate = document.getElementById("hourlyRate");
+
+const password = document.getElementById("password");
+const showPassword = document.getElementById("showRegisterPassword");
+
+showPassword.addEventListener("change", function() {
+  password.type = this.checked ? "text" : "password";
+});
 
 function updateRoleFields() {
   const isTutor = document.getElementById("tutor").checked;
@@ -288,7 +318,7 @@ form.addEventListener("submit", async function(event) {
     role: document.querySelector('input[name="role"]:checked').value,
     languages: document.getElementById("languages").value
       .split(",").map(item => item.trim()).filter(Boolean),
-    password: document.getElementById("password").value
+    password: password.value
   };
 
   if (data.role === "tutor") {
