@@ -41,12 +41,19 @@ nav a {
  text-align:center;
  padding:20px;
 }
-.card {
+..card {
  background:white;
- border-radius:14px;
+ border-radius:20px;
  overflow:hidden;
- margin:25px 0;
- box-shadow:0 3px 12px #00000012;
+ margin:35px 0;
+ box-shadow:0 8px 30px rgba(0,0,0,0.08);
+ border:1px solid #e4eee7;
+ transition:transform 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+ transform:translateY(-5px);
+ box-shadow:0 14px 35px rgba(0,0,0,0.13);
 }
 .card img {
  width:100%;
