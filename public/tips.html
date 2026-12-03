@@ -50,8 +50,12 @@ nav a {
 }
 .card img {
  width:100%;
- height:260px;
- object-fit:cover;
+ height:auto;
+ max-height:420px;
+ object-fit:contain;
+ display:block;
+ background:#eaf5ee;
+}
 }
 .content { padding:22px; }
 h2 { color:#087b48; }
@@ -81,8 +85,27 @@ footer {
  padding:20px;
 }
 @media(max-width:600px) {
- nav a { display:inline-block; margin:6px; }
- .card img { height:210px; }
+ nav a {
+   display:inline-block;
+   margin:6px;
+   font-size:14px;
+ }
+ .container {
+   padding:15px 10px;
+ }
+ .card {
+   margin:18px 0;
+   border-radius:12px;
+ }
+ .card img {
+   width:100%;
+   height:auto;
+   max-height:none;
+   object-fit:contain;
+ }
+ .content {
+   padding:18px;
+ }
 }
 </style>
 </head>
