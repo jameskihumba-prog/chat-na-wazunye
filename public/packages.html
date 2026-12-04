@@ -2,418 +2,607 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tutor Membership | Teach & Earn</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<style>
-:root {
-  --green: #087b50;
-  --dark: #06452f;
-  --light: #eaf7f0;
-  --gold: #e7b64b;
-  --text: #18372b;
-  --muted: #718078;
-}
+  <title>Tutor Membership | Teach & Earn</title>
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+  <meta
+    name="description"
+    content="Choose your Teach & Earn tutor membership and discover language teaching opportunities around the world."
+  >
 
-body {
-  font-family: Arial, sans-serif;
-  background: #f5faf6;
-  color: var(--text);
-}
+  <style>
+    :root {
+      --green: #087b50;
+      --dark: #06452f;
+      --light: #eaf7f0;
+      --gold: #e7b64b;
+      --text: #18372b;
+      --muted: #718078;
+    }
 
-header {
-  background: white;
-  padding: 18px 7%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  box-shadow: 0 2px 15px rgba(0,0,0,.06);
-}
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-.logo {
-  font-size: 25px;
-  font-weight: 800;
-  color: var(--green);
-  text-decoration: none;
-}
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5faf6;
+      color: var(--text);
+    }
 
-.logo span { color: var(--gold); }
+    header {
+      background: white;
+      padding: 18px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 15px rgba(0,0,0,.06);
+      gap: 15px;
+    }
 
-header a:last-child {
-  color: var(--green);
-  text-decoration: none;
-  font-weight: 700;
-}
+    .logo {
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--green);
+      text-decoration: none;
+    }
 
-.hero {
-  background: linear-gradient(120deg, #06452f, #0b9863);
-  color: white;
-  text-align: center;
-  padding: 65px 20px;
-}
+    .logo span {
+      color: var(--gold);
+    }
 
-.hero h1 {
-  font-size: clamp(30px, 5vw, 43px);
-  margin-bottom: 13px;
-}
+    header a:last-child {
+      color: var(--green);
+      text-decoration: none;
+      font-weight: 700;
+    }
 
-.hero p {
-  color: #e0f1e7;
-  max-width: 600px;
-  margin: auto;
-}
+    .hero {
+      background: linear-gradient(120deg, #06452f, #0b9863);
+      color: white;
+      text-align: center;
+      padding: 65px 20px;
+    }
 
-main {
-  max-width: 1120px;
-  margin: auto;
-  padding: 55px 20px;
-}
+    .hero h1 {
+      font-size: clamp(30px, 5vw, 43px);
+      margin-bottom: 13px;
+    }
 
-.heading {
-  text-align: center;
-  margin-bottom: 35px;
-}
+    .hero p {
+      color: #e0f1e7;
+      max-width: 600px;
+      margin: auto;
+      line-height: 1.7;
+    }
 
-.heading h2 {
-  color: var(--dark);
-  font-size: 30px;
-  margin-bottom: 9px;
-}
+    main {
+      max-width: 1120px;
+      margin: auto;
+      padding: 40px 20px 55px;
+    }
 
-.heading p { color: var(--muted); }
+    /* First-income welcome message */
 
-.packages {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-  align-items: stretch;
-}
+    .first-income-message {
+      max-width: 1000px;
+      margin: 10px auto 40px;
+      padding: 28px;
+      border-radius: 16px;
+      background: #eaf7f0;
+      border-left: 5px solid #087b50;
+      text-align: center;
+    }
 
-.card {
-  background: white;
-  border: 1px solid #e0eae3;
-  border-radius: 17px;
-  padding: 30px 25px;
-  box-shadow: 0 8px 25px rgba(0,0,0,.04);
-  display: flex;
-  flex-direction: column;
-}
+    .first-income-message h2 {
+      color: #06452f;
+      font-size: 27px;
+      margin-bottom: 14px;
+    }
 
-.card.popular {
-  border: 2px solid var(--green);
-  position: relative;
-}
+    .first-income-message p {
+      color: #40594c;
+      line-height: 1.7;
+      margin: 10px 0;
+    }
 
-.popular-tag {
-  background: var(--green);
-  color: white;
-  text-align: center;
-  border-radius: 30px;
-  padding: 7px 12px;
-  font-size: 12px;
-  font-weight: 700;
-  margin: -44px auto 24px;
-}
+    #firstIncomeWelcome[hidden] {
+      display: none !important;
+    }
 
-.card h3 {
-  color: var(--dark);
-  font-size: 23px;
-  margin-bottom: 9px;
-}
+    /* Package heading */
 
-.description {
-  color: var(--muted);
-  font-size: 14px;
-  min-height: 42px;
-}
+    .heading {
+      text-align: center;
+      margin-bottom: 35px;
+    }
 
-.price {
-  font-size: 36px;
-  font-weight: 800;
-  color: var(--green);
-  margin: 20px 0 3px;
-}
+    .heading h2 {
+      color: var(--dark);
+      font-size: 30px;
+      margin-bottom: 9px;
+    }
 
-.period {
-  color: var(--muted);
-  font-size: 13px;
-  margin-bottom: 20px;
-}
+    .heading p {
+      color: var(--muted);
+      line-height: 1.6;
+    }
 
-ul {
-  list-style: none;
-  margin-bottom: 25px;
-  flex-grow: 1;
-}
+    /* Package cards */
 
-li {
-  padding: 10px 0;
-  border-bottom: 1px solid #edf1ed;
-  font-size: 14px;
-}
+    .packages {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      align-items: stretch;
+    }
 
-li::before {
-  content: "✓";
-  color: var(--green);
-  font-weight: bold;
-  margin-right: 9px;
-}
+    .card {
+      background: white;
+      border: 1px solid #e0eae3;
+      border-radius: 17px;
+      padding: 30px 25px;
+      box-shadow: 0 8px 25px rgba(0,0,0,.04);
+      display: flex;
+      flex-direction: column;
+    }
 
-button {
-  width: 100%;
-  border: none;
-  padding: 14px;
-  border-radius: 9px;
-  background: var(--green);
-  color: white;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: .2s;
-}
+    .card.popular {
+      border: 2px solid var(--green);
+      position: relative;
+    }
 
-button:hover { background: var(--dark); }
+    .popular-tag {
+      background: var(--green);
+      color: white;
+      text-align: center;
+      border-radius: 30px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin: -44px auto 24px;
+    }
 
-.popular button {
-  background: var(--gold);
-  color: var(--dark);
-}
+    .card h3 {
+      color: var(--dark);
+      font-size: 23px;
+      margin-bottom: 9px;
+    }
 
-.note {
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 30px;
-  line-height: 1.7;
-}
+    .description {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 42px;
+    }
 
-footer {
-  background: var(--dark);
-  color: #d9eae0;
-  text-align: center;
-  padding: 25px 15px;
-  font-size: 14px;
-}
+    .price {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--green);
+      margin: 20px 0 3px;
+    }
 
-@media(max-width: 800px) {
-  .packages { grid-template-columns: 1fr; }
-  .card.popular { margin-top: 12px; }
-  header { padding: 16px 5%; }
-}
-  .first-income-message {
-  max-width: 1000px;
-  margin: 30px auto;
-  padding: 28px;
-  border-radius: 16px;
-  background: #eaf7f0;
-  border-left: 5px solid #087b50;
-  text-align: center;
-}
+    .period {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
 
-.first-income-message h2 {
-  color: #06452f;
-  font-size: 27px;
-  margin-bottom: 12px;
-}
+    .packages ul {
+      list-style: none;
+      margin-bottom: 25px;
+      flex-grow: 1;
+    }
 
-.first-income-message p {
-  color: #40594c;
-  line-height: 1.7;
-  margin: 8px 0;
-}
+    .packages li {
+      padding: 10px 0;
+      border-bottom: 1px solid #edf1ed;
+      font-size: 14px;
+      line-height: 1.5;
+    }
 
-#firstIncomeWelcome[hidden] {
-  display: none !important;
-}
+    .packages li::before {
+      content: "✓";
+      color: var(--green);
+      font-weight: bold;
+      margin-right: 9px;
+    }
 
-@media (max-width: 600px) {
-  .first-income-message {
-    margin: 18px 12px;
-    padding: 20px;
-  }
+    .package-button {
+      width: 100%;
+      border: none;
+      padding: 14px;
+      border-radius: 9px;
+      background: var(--green);
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+    }
 
-  .first-income-message h2 {
-    font-size: 22px;
-  }
-}
-</style>
+    .package-button:hover {
+      background: var(--dark);
+    }
+
+    .popular .package-button {
+      background: var(--gold);
+      color: var(--dark);
+    }
+
+    .popular .package-button:hover {
+      background: #d8a331;
+    }
+
+    .note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 30px;
+      line-height: 1.7;
+    }
+
+    #message {
+      color: var(--dark);
+      font-weight: 600;
+    }
+
+    footer {
+      background: var(--dark);
+      color: #d9eae0;
+      text-align: center;
+      padding: 25px 15px;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    /* Mobile layout */
+
+    @media(max-width: 800px) {
+      .packages {
+        grid-template-columns: 1fr;
+        gap: 30px;
+      }
+
+      .card.popular {
+        margin-top: 12px;
+      }
+
+      header {
+        padding: 16px 5%;
+      }
+
+      main {
+        padding: 30px 15px 40px;
+      }
+    }
+
+    @media(max-width: 600px) {
+      .hero {
+        padding: 45px 18px;
+      }
+
+      .hero h1 {
+        font-size: 29px;
+      }
+
+      .first-income-message {
+        margin: 5px auto 30px;
+        padding: 20px;
+      }
+
+      .first-income-message h2 {
+        font-size: 22px;
+      }
+
+      .heading h2 {
+        font-size: 25px;
+      }
+
+      .logo {
+        font-size: 21px;
+      }
+
+      header a:last-child {
+        font-size: 13px;
+      }
+
+      .card {
+        padding: 26px 20px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<header>
-  <a href="/" class="logo">Teach <span>&</span> Earn</a>
-  <a href="/login.html">Log out / Login</a>
-</header>
+  <!-- Navigation -->
 
-<section class="hero">
-  <h1>Choose Your Tutor Membership</h1>
-  <p>
-    Grow your teaching opportunities and connect with learners
-    from around the world.
-  </p>
-</section>
+  <header>
+    <a href="/" class="logo">
+      Teach <span>&</span> Earn
+    </a>
 
-<main>
-<section id="firstIncomeWelcome"
-         class="first-income-message"
-         hidden>
+    <a href="/login.html">Log out / Login</a>
+  </header>
 
-  <h2>Your First Teaching Income Starts Here!</h2>
+  <!-- Hero section -->
 
-  <p>
-    Welcome to the next step in your language-teaching journey.
-    Your language skills could become an opportunity to earn
-    while connecting with learners around the world.
-  </p>
+  <section class="hero">
+    <h1>Choose Your Tutor Membership</h1>
 
-  <p>
-    Choose a Teach & Earn membership package that suits your
-    teaching goals and explore the opportunities available
-    on the platform.
-  </p>
+    <p>
+      Grow your language-teaching opportunities and connect
+      with learners from around the world.
+    </p>
+  </section>
 
-  <p>
-    <strong>Your journey starts with one decision. Choose your
-    package and take your first step towards earning!</strong>
-  </p>
+  <main>
 
-  <p>
-    Actual earnings depend on securing learners and completing lessons.
-    Membership does not guarantee income.
-  </p>
+    <!-- Welcome message shown after JOIN NOW -->
 
-</section>
-  <div class="heading">
-    <h2>Simple and Affordable Packages</h2>
-    <p>Select a monthly plan that suits your teaching goals.</p>
-  </div>
+    <section
+      id="firstIncomeWelcome"
+      class="first-income-message"
+      hidden
+    >
 
-  <div class="packages">
+      <h2>Your First Teaching Income Starts Here!</h2>
 
-    <div class="card">
-      <h3>Basic</h3>
-      <p class="description">A great starting point for new tutors.</p>
+      <p>
+        Welcome to the next step in your language-teaching journey.
+        Your language skills could become an opportunity to earn
+        while connecting with learners around the world.
+      </p>
 
-      <div class="price">KES 100</div>
-      <p class="period">Per month</p>
+      <p>
+        Choose a Teach & Earn membership package that suits your
+        teaching goals and explore the opportunities available
+        on the platform.
+      </p>
 
-      <ul>
-        <li>Up to 3 potential learner matches daily</li>
-        <li>Worldwide tutor visibility</li>
-        <li>Monthly membership</li>
-        <li>Access to the tutor platform</li>
-      </ul>
+      <p>
+        <strong>
+          Your journey starts with one decision. Choose your
+          package and take your first step towards earning!
+        </strong>
+      </p>
 
-      <button type="button" onclick="choosePackage('Basic')">
-        Choose Basic
-      </button>
+      <p>
+        Actual earnings depend on securing learners and completing
+        lessons. Membership does not guarantee income.
+      </p>
+
+    </section>
+
+    <!-- Package heading -->
+
+    <div class="heading">
+      <h2>Simple and Affordable Packages</h2>
+
+      <p>
+        Select a monthly plan that suits your teaching goals.
+      </p>
     </div>
 
-    <div class="card popular">
-      <div class="popular-tag">MOST POPULAR</div>
-      <h3>Plus</h3>
-      <p class="description">For tutors ready to grow their reach.</p>
+    <!-- Membership packages -->
 
-      <div class="price">KES 300</div>
-      <p class="period">Per month</p>
+    <div class="packages">
 
-      <ul>
-        <li>Up to 7 potential learner matches daily</li>
-        <li>Worldwide tutor visibility</li>
-        <li>Monthly membership</li>
-        <li>Access to the tutor platform</li>
-      </ul>
+      <!-- Basic -->
 
-      <button type="button" onclick="choosePackage('Plus')">
-        Choose Plus
-      </button>
+      <div class="card">
+
+        <h3>Basic</h3>
+
+        <p class="description">
+          A great starting point for new language tutors.
+        </p>
+
+        <div class="price">KES 100</div>
+
+        <p class="period">Per month</p>
+
+        <ul>
+          <li>Up to 3 potential learner matches daily</li>
+          <li>Worldwide tutor visibility</li>
+          <li>Monthly membership</li>
+          <li>Access to the tutor platform</li>
+        </ul>
+
+        <button
+          type="button"
+          class="package-button"
+          onclick="choosePackage('Basic')"
+        >
+          Choose Basic
+        </button>
+
+      </div>
+
+      <!-- Plus -->
+
+      <div class="card popular">
+
+        <div class="popular-tag">
+          MOST POPULAR
+        </div>
+
+        <h3>Plus</h3>
+
+        <p class="description">
+          For language tutors ready to grow their reach.
+        </p>
+
+        <div class="price">KES 300</div>
+
+        <p class="period">Per month</p>
+
+        <ul>
+          <li>Up to 7 potential learner matches daily</li>
+          <li>Worldwide tutor visibility</li>
+          <li>Monthly membership</li>
+          <li>Access to the tutor platform</li>
+        </ul>
+
+        <button
+          type="button"
+          class="package-button"
+          onclick="choosePackage('Plus')"
+        >
+          Choose Plus
+        </button>
+
+      </div>
+
+      <!-- Premium -->
+
+      <div class="card">
+
+        <h3>Premium</h3>
+
+        <p class="description">
+          For tutors seeking more teaching opportunities.
+        </p>
+
+        <div class="price">KES 600</div>
+
+        <p class="period">Per month</p>
+
+        <ul>
+          <li>Up to 15 potential learner matches daily</li>
+          <li>Worldwide tutor visibility</li>
+          <li>Monthly membership</li>
+          <li>Access to the tutor platform</li>
+        </ul>
+
+        <button
+          type="button"
+          class="package-button"
+          onclick="choosePackage('Premium')"
+        >
+          Choose Premium
+        </button>
+
+      </div>
+
     </div>
 
-    <div class="card">
-      <h3>Premium</h3>
-      <p class="description">For tutors seeking more opportunities.</p>
+    <!-- Membership information -->
 
-      <div class="price">KES 600</div>
-      <p class="period">Per month</p>
+    <p class="note">
+      Daily limits refer to potential learner matches, not
+      guaranteed customers or earnings.
+      <br>
 
-      <ul>
-        <li>Up to 15 potential learner matches daily</li>
-        <li>Worldwide tutor visibility</li>
-        <li>Monthly membership</li>
-        <li>Access to the tutor platform</li>
-      </ul>
+      Membership is for tutors. Learners can register and use
+      the learner platform for free.
+    </p>
 
-      <button type="button" onclick="choosePackage('Premium')">
-        Choose Premium
-      </button>
-    </div>
+    <p
+      id="message"
+      class="note"
+      role="status"
+      aria-live="polite"
+    ></p>
 
-  </div>
+  </main>
 
-  <p class="note">
-    Daily limits refer to potential learner matches, not guaranteed
-    customers or earnings.<br>
-    Membership is for tutors. Learners can register and use the
-    learner platform for free.
-  </p>
+  <!-- Footer -->
 
-  <p id="message" class="note" role="status"></p>
+  <footer>
+    <strong>Teach & Earn</strong>
 
-</main>
+    <p>Learn. Teach. Connect. Grow.</p>
 
-<footer>
-  <strong>Teach & Earn</strong>
-  <p>Learn. Teach. Connect. Grow.</p>
-  <p>© <span id="year"></span> Teach & Earn. All rights reserved.</p>
-</footer>
+    <p>
+      © <span id="year"></span> Teach & Earn.
+      All rights reserved.
+    </p>
+  </footer>
 
-<script>
-document.getElementById("year").textContent =
-  const welcomeParams = new URLSearchParams(
-  window.location.search
-);
+  <!-- Packages page JavaScript -->
 
-if (welcomeParams.get("welcome") === "first-income") {
-  document.getElementById("firstIncomeWelcome").hidden = false;
-}
-  new Date().getFullYear();
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
 
-function choosePackage(packageName) {
-  document.getElementById("message").textContent =
-    packageName + " selected. Membership payment setup is coming next.";
-}
+      // Display the current year.
 
-<script>
-document.getElementById("year").textContent =
-  new Date().getFullYear();
+      const yearElement = document.getElementById("year");
 
-const welcomeParams = new URLSearchParams(
-  window.location.search
-);
+      if (yearElement) {
+        yearElement.textContent = new Date().getFullYear();
+      }
 
-if (welcomeParams.get("welcome") === "first-income") {
-  const welcome = document.getElementById("firstIncomeWelcome");
+      // Show the welcome message after JOIN NOW.
 
-  if (welcome) {
-    welcome.hidden = false;
-  }
-}
+      const welcomeParams = new URLSearchParams(
+        window.location.search
+      );
 
-function choosePackage(packageName) {
-  document.getElementById("message").textContent =
-    packageName +
-    " selected. Membership payment setup is coming next.";
-}
-</script>
+      if (
+        welcomeParams.get("welcome") === "first-income"
+      ) {
+        const welcomeMessage = document.getElementById(
+          "firstIncomeWelcome"
+        );
 
-<script src="/marketplace.js"></script>
+        if (welcomeMessage) {
+          welcomeMessage.hidden = false;
+
+          welcomeMessage.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+        }
+      }
+
+    });
+
+    // Handle package selection.
+
+    function choosePackage(packageName) {
+
+      const message = document.getElementById("message");
+
+      if (!message) {
+        return;
+      }
+
+      const prices = {
+        Basic: "KES 100",
+        Plus: "KES 300",
+        Premium: "KES 600"
+      };
+
+      if (!prices[packageName]) {
+        message.textContent =
+          "Please select a valid package.";
+
+        return;
+      }
+
+      message.textContent =
+        packageName +
+        " selected (" +
+        prices[packageName] +
+        " per month). Your next step is to complete membership payment.";
+
+      message.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }
+  </script>
+
+  <!-- Marketplace connection -->
+
+  <script src="/marketplace.js"></script>
+
 </body>
 </html>
