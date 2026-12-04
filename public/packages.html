@@ -2,1388 +2,301 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Choose your Teach & Earn language teaching membership.">
-  <title>Teaching Packages | Teach & Earn</title>
-
-  <style>
-    :root {
-      --green: #087b50;
-      --dark: #06452f;
-      --light: #eaf7f0;
-      --gold: #e7b64b;
-      --text: #18372b;
-      --muted: #718078;
-      --border: #e1eae4;
-      --white: #ffffff;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      font-family: Arial, sans-serif;
-      background: #f5f9f6;
-      color: var(--text);
-      line-height: 1.55;
-      overflow-x: hidden;
-    }
-
-    /* HEADER */
-
-    header {
-      background: white;
-      padding: 12px 5%;
-      min-height: 58px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 2px 12px rgba(0,0,0,.05);
-    }
-
-    .logo {
-      font-size: 23px;
-      font-weight: 900;
-      color: var(--green);
-      text-decoration: none;
-      white-space: nowrap;
-    }
-
-    .logo span {
-      color: var(--gold);
-    }
-
-    .header-link {
-      color: var(--green);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .header-link:hover {
-      text-decoration: underline;
-    }
-
-    /* HERO */
-
-    .hero {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(120deg, #063e2c, #087b50, #15a878);
-      color: white;
-      text-align: center;
-      padding: 48px 18px;
-    }
-
-    .hero::before,
-    .hero::after {
-      content: "";
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255,255,255,.07);
-      pointer-events: none;
-    }
-
-    .hero::before {
-      width: 220px;
-      height: 220px;
-      top: -120px;
-      left: -60px;
-    }
-
-    .hero::after {
-      width: 190px;
-      height: 190px;
-      bottom: -115px;
-      right: -40px;
-    }
-
-    .hero-content {
-      position: relative;
-      z-index: 1;
-      max-width: 720px;
-      margin: auto;
-    }
-
-    .hero-label {
-      display: inline-block;
-      padding: 5px 12px;
-      border: 1px solid rgba(255,255,255,.35);
-      background: rgba(255,255,255,.12);
-      border-radius: 30px;
-      margin-bottom: 11px;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
-
-    .hero h1 {
-      font-size: clamp(27px, 3.5vw, 39px);
-      line-height: 1.15;
-      margin-bottom: 10px;
-    }
-
-    .hero p {
-      color: #e0f1e7;
-      max-width: 610px;
-      margin: auto;
-      line-height: 1.6;
-      font-size: 14px;
-    }
-
-    /* MAIN CONTENT */
-
-    main {
-      width: 100%;
-      max-width: 1160px;
-      margin: auto;
-      padding: 28px 18px 38px;
-    }
-
-    /* FIRST INCOME WELCOME */
-
-    .first-income-message {
-      max-width: 930px;
-      margin: 5px auto 32px;
-      padding: 22px 25px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #e4f6eb, #f4fbf5);
-      border: 1px solid #cce8d6;
-      border-left: 5px solid var(--green);
-      text-align: center;
-    }
-
-    .first-income-message h2 {
-      color: var(--dark);
-      font-size: 25px;
-      margin-bottom: 8px;
-    }
-
-    .first-income-message p {
-      color: #40594c;
-      font-size: 13px;
-      line-height: 1.6;
-      margin: 7px 0;
-    }
-
-    #firstIncomeWelcome[hidden] {
-      display: none !important;
-    }
-
-    /* SECTION HEADINGS */
-
-    .section-heading {
-      text-align: center;
-      margin-bottom: 23px;
-    }
-
-    .eyebrow {
-      color: var(--green);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 5px;
-    }
-
-    .section-heading h2 {
-      color: var(--dark);
-      font-size: clamp(23px, 3vw, 30px);
-      margin-bottom: 6px;
-    }
-
-    .section-heading p {
-      color: var(--muted);
-      max-width: 650px;
-      margin: auto;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    /* PACKAGE GRID */
-
-    .packages {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      align-items: stretch;
-      gap: 16px;
-    }
-
-    .card {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      padding: 21px 18px;
-      box-shadow: 0 5px 19px rgba(0,0,0,.045);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      min-width: 0;
-      transition: transform .2s, box-shadow .2s;
-    }
-
-    .card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 25px rgba(0,0,0,.08);
-    }
-
-    .card.basic {
-      border-top: 4px solid #8a9b92;
-    }
-
-    .card.plus {
-      border: 2px solid var(--green);
-      border-top: 5px solid var(--green);
-      background: linear-gradient(180deg, #f5fff8, white 35%);
-    }
-
-    .card.premium {
-      border-top: 5px solid var(--gold);
-      background: linear-gradient(180deg, #fffdf5, white 45%);
-    }
-
-    .package-tag {
-      display: inline-block;
-      align-self: flex-start;
-      padding: 5px 10px;
-      border-radius: 30px;
-      background: #eef4f0;
-      color: #496457;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .7px;
-      margin-bottom: 11px;
-    }
-
-    .plus .package-tag {
-      background: #e0f4e9;
-      color: var(--dark);
-    }
-
-    .premium .package-tag {
-      background: #fff1c9;
-      color: #735014;
-    }
-
-    .popular-tag {
-      background: var(--green);
-      color: white;
-      text-align: center;
-      border-radius: 30px;
-      padding: 5px 11px;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .7px;
-      margin: -33px auto 17px;
-    }
-
-    .package-icon {
-      width: 43px;
-      height: 43px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-      background: #eff5f1;
-      font-size: 22px;
-      margin-bottom: 10px;
-    }
-
-    .plus .package-icon {
-      background: #e4f5ea;
-    }
-
-    .premium .package-icon {
-      background: #fff0c9;
-    }
-
-    .card h3 {
-      color: var(--dark);
-      font-size: 23px;
-      margin-bottom: 5px;
-    }
-
-    .description {
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.5;
-      min-height: 54px;
-    }
-
-    .price {
-      font-size: 34px;
-      font-weight: 900;
-      color: var(--green);
-      margin-top: 12px;
-      line-height: 1.2;
-    }
-
-    .premium .price {
-      color: #986b11;
-    }
-
-    .period {
-      color: var(--muted);
-      font-size: 11px;
-      margin: 3px 0 13px;
-    }
-
-    .match-limit {
-      background: #f0f7f2;
-      padding: 10px;
-      border-radius: 9px;
-      margin-bottom: 13px;
-      color: var(--dark);
-    }
-
-    .premium .match-limit {
-      background: #fff4d9;
-      color: #76530e;
-    }
-
-    .match-number {
-      display: block;
-      font-size: 23px;
-      font-weight: 900;
-    }
-
-    .match-caption {
-      display: block;
-      font-size: 11px;
-      margin-top: 2px;
-    }
-
-    .feature-heading {
-      font-size: 11px;
-      font-weight: 800;
-      margin-bottom: 6px;
-      color: var(--dark);
-    }
-
-    .packages ul {
-      list-style: none;
-      margin-bottom: 15px;
-      flex-grow: 1;
-    }
-
-    .packages li {
-      padding: 8px 0;
-      border-bottom: 1px solid #edf1ed;
-      font-size: 12px;
-      line-height: 1.45;
-      display: flex;
-      align-items: flex-start;
-      gap: 7px;
-    }
-
-    .check {
-      color: var(--green);
-      font-size: 14px;
-      font-weight: 900;
-      flex-shrink: 0;
-    }
-
-    .planned-label {
-      display: inline-block;
-      margin-left: 4px;
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: #fff1d6;
-      color: #865b13;
-      font-size: 9px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    /* PACKAGE BUTTONS */
-
-    .package-button {
-      width: 100%;
-      border: none;
-      padding: 12px;
-      border-radius: 9px;
-      background: var(--green);
-      color: white;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: background .2s, transform .2s;
-    }
-
-    .package-button:hover {
-      background: var(--dark);
-      transform: translateY(-2px);
-    }
-
-    .plus .package-button {
-      background: var(--gold);
-      color: #49340d;
-    }
-
-    .plus .package-button:hover {
-      background: #d7a32d;
-    }
-
-    .premium .package-button {
-      background: #173f32;
-    }
-
-    .premium .package-button:hover {
-      background: #09291e;
-    }
-
-    /* COMPARISON TABLE */
-
-    .comparison-section {
-      margin-top: 48px;
-    }
-
-    .comparison-wrapper {
-      overflow-x: auto;
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 6px 22px rgba(0,0,0,.035);
-    }
-
-    .comparison {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 570px;
-    }
-
-    .comparison th,
-    .comparison td {
-      padding: 11px 13px;
-      text-align: center;
-      border-bottom: 1px solid #edf1ed;
-      font-size: 12px;
-    }
-
-    .comparison th {
-      background: #eaf7f0;
-      color: var(--dark);
-      font-size: 13px;
-    }
-
-    .comparison th:first-child,
-    .comparison td:first-child {
-      text-align: left;
-      font-weight: 700;
-    }
-
-    .comparison tr:last-child td {
-      border-bottom: none;
-    }
-
-    .available {
-      color: var(--green);
-      font-weight: 800;
-    }
-
-    .not-yet {
-      color: #96702a;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    /* ADD-ONS */
-
-    .addons-section {
-      margin-top: 48px;
-    }
-
-    .addons-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 11px;
-    }
-
-    .addon {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 15px 13px;
-    }
-
-    .addon-icon {
-      font-size: 22px;
-      margin-bottom: 6px;
-    }
-
-    .addon h3 {
-      color: var(--dark);
-      font-size: 13px;
-      margin-bottom: 5px;
-    }
-
-    .addon p {
-      color: var(--muted);
-      font-size: 11px;
-      line-height: 1.5;
-    }
-
-    .coming-soon {
-      display: inline-block;
-      margin-top: 9px;
-      padding: 4px 7px;
-      border-radius: 6px;
-      background: #fff3d9;
-      color: #805b17;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .4px;
-    }
-
-    /* HOW IT WORKS */
-
-    .steps-section {
-      margin-top: 48px;
-    }
-
-    .steps {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 13px;
-    }
-
-    .step {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 18px 14px;
-      text-align: center;
-    }
-
-    .step-number {
-      width: 32px;
-      height: 32px;
-      background: var(--light);
-      color: var(--green);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 9px;
-      font-weight: 900;
-    }
-
-    .step h3 {
-      color: var(--dark);
-      font-size: 14px;
-      margin-bottom: 5px;
-    }
-
-    .step p {
-      color: var(--muted);
-      font-size: 11px;
-      line-height: 1.5;
-    }
-
-    /* PAYMENT NOTICE */
-
-    .payment-note {
-      margin-top: 27px;
-      padding: 16px 18px;
-      border-radius: 11px;
-      background: #fff8e9;
-      border: 1px solid #f0dfb9;
-      color: #74551c;
-      text-align: center;
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    .payment-note strong {
-      display: block;
-      margin-bottom: 4px;
-      font-size: 14px;
-    }
-
-    /* SELECTION MESSAGE */
-
-    #message {
-      display: none;
-      background: #eaf7f0;
-      border: 1px solid #c8e5d4;
-      color: var(--dark);
-      border-radius: 10px;
-      padding: 13px;
-      margin-top: 18px;
-      text-align: center;
-      line-height: 1.7;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    #message.show {
-      display: block;
-    }
-
-    /* FOOTER */
-
-    footer {
-      background: var(--dark);
-      color: #d9eae0;
-      text-align: center;
-      padding: 20px 14px;
-      font-size: 12px;
-      line-height: 1.8;
-    }
-
-    footer strong {
-      font-size: 17px;
-    }
-
-    /* TABLET */
-
-    @media (min-width: 601px) and (max-width: 900px) {
-      .packages {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 13px;
-      }
-
-      .card {
-        padding: 19px 15px;
-      }
-
-      .card.premium {
-        grid-column: 1 / -1;
-        width: min(100%, 420px);
-        justify-self: center;
-      }
-
-      .addons-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    /* MOBILE */
-
-    @media (max-width: 600px) {
-      header {
-        padding: 10px 13px;
-      }
-
-      .logo {
-        font-size: 19px;
-      }
-
-      .header-link {
-        font-size: 11px;
-      }
-
-      .hero {
-        padding: 31px 14px;
-      }
-
-      .hero h1 {
-        font-size: 25px;
-      }
-
-      .hero p {
-        font-size: 12px;
-        line-height: 1.5;
-      }
-
-      main {
-        padding: 19px 11px 28px;
-      }
-
-      .first-income-message {
-        padding: 16px 12px;
-        margin-bottom: 25px;
-      }
-
-      .first-income-message h2 {
-        font-size: 20px;
-      }
-
-      .first-income-message p {
-        font-size: 11px;
-        line-height: 1.5;
-      }
-
-      .section-heading {
-        margin-bottom: 17px;
-      }
-
-      .section-heading h2 {
-        font-size: 22px;
-      }
-
-      .section-heading p {
-        font-size: 11px;
-      }
-
-      .packages {
-        grid-template-columns: 1fr;
-        gap: 13px;
-      }
-
-      .card,
-      .card.premium {
-        width: 100%;
-        grid-column: auto;
-        padding: 17px 14px;
-        border-radius: 12px;
-      }
-
-      .card:hover {
-        transform: none;
-      }
-
-      .package-tag {
-        font-size: 9px;
-        margin-bottom: 8px;
-        padding: 4px 8px;
-      }
-
-      .popular-tag {
-        margin: -26px auto 14px;
-        font-size: 9px;
-        padding: 5px 9px;
-      }
-
-      .package-icon {
-        width: 36px;
-        height: 36px;
-        font-size: 19px;
-        margin-bottom: 7px;
-      }
-
-      .card h3 {
-        font-size: 20px;
-      }
-
-      .description {
-        font-size: 11px;
-        min-height: 0;
-      }
-
-      .price {
-        font-size: 30px;
-        margin-top: 9px;
-      }
-
-      .period {
-        font-size: 10px;
-        margin-bottom: 10px;
-      }
-
-      .match-limit {
-        padding: 8px;
-        margin-bottom: 10px;
-      }
-
-      .match-number {
-        font-size: 20px;
-      }
-
-      .match-caption {
-        font-size: 10px;
-      }
-
-      .feature-heading {
-        font-size: 10px;
-      }
-
-      .packages ul {
-        margin-bottom: 11px;
-      }
-
-      .packages li {
-        font-size: 11px;
-        padding: 6px 0;
-      }
-
-      .package-button {
-        padding: 11px;
-        font-size: 12px;
-      }
-
-      .comparison-section,
-      .addons-section,
-      .steps-section {
-        margin-top: 37px;
-      }
-
-      .comparison th,
-      .comparison td {
-        padding: 9px 8px;
-        font-size: 10px;
-      }
-
-      .comparison th {
-        font-size: 11px;
-      }
-
-      .addons-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
-      }
-
-      .addon {
-        padding: 12px 10px;
-      }
-
-      .addon h3 {
-        font-size: 12px;
-      }
-
-      .addon p {
-        font-size: 10px;
-      }
-
-      .steps {
-        grid-template-columns: 1fr;
-        gap: 9px;
-      }
-
-      .step {
-        padding: 13px;
-      }
-
-      .step h3 {
-        font-size: 13px;
-      }
-
-      .step p {
-        font-size: 10px;
-      }
-
-      .payment-note {
-        margin-top: 22px;
-        padding: 13px 10px;
-        font-size: 10px;
-      }
-
-      .payment-note strong {
-        font-size: 12px;
-      }
-
-      footer {
-        padding: 16px 10px;
-        font-size: 10px;
-      }
-    }
-
-    /* VERY SMALL PHONES */
-
-    @media (max-width: 380px) {
-      main {
-        padding-left: 8px;
-        padding-right: 8px;
-      }
-
-      .card,
-      .card.premium {
-        padding: 14px 11px;
-      }
-
-      .packages li {
-        font-size: 10px;
-      }
-
-      .comparison th,
-      .comparison td {
-        padding: 8px 6px;
-        font-size: 9px;
-      }
-
-      .planned-label {
-        display: inline-block;
-        font-size: 8px;
-      }
-
-      .addons-grid {
-        gap: 7px;
-      }
-
-      .addon {
-        padding: 10px 8px;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Choose your Teach & Earn language teaching membership.">
+<title>Teaching Packages | Teach & Earn</title>
+
+<style>
+:root {
+  --green:#087b50;
+  --dark:#06452f;
+  --light:#eaf7f0;
+  --gold:#e7b64b;
+  --text:#18372b;
+  --muted:#718078;
+  --border:#e1eae4;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f9f6;color:var(--text);line-height:1.55}
+header{background:white;padding:12px 5%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px #0000000d}
+.logo{font-size:22px;font-weight:900;color:var(--green);text-decoration:none}
+.logo span{color:var(--gold)}
+.header-link{color:var(--green);text-decoration:none;font-size:13px;font-weight:bold}
+.hero{background:linear-gradient(120deg,#063e2c,#087b50,#15a878);color:white;text-align:center;padding:38px 15px}
+.hero h1{font-size:clamp(25px,4vw,36px);margin-bottom:8px}
+.hero p{max-width:650px;margin:auto;color:#e0f1e7;font-size:13px}
+main{max-width:1100px;margin:auto;padding:25px 15px 40px}
+.notice{background:#eaf7f0;border:1px solid #cce8d6;border-left:5px solid var(--green);padding:17px;border-radius:12px;margin-bottom:25px;text-align:center}
+.notice h2{font-size:21px;color:var(--dark);margin-bottom:5px}
+.notice p{font-size:12px;color:#40594c}
+.section-heading{text-align:center;margin:25px 0 20px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--green)}
+.section-heading h2{font-size:27px;color:var(--dark);margin:5px 0}
+.section-heading p{font-size:12px;color:var(--muted)}
+.packages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.card{background:white;border:1px solid var(--border);border-radius:14px;padding:19px;display:flex;flex-direction:column;box-shadow:0 5px 18px #00000008}
+.card.basic{border-top:5px solid #8a9b92}
+.card.plus{border:2px solid var(--green);border-top:5px solid var(--green)}
+.card.premium{border-top:5px solid var(--gold)}
+.tag{font-size:10px;font-weight:800;background:#eef4f0;padding:5px 9px;border-radius:20px;align-self:flex-start;margin-bottom:10px}
+.plus .tag{background:#e0f4e9}
+.premium .tag{background:#fff1c9}
+.icon{font-size:25px;margin:5px 0}
+.card h3{font-size:23px;color:var(--dark)}
+.description{font-size:12px;color:var(--muted);min-height:42px}
+.price{font-size:32px;font-weight:900;color:var(--green);margin-top:12px}
+.premium .price{color:#986b11}
+.period{font-size:11px;color:var(--muted);margin-bottom:12px}
+.limit{background:#f0f7f2;padding:10px;border-radius:8px;margin-bottom:13px}
+.premium .limit{background:#fff4d9}
+.limit strong{display:block;font-size:22px;color:var(--dark)}
+.limit span{font-size:11px}
+.features-title{font-size:11px;font-weight:800;color:var(--dark);margin-bottom:5px}
+ul{list-style:none;flex:1;margin-bottom:14px}
+li{font-size:12px;padding:7px 0;border-bottom:1px solid #edf1ed}
+li::before{content:"✓";color:var(--green);font-weight:900;margin-right:8px}
+button{border:0;border-radius:9px;padding:12px;background:var(--green);color:white;font-weight:800;font-size:13px;cursor:pointer;width:100%}
+button:hover{filter:brightness(.9)}
+.plus button{background:var(--gold);color:#49340d}
+.premium button{background:#173f32}
+button:disabled{opacity:.6;cursor:wait}
+.comparison-section{margin-top:40px}
+.table-wrap{overflow-x:auto;background:white;border:1px solid var(--border);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:530px}
+th,td{padding:11px;text-align:center;border-bottom:1px solid #edf1ed;font-size:12px}
+th{background:#eaf7f0;color:var(--dark)}
+th:first-child,td:first-child{text-align:left;font-weight:bold}
+.yes{color:var(--green);font-weight:bold}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.step{background:white;border:1px solid var(--border);padding:15px;border-radius:10px;text-align:center}
+.step strong{display:block;color:var(--green);font-size:20px}
+.step h3{font-size:13px;color:var(--dark)}
+.step p{font-size:11px;color:var(--muted)}
+#message{display:none;margin-top:18px;background:#eaf7f0;border:1px solid #c8e5d4;padding:15px;border-radius:10px;text-align:center;font-size:13px}
+#message.show{display:block}
+#checkoutArea{display:none;background:white;border:1px solid var(--border);padding:18px;border-radius:12px;margin-top:18px}
+#checkoutArea.show{display:block}
+#checkoutArea h3{color:var(--dark);margin-bottom:8px}
+#checkoutArea p{font-size:12px;color:var(--muted);margin-bottom:12px}
+#checkoutArea button{margin-top:8px}
+.secondary{background:#eaf7f0;color:var(--dark)}
+.payment-note{margin-top:25px;padding:15px;background:#fff8e9;border:1px solid #f0dfb9;border-radius:10px;color:#74551c;text-align:center;font-size:11px}
+footer{background:var(--dark);color:#d9eae0;text-align:center;padding:19px;font-size:11px}
+footer strong{font-size:17px}
+@media(max-width:750px){
+ .packages{grid-template-columns:1fr}
+ .card{padding:17px}
+ .description{min-height:0}
+ .steps{grid-template-columns:1fr}
+ main{padding:18px 11px 30px}
+ .hero{padding:30px 13px}
+ .hero h1{font-size:25px}
+ .section-heading h2{font-size:22px}
+}
+</style>
 </head>
 
 <body>
 
-  <!-- HEADER -->
-
-  <header>
-    <a href="/" class="logo">Teach <span>&</span> Earn</a>
-    <a href="/login.html" class="header-link">Dashboard / Login</a>
-  </header>
-
-  <!-- HERO -->
-
-  <section class="hero">
-    <div class="hero-content">
-      <span class="hero-label">GROW YOUR TEACHING JOURNEY</span>
-
-      <h1>Choose Your Teaching Growth Plan</h1>
-
-      <p>
-        Start small, grow your teaching opportunities,
-        and access more tools as your language-teaching
-        journey develops with Teach & Earn.
-      </p>
-    </div>
-  </section>
-
-  <main>
-
-    <!-- WELCOME MESSAGE -->
-
-    <section
-      id="firstIncomeWelcome"
-      class="first-income-message"
-      hidden
-    >
-      <h2>Your First Teaching Income Starts Here!</h2>
-
-      <p>
-        Welcome to the next step in your language-teaching
-        journey. Your language skills could become an
-        opportunity to earn while connecting with learners
-        around the world.
-      </p>
-
-      <p>
-        Choose a membership level that matches your goals.
-        Each level offers a different daily matching allowance
-        and additional teaching tools.
-      </p>
-
-      <p>
-        <strong>
-          Build your profile, explore opportunities and
-          take your next step towards teaching income.
-        </strong>
-      </p>
-
-      <p>
-        Actual earnings depend on securing learners and
-        completing lessons. Membership does not guarantee income.
-      </p>
-    </section>
-
-    <!-- PACKAGE INTRODUCTION -->
-
-    <section class="section-heading">
-      <p class="eyebrow">MEMBERSHIP OPTIONS</p>
-      <h2>Find the Right Plan for You</h2>
-
-      <p>
-        Choose a membership designed around your teaching
-        goals, experience and budget.
-      </p>
-    </section>
-
-    <!-- PACKAGES -->
-
-    <section class="packages">
-
-      <!-- BASIC -->
-
-      <article class="card basic">
-        <span class="package-tag">STARTER PLAN</span>
-        <div class="package-icon">🌱</div>
-
-        <h3>Basic</h3>
-
-        <p class="description">
-          Begin your teaching journey and explore
-          language-teaching opportunities.
-        </p>
-
-        <div class="price">KES 100</div>
-        <p class="period">Per month</p>
-
-        <div class="match-limit">
-          <span class="match-number">Up to 3</span>
-          <span class="match-caption">Potential learner matches per day</span>
-        </div>
-
-        <p class="feature-heading">YOUR BASIC BENEFITS</p>
-
-        <ul>
-          <li><span class="check">✓</span><span>Tutor platform access</span></li>
-          <li><span class="check">✓</span><span>Worldwide marketplace visibility</span></li>
-          <li><span class="check">✓</span><span>Display your languages and availability</span></li>
-          <li><span class="check">✓</span><span>Up to 3 potential daily matches</span></li>
-          <li><span class="check">✓</span><span>Mobile-friendly access</span></li>
-        </ul>
-
-        <button
-          type="button"
-          class="package-button"
-          onclick="choosePackage('Basic')"
-        >Choose Basic</button>
-      </article>
-
-      <!-- PLUS -->
-
-      <article class="card plus">
-        <span class="popular-tag">MOST POPULAR</span>
-        <span class="package-tag">GROWTH PLAN</span>
-        <div class="package-icon">🚀</div>
-
-        <h3>Plus</h3>
-
-        <p class="description">
-          For tutors who want more daily opportunities
-          and extra teaching organization tools.
-        </p>
-
-        <div class="price">KES 300</div>
-        <p class="period">Per month</p>
-
-        <div class="match-limit">
-          <span class="match-number">Up to 7</span>
-          <span class="match-caption">Potential learner matches per day</span>
-        </div>
-
-        <p class="feature-heading">EVERYTHING IN BASIC, PLUS</p>
-
-        <ul>
-          <li><span class="check">✓</span><span>Up to 7 potential daily matches</span></li>
-          <li><span class="check">✓</span><span>Expanded learner discovery</span></li>
-          <li>
-            <span class="check">✓</span>
-            <span>Saved learner shortlist <span class="planned-label">ROLLOUT</span></span>
-          </li>
-          <li>
-            <span class="check">✓</span>
-            <span>Automated teaching scheduler <span class="planned-label">PLANNED</span></span>
-          </li>
-          <li>
-            <span class="check">✓</span>
-            <span>Course outline templates <span class="planned-label">PLANNED</span></span>
-          </li>
-          <li><span class="check">✓</span><span>Mobile-friendly tutor access</span></li>
-        </ul>
-
-        <button
-          type="button"
-          class="package-button"
-          onclick="choosePackage('Plus')"
-        >Choose Plus</button>
-      </article>
-
-      <!-- PREMIUM -->
-
-      <article class="card premium">
-        <span class="package-tag">ADVANCED PLAN</span>
-        <div class="package-icon">👑</div>
-
-        <h3>Premium</h3>
-
-        <p class="description">
-          For ambitious tutors seeking wider matching
-          opportunities and an advanced teaching workspace.
-        </p>
-
-        <div class="price">KES 600</div>
-        <p class="period">Per month</p>
-
-        <div class="match-limit">
-          <span class="match-number">Up to 15</span>
-          <span class="match-caption">Potential learner matches per day</span>
-        </div>
-
-        <p class="feature-heading">EVERYTHING IN PLUS, PLUS</p>
-
-        <ul>
-          <li><span class="check">✓</span><span>Up to 15 potential daily matches</span></li>
-          <li>
-            <span class="check">✓</span>
-            <span>Priority tutor visibility <span class="planned-label">PLANNED</span></span>
-          </li>
-          <li>
-            <span class="check">✓</span>
-            <span>Advanced learner matching <span class="planned-label">PLANNED</span></span>
-          </li>
-          <li>
-            <span class="check">✓</span>
-            <span>Personalized course plans <span class="planned-label">PLANNED</span></span>
-          </li>
-          <li>
-            <span class="check">✓</span>
-            <span>Advanced scheduling tools <span class="planned-label">PLANNED</span></span>
-          </li>
-          <li>
-            <span class="check">✓</span>
-            <span>Advanced mobile workspace <span class="planned-label">PLANNED</span></span>
-          </li>
-          <li>
-            <span class="check">✓</span>
-            <span>Priority tutor support <span class="planned-label">PLANNED</span></span>
-          </li>
-        </ul>
-
-        <button
-          type="button"
-          class="package-button"
-          onclick="choosePackage('Premium')"
-        >Choose Premium</button>
-      </article>
-
-    </section>
-
-    <!-- COMPARISON -->
-
-    <section class="comparison-section">
-      <div class="section-heading">
-        <p class="eyebrow">COMPARE YOUR OPTIONS</p>
-        <h2>Package Comparison</h2>
-        <p>Compare the features available in each membership.</p>
-      </div>
-
-      <div class="comparison-wrapper">
-        <table class="comparison">
-          <thead>
-            <tr>
-              <th>Feature</th>
-              <th>Basic</th>
-              <th>Plus</th>
-              <th>Premium</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td>Monthly price</td>
-              <td>KES 100</td>
-              <td>KES 300</td>
-              <td>KES 600</td>
-            </tr>
-            <tr>
-              <td>Daily potential matches</td>
-              <td>3</td>
-              <td>7</td>
-              <td>15</td>
-            </tr>
-            <tr>
-              <td>Worldwide marketplace</td>
-              <td class="available">Yes</td>
-              <td class="available">Yes</td>
-              <td class="available">Yes</td>
-            </tr>
-            <tr>
-              <td>Mobile access</td>
-              <td class="available">Yes</td>
-              <td class="available">Yes</td>
-              <td class="available">Yes</td>
-            </tr>
-            <tr>
-              <td>Saved learner tools</td>
-              <td>—</td>
-              <td class="not-yet">Rollout</td>
-              <td class="not-yet">Rollout</td>
-            </tr>
-            <tr>
-              <td>Automated scheduling</td>
-              <td>—</td>
-              <td class="not-yet">Planned</td>
-              <td class="not-yet">Planned</td>
-            </tr>
-            <tr>
-              <td>Course planning</td>
-              <td>—</td>
-              <td class="not-yet">Planned</td>
-              <td class="not-yet">Planned</td>
-            </tr>
-            <tr>
-              <td>Priority visibility</td>
-              <td>—</td>
-              <td>—</td>
-              <td class="not-yet">Planned</td>
-            </tr>
-            <tr>
-              <td>Advanced mobile workspace</td>
-              <td>—</td>
-              <td>—</td>
-              <td class="not-yet">Planned</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ADD-ONS -->
-
-    <section class="addons-section">
-      <div class="section-heading">
-        <p class="eyebrow">EXTRA OPPORTUNITIES</p>
-        <h2>Optional Teaching Add-ons</h2>
-        <p>Additional tools you may choose as they become available.</p>
-      </div>
-
-      <div class="addons-grid">
-        <article class="addon">
-          <div class="addon-icon">⭐</div>
-          <h3>Profile Spotlight</h3>
-          <p>Give your tutor profile extra marketplace visibility.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-
-        <article class="addon">
-          <div class="addon-icon">📚</div>
-          <h3>Custom Course Outline</h3>
-          <p>Prepare structured learning plans for your learners.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-
-        <article class="addon">
-          <div class="addon-icon">🎯</div>
-          <h3>Extra Match Opportunities</h3>
-          <p>Explore additional potential matches.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-
-        <article class="addon">
-          <div class="addon-icon">💳</div>
-          <h3>Lesson Payment Tools</h3>
-          <p>Planned advance payments and lesson-completion payouts.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-      </div>
-    </section>
-
-    <!-- HOW IT WORKS -->
-
-    <section class="steps-section">
-      <div class="section-heading">
-        <p class="eyebrow">YOUR TEACHING JOURNEY</p>
-        <h2>How Teach & Earn Works</h2>
-      </div>
-
-      <div class="steps">
-        <article class="step">
-          <div class="step-number">1</div>
-          <h3>Choose Your Package</h3>
-          <p>Select the membership that fits your teaching goals.</p>
-        </article>
-
-        <article class="step">
-          <div class="step-number">2</div>
-          <h3>Build Your Tutor Profile</h3>
-          <p>Present your languages, experience and availability.</p>
-        </article>
-
-        <article class="step">
-          <div class="step-number">3</div>
-          <h3>Connect and Teach</h3>
-          <p>Explore opportunities and arrange lessons with learners.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- PAYMENT NOTICE -->
-
-    <section class="payment-note">
-      <strong>Membership and Payment Information</strong>
-
-      Package selection is currently a preview. Payment checkout
-      and automatic membership activation have not yet been connected.
-      Selecting a package does not charge you or activate a paid membership.
-
-      Advance payments, automated lesson payouts and instant payouts
-      are planned features and are not currently available.
-
-      Daily matching limits refer to potential matches, not guaranteed
-      customers, lessons or income. Membership does not guarantee earnings.
-    </section>
-
-    <p id="message" role="status" aria-live="polite"></p>
-
-  </main>
-
-  <!-- FOOTER -->
-
-  <footer>
-    <strong>Teach & Earn</strong>
-    <p>Learn. Teach. Connect. Grow.</p>
-    <p>
-      © <span id="year"></span> Teach & Earn. All rights reserved.
-    </p>
-  </footer>
-
-  <!-- PAGE JAVASCRIPT -->
-
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      const yearElement = document.getElementById("year");
-
-      if (yearElement) {
-        yearElement.textContent = new Date().getFullYear();
-      }
-
-      const welcomeParams = new URLSearchParams(
-        window.location.search
-      );
-
-      if (welcomeParams.get("welcome") === "first-income") {
-        const welcomeMessage = document.getElementById(
-          "firstIncomeWelcome"
-        );
-
-        if (welcomeMessage) {
-          welcomeMessage.hidden = false;
-
-          setTimeout(function () {
-            welcomeMessage.scrollIntoView({
-              behavior: "smooth",
-              block: "center"
-            });
-          }, 250);
-        }
-      }
-    });
-
-    function choosePackage(packageName) {
-      const message = document.getElementById("message");
-
-      const prices = {
-        Basic: "KES 100",
-        Plus: "KES 300",
-        Premium: "KES 600"
-      };
-
-      if (!message || !prices[packageName]) {
-        return;
-      }
-
-      message.textContent =
-        "You selected " +
-        packageName +
-        " (" +
-        prices[packageName] +
-        " per month). This is currently a preview only. " +
-        "Payment checkout and membership activation are not yet available. " +
-        "You will not be charged.";
-
-      message.classList.add("show");
-
-      message.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
-    }
-  </script>
-
-  <!-- NO MARKETPLACE SCRIPT ON THIS PAGE -->
+<header>
+<a href="/" class="logo">Teach <span>&</span> Earn</a>
+<a href="/login.html" class="header-link">Dashboard / Login</a>
+</header>
+
+<section class="hero">
+<h1>Choose Your Teaching Growth Plan</h1>
+<p>Connect with language learners, grow your teaching opportunities and build your teaching journey.</p>
+</section>
+
+<main>
+
+<section class="notice" id="welcomeNotice" hidden>
+<h2>Your Teaching Journey Starts Here!</h2>
+<p>Your $3 registration reward is visible in your wallet. It remains locked until your first successful verified package payment.</p>
+</section>
+
+<div class="section-heading">
+<div class="eyebrow">MEMBERSHIP OPTIONS</div>
+<h2>Choose Your Package</h2>
+<p>All prices are monthly membership prices in Kenyan shillings.</p>
+</div>
+
+<section class="packages">
+
+<article class="card basic">
+<span class="tag">STARTER PLAN</span>
+<div class="icon">🌱</div>
+<h3>Basic</h3>
+<p class="description">A simple starting point for tutors building their teaching opportunities.</p>
+<div class="price">KES 100</div>
+<div class="period">Per month</div>
+<div class="limit"><strong>Up to 3</strong><span>Potential learner matches per day</span></div>
+<div class="features-title">BASIC BENEFITS</div>
+<ul>
+<li>Teacher marketplace access</li>
+<li>Worldwide learner discovery</li>
+<li>Display languages and availability</li>
+<li>Up to 3 potential daily matches</li>
+<li>Mobile-friendly access</li>
+</ul>
+<button onclick="choosePackage('Basic')">Choose Basic</button>
+</article>
+
+<article class="card plus">
+<span class="tag">GROWTH PLAN · POPULAR</span>
+<div class="icon">🚀</div>
+<h3>Plus</h3>
+<p class="description">For tutors who want more daily learner opportunities.</p>
+<div class="price">KES 300</div>
+<div class="period">Per month</div>
+<div class="limit"><strong>Up to 7</strong><span>Potential learner matches per day</span></div>
+<div class="features-title">PLUS BENEFITS</div>
+<ul>
+<li>Everything in Basic</li>
+<li>Up to 7 potential daily matches</li>
+<li>Expanded learner discovery</li>
+<li>Saved learner tools, where enabled</li>
+<li>Mobile-friendly access</li>
+</ul>
+<button onclick="choosePackage('Plus')">Choose Plus</button>
+</article>
+
+<article class="card premium">
+<span class="tag">ADVANCED PLAN</span>
+<div class="icon">👑</div>
+<h3>Premium</h3>
+<p class="description">For tutors seeking the highest daily matching allowance.</p>
+<div class="price">KES 600</div>
+<div class="period">Per month</div>
+<div class="limit"><strong>Up to 15</strong><span>Potential learner matches per day</span></div>
+<div class="features-title">PREMIUM BENEFITS</div>
+<ul>
+<li>Everything in Plus</li>
+<li>Up to 15 potential daily matches</li>
+<li>Wider matching allowance</li>
+<li>Advanced tools as released</li>
+<li>Mobile-friendly access</li>
+</ul>
+<button onclick="choosePackage('Premium')">Choose Premium</button>
+</article>
+
+</section>
+
+<section id="checkoutArea">
+<h3 id="selectedTitle">Selected package</h3>
+<p id="selectedDescription"></p>
+<p>Package selection does not charge you or activate membership. Checkout will be connected separately.</p>
+<button type="button" onclick="continueSelection()">Continue</button>
+<button type="button" class="secondary" onclick="cancelSelection()">Change package</button>
+</section>
+
+<p id="message" role="status" aria-live="polite"></p>
+
+<section class="comparison-section">
+<div class="section-heading">
+<div class="eyebrow">COMPARE YOUR OPTIONS</div>
+<h2>Package Comparison</h2>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Feature</th><th>Basic</th><th>Plus</th><th>Premium</th></tr></thead>
+<tbody>
+<tr><td>Monthly price</td><td>KES 100</td><td>KES 300</td><td>KES 600</td></tr>
+<tr><td>Potential daily matches</td><td>3</td><td>7</td><td>15</td></tr>
+<tr><td>Marketplace browsing</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+<tr><td>Learner profile access</td><td class="yes">With active membership</td><td class="yes">With active membership</td><td class="yes">With active membership</td></tr>
+<tr><td>Paid marketplace actions</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="comparison-section">
+<div class="section-heading">
+<div class="eyebrow">YOUR TEACHING JOURNEY</div>
+<h2>How It Works</h2>
+</div>
+<div class="steps">
+<div class="step"><strong>1</strong><h3>Choose a package</h3><p>Select a membership that fits your goals.</p></div>
+<div class="step"><strong>2</strong><h3>Activate membership</h3><p>Complete the available checkout process when connected.</p></div>
+<div class="step"><strong>3</strong><h3>Connect and teach</h3><p>Access learner profiles and use marketplace features.</p></div>
+</div>
+</section>
+
+<section class="payment-note">
+<strong>Membership information</strong><br>
+You can browse the marketplace before purchasing a package. Opening learner profiles, sending offers, saving learners and other protected marketplace actions require an active membership.<br><br>
+Your $3 registration reward is a one-time wallet credit. It is locked until your first successful verified package payment. Membership does not guarantee learners, lessons or income.
+</section>
+
+</main>
+
+<footer>
+<strong>Teach & Earn</strong>
+<p>Learn. Teach. Connect. Grow.</p>
+<p>© <span id="year"></span> Teach & Earn. All rights reserved.</p>
+</footer>
+
+<script>
+let selectedPackage = null;
+
+const packageDetails = {
+  Basic: {price:100, matches:3},
+  Plus: {price:300, matches:7},
+  Premium: {price:600, matches:15}
+};
+
+document.getElementById("year").textContent = new Date().getFullYear();
+
+const params = new URLSearchParams(window.location.search);
+if (params.get("welcome") === "first-income") {
+  document.getElementById("welcomeNotice").hidden = false;
+}
+
+async function choosePackage(name) {
+  if (!packageDetails[name]) return;
+
+  selectedPackage = name;
+
+  const details = packageDetails[name];
+
+  document.getElementById("selectedTitle").textContent =
+    name + " package — KES " + details.price + " per month";
+
+  document.getElementById("selectedDescription").textContent =
+    "You selected " + name + ". Your package includes up to " +
+    details.matches + " potential learner matches per day.";
+
+  document.getElementById("checkoutArea").classList.add("show");
+  document.getElementById("message").classList.remove("show");
+
+  document.getElementById("checkoutArea").scrollIntoView({
+    behavior:"smooth",
+    block:"center"
+  });
+}
+
+function continueSelection() {
+  if (!selectedPackage) return;
+
+  const message = document.getElementById("message");
+
+  message.textContent =
+    "Your " + selectedPackage +
+    " package has been selected. Checkout is not connected yet. " +
+    "You have not been charged and your membership has not been activated.";
+
+  message.classList.add("show");
+  message.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function cancelSelection() {
+  selectedPackage = null;
+  document.getElementById("checkoutArea").classList.remove("show");
+  document.getElementById("message").classList.remove("show");
+}
+</script>
 
 </body>
 </html>
