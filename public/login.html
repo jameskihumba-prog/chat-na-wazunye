@@ -259,7 +259,34 @@ if (requestedNext) {
 }
 
 if (result.user.role === "tutor") {
-  window.location.href = safeNext || "/welcome.html";
+  const requestedNext = new URLSearchParams(
+    window.location.search
+  ).get("next");
+
+  let destination = "/welcome.html";
+
+  if (requestedNext) {
+    try {
+      const nextUrl = new URL(
+        requestedNext,
+        window.location.origin
+      );
+
+      if (
+        nextUrl.origin === window.location.origin &&
+        nextUrl.pathname === "/packages.html"
+      ) {
+        destination =
+          nextUrl.pathname +
+          nextUrl.search +
+          nextUrl.hash;
+      }
+    } catch (error) {
+      destination = "/welcome.html";
+    }
+  }
+
+  window.location.href = destination;
 } else {
   window.location.href = "/dashboard.html";
 }
