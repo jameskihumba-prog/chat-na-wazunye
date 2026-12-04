@@ -1,3 +1,4 @@
+
 (function () {
   "use strict";
 
@@ -318,15 +319,19 @@
       cursor: not-allowed;
     }
 
+    /* Small, subtle practice-profile note */
     .te-practice-disclosure {
-      background: #fff8e8;
-      border: 1px solid #f1dfb7;
-      color: #805a12 !important;
-      padding: 12px;
-      border-radius: 9px;
-      font-size: 13px !important;
-      margin-top: 15px;
+      background: transparent;
+      border: 0;
+      color: #84918a !important;
+      padding: 0;
+      border-radius: 0;
+      font-size: 10px !important;
+      line-height: 1.4;
+      margin-top: 8px;
     }
+
+    /* Tablet and phone layout */
 
     @media (max-width: 750px) {
       #teach-earn-marketplace {
@@ -369,6 +374,8 @@
       }
     }
 
+    /* Small phones */
+
     @media (max-width: 430px) {
       .te-profile-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -399,6 +406,8 @@
         padding: 18px;
       }
     }
+
+    /* Very small phones */
 
     @media (max-width: 360px) {
       .te-profile-card img {
@@ -508,7 +517,7 @@
 
   /*
     The registration page saves "registeredEmail" in localStorage.
-    That lets this page recognize returning users on the same browser.
+    This lets the page recognize returning users on the same browser.
 
     New visitor: registration.
     Returning registered visitor: login.
@@ -613,7 +622,6 @@
 
         view.overlay.remove();
 
-        // Login page allows the teacher to use another account.
         window.location.assign(getLoginUrl());
 
       } catch (error) {
@@ -644,7 +652,6 @@
       });
 
       if (!response.ok) {
-        // Use the saved registration marker if account check fails.
         goToLoggedOutPage();
         return;
       }
@@ -668,8 +675,6 @@
 
     } catch (error) {
       console.error("JOIN NOW account check:", error);
-
-      // Still provide a working route if the status check fails.
       goToLoggedOutPage();
     }
   }
@@ -721,12 +726,12 @@
       );
     }
 
-    // Clearly identify fictional practice profiles.
+    // Small note instead of the large yellow warning box.
     view.modal.appendChild(
       element(
         "p",
         "te-practice-disclosure",
-        "Practice profile: this is a fictional profile for exploring Teach & Earn. It is not a real person requesting lessons, and joining does not contact this profile."
+        "Practice profile · Not a live learner request."
       )
     );
 
@@ -932,11 +937,10 @@
       window.location.pathname.toLowerCase().endsWith("/packages.html");
 
     if (isPackagesPage) {
-      // Packages page: put the marketplace after all existing page content.
-      // This keeps package information and payment details above the marketplace.
+      // Keep the marketplace after existing package-page content.
       document.body.appendChild(root);
     } else if (pageMain) {
-      // Other pages: keep the marketplace near the top of the main content.
+      // Other pages keep the marketplace near the top.
       pageMain.insertBefore(root, pageMain.firstChild);
     } else {
       document.body.insertBefore(root, document.body.firstChild);
