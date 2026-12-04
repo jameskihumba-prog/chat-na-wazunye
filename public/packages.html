@@ -69,6 +69,10 @@
       font-weight: 700;
     }
 
+    .header-link:hover {
+      text-decoration: underline;
+    }
+
     /* HERO */
 
     .hero {
@@ -145,7 +149,7 @@
       padding: 28px 18px 38px;
     }
 
-    /* FIRST INCOME MESSAGE */
+    /* FIRST INCOME WELCOME */
 
     .first-income-message {
       max-width: 930px;
@@ -205,7 +209,7 @@
       line-height: 1.6;
     }
 
-    /* PACKAGE CARDS */
+    /* PACKAGE GRID */
 
     .packages {
       display: grid;
@@ -492,7 +496,7 @@
       font-weight: 700;
     }
 
-    /* OPTIONAL ADD-ONS */
+    /* ADD-ONS */
 
     .addons-section {
       margin-top: 48px;
@@ -605,7 +609,7 @@
       font-size: 14px;
     }
 
-    /* PACKAGE SELECTION MESSAGE */
+    /* SELECTION MESSAGE */
 
     #message {
       display: none;
@@ -642,7 +646,7 @@
 
     /* TABLET */
 
-    @media (max-width: 900px) {
+    @media (min-width: 601px) and (max-width: 900px) {
       .packages {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 13px;
@@ -650,6 +654,12 @@
 
       .card {
         padding: 19px 15px;
+      }
+
+      .card.premium {
+        grid-column: 1 / -1;
+        width: min(100%, 420px);
+        justify-self: center;
       }
 
       .addons-grid {
@@ -720,7 +730,10 @@
         gap: 13px;
       }
 
-      .card {
+      .card,
+      .card.premium {
+        width: 100%;
+        grid-column: auto;
         padding: 17px 14px;
         border-radius: 12px;
       }
@@ -872,7 +885,8 @@
         padding-right: 8px;
       }
 
-      .card {
+      .card,
+      .card.premium {
         padding: 14px 11px;
       }
 
@@ -907,23 +921,15 @@
   <!-- HEADER -->
 
   <header>
-    <a href="/" class="logo">
-      Teach <span>&</span> Earn
-    </a>
-
-    <a href="/login.html" class="header-link">
-      Dashboard / Login
-    </a>
+    <a href="/" class="logo">Teach <span>&</span> Earn</a>
+    <a href="/login.html" class="header-link">Dashboard / Login</a>
   </header>
 
   <!-- HERO -->
 
   <section class="hero">
     <div class="hero-content">
-
-      <span class="hero-label">
-        GROW YOUR TEACHING JOURNEY
-      </span>
+      <span class="hero-label">GROW YOUR TEACHING JOURNEY</span>
 
       <h1>Choose Your Teaching Growth Plan</h1>
 
@@ -932,7 +938,6 @@
         and access more tools as your language-teaching
         journey develops with Teach & Earn.
       </p>
-
     </div>
   </section>
 
@@ -945,7 +950,6 @@
       class="first-income-message"
       hidden
     >
-
       <h2>Your First Teaching Income Starts Here!</h2>
 
       <p>
@@ -972,34 +976,28 @@
         Actual earnings depend on securing learners and
         completing lessons. Membership does not guarantee income.
       </p>
-
     </section>
 
     <!-- PACKAGE INTRODUCTION -->
 
     <section class="section-heading">
-
       <p class="eyebrow">MEMBERSHIP OPTIONS</p>
-
       <h2>Find the Right Plan for You</h2>
 
       <p>
         Choose a membership designed around your teaching
         goals, experience and budget.
       </p>
-
     </section>
 
-    <!-- THREE PACKAGES -->
+    <!-- PACKAGES -->
 
     <section class="packages">
 
       <!-- BASIC -->
 
       <article class="card basic">
-
         <span class="package-tag">STARTER PLAN</span>
-
         <div class="package-icon">🌱</div>
 
         <h3>Basic</h3>
@@ -1010,14 +1008,11 @@
         </p>
 
         <div class="price">KES 100</div>
-
         <p class="period">Per month</p>
 
         <div class="match-limit">
           <span class="match-number">Up to 3</span>
-          <span class="match-caption">
-            Potential learner matches per day
-          </span>
+          <span class="match-caption">Potential learner matches per day</span>
         </div>
 
         <p class="feature-heading">YOUR BASIC BENEFITS</p>
@@ -1030,21 +1025,18 @@
           <li><span class="check">✓</span><span>Mobile-friendly access</span></li>
         </ul>
 
-        <button type="button" class="package-button"
-          onclick="choosePackage('Basic')">
-          Choose Basic
-        </button>
-
+        <button
+          type="button"
+          class="package-button"
+          onclick="choosePackage('Basic')"
+        >Choose Basic</button>
       </article>
 
       <!-- PLUS -->
 
       <article class="card plus">
-
         <span class="popular-tag">MOST POPULAR</span>
-
         <span class="package-tag">GROWTH PLAN</span>
-
         <div class="package-icon">🚀</div>
 
         <h3>Plus</h3>
@@ -1055,14 +1047,11 @@
         </p>
 
         <div class="price">KES 300</div>
-
         <p class="period">Per month</p>
 
         <div class="match-limit">
           <span class="match-number">Up to 7</span>
-          <span class="match-caption">
-            Potential learner matches per day
-          </span>
+          <span class="match-caption">Potential learner matches per day</span>
         </div>
 
         <p class="feature-heading">EVERYTHING IN BASIC, PLUS</p>
@@ -1085,19 +1074,17 @@
           <li><span class="check">✓</span><span>Mobile-friendly tutor access</span></li>
         </ul>
 
-        <button type="button" class="package-button"
-          onclick="choosePackage('Plus')">
-          Choose Plus
-        </button>
-
+        <button
+          type="button"
+          class="package-button"
+          onclick="choosePackage('Plus')"
+        >Choose Plus</button>
       </article>
 
       <!-- PREMIUM -->
 
       <article class="card premium">
-
         <span class="package-tag">ADVANCED PLAN</span>
-
         <div class="package-icon">👑</div>
 
         <h3>Premium</h3>
@@ -1108,14 +1095,11 @@
         </p>
 
         <div class="price">KES 600</div>
-
         <p class="period">Per month</p>
 
         <div class="match-limit">
           <span class="match-number">Up to 15</span>
-          <span class="match-caption">
-            Potential learner matches per day
-          </span>
+          <span class="match-caption">Potential learner matches per day</span>
         </div>
 
         <p class="feature-heading">EVERYTHING IN PLUS, PLUS</p>
@@ -1148,11 +1132,11 @@
           </li>
         </ul>
 
-        <button type="button" class="package-button"
-          onclick="choosePackage('Premium')">
-          Choose Premium
-        </button>
-
+        <button
+          type="button"
+          class="package-button"
+          onclick="choosePackage('Premium')"
+        >Choose Premium</button>
       </article>
 
     </section>
@@ -1160,7 +1144,6 @@
     <!-- COMPARISON -->
 
     <section class="comparison-section">
-
       <div class="section-heading">
         <p class="eyebrow">COMPARE YOUR OPTIONS</p>
         <h2>Package Comparison</h2>
@@ -1168,7 +1151,6 @@
       </div>
 
       <div class="comparison-wrapper">
-
         <table class="comparison">
           <thead>
             <tr>
@@ -1186,56 +1168,48 @@
               <td>KES 300</td>
               <td>KES 600</td>
             </tr>
-
             <tr>
               <td>Daily potential matches</td>
               <td>3</td>
               <td>7</td>
               <td>15</td>
             </tr>
-
             <tr>
               <td>Worldwide marketplace</td>
               <td class="available">Yes</td>
               <td class="available">Yes</td>
               <td class="available">Yes</td>
             </tr>
-
             <tr>
               <td>Mobile access</td>
               <td class="available">Yes</td>
               <td class="available">Yes</td>
               <td class="available">Yes</td>
             </tr>
-
             <tr>
               <td>Saved learner tools</td>
               <td>—</td>
               <td class="not-yet">Rollout</td>
               <td class="not-yet">Rollout</td>
             </tr>
-
             <tr>
               <td>Automated scheduling</td>
               <td>—</td>
               <td class="not-yet">Planned</td>
               <td class="not-yet">Planned</td>
             </tr>
-
             <tr>
               <td>Course planning</td>
               <td>—</td>
               <td class="not-yet">Planned</td>
               <td class="not-yet">Planned</td>
             </tr>
-
             <tr>
               <td>Priority visibility</td>
               <td>—</td>
               <td>—</td>
               <td class="not-yet">Planned</td>
             </tr>
-
             <tr>
               <td>Advanced mobile workspace</td>
               <td>—</td>
@@ -1244,25 +1218,19 @@
             </tr>
           </tbody>
         </table>
-
       </div>
-
     </section>
 
     <!-- ADD-ONS -->
 
     <section class="addons-section">
-
       <div class="section-heading">
         <p class="eyebrow">EXTRA OPPORTUNITIES</p>
         <h2>Optional Teaching Add-ons</h2>
-        <p>
-          Additional tools you may choose as they become available.
-        </p>
+        <p>Additional tools you may choose as they become available.</p>
       </div>
 
       <div class="addons-grid">
-
         <article class="addon">
           <div class="addon-icon">⭐</div>
           <h3>Profile Spotlight</h3>
@@ -1290,22 +1258,18 @@
           <p>Planned advance payments and lesson-completion payouts.</p>
           <span class="coming-soon">COMING SOON</span>
         </article>
-
       </div>
-
     </section>
 
     <!-- HOW IT WORKS -->
 
     <section class="steps-section">
-
       <div class="section-heading">
         <p class="eyebrow">YOUR TEACHING JOURNEY</p>
         <h2>How Teach & Earn Works</h2>
       </div>
 
       <div class="steps">
-
         <article class="step">
           <div class="step-number">1</div>
           <h3>Choose Your Package</h3>
@@ -1323,9 +1287,7 @@
           <h3>Connect and Teach</h3>
           <p>Explore opportunities and arrange lessons with learners.</p>
         </article>
-
       </div>
-
     </section>
 
     <!-- PAYMENT NOTICE -->
@@ -1343,8 +1305,6 @@
       Daily matching limits refer to potential matches, not guaranteed
       customers, lessons or income. Membership does not guarantee earnings.
     </section>
-
-    <!-- PACKAGE SELECTION MESSAGE -->
 
     <p id="message" role="status" aria-live="polite"></p>
 
@@ -1364,7 +1324,6 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-
       const yearElement = document.getElementById("year");
 
       if (yearElement) {
@@ -1376,7 +1335,6 @@
       );
 
       if (welcomeParams.get("welcome") === "first-income") {
-
         const welcomeMessage = document.getElementById(
           "firstIncomeWelcome"
         );
@@ -1395,7 +1353,6 @@
     });
 
     function choosePackage(packageName) {
-
       const message = document.getElementById("message");
 
       const prices = {
@@ -1426,9 +1383,7 @@
     }
   </script>
 
-  <!-- MARKETPLACE: LOAD AFTER THE FOOTER -->
-
-  <script src="/marketplace.js"></script>
+  <!-- NO MARKETPLACE SCRIPT ON THIS PAGE -->
 
 </body>
 </html>
