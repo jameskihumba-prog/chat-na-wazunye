@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Teach & Earn | Learn, Teach and Earn</title>
 <meta name="description" content="Connect with language learners and tutors worldwide. Teach languages, learn new skills and connect through conversation.">
+<meta name="theme-color" content="#ffffff">
 
 <style>
 :root {
@@ -60,7 +61,7 @@ nav {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 20px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -87,24 +88,36 @@ nav a:hover { color: var(--green); }
   transform: translateY(-2px);
 }
 
+/* TEACHER DASHBOARD BUTTON */
+
 .dashboard-button {
   display: none;
   align-items: center;
-  gap: 7px;
-  background: linear-gradient(135deg, #087b50, #06452f);
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg,#087b50,#06452f);
   color: white !important;
   padding: 11px 17px;
   border-radius: 9px;
   box-shadow: 0 4px 12px rgba(8,123,80,.18);
+  font-weight: 800;
+  transition: .2s;
 }
 
 .dashboard-button:hover {
-  background: var(--dark);
+  background: #043d29;
   color: white !important;
+  transform: translateY(-2px);
 }
 
+.dashboard-symbol {
+  font-size: 17px;
+}
+
+/* HERO */
+
 .hero {
-  background: linear-gradient(120deg, #06452f, #087b50);
+  background: linear-gradient(120deg,#06452f,#087b50);
   color: white;
   padding: 95px 7%;
   display: grid;
@@ -124,7 +137,7 @@ nav a:hover { color: var(--green); }
 }
 
 .hero h1 {
-  font-size: clamp(38px, 5vw, 62px);
+  font-size: clamp(38px,5vw,62px);
   line-height: 1.12;
   margin-bottom: 22px;
 }
@@ -209,6 +222,8 @@ nav a:hover { color: var(--green); }
 .feature strong { display: block; }
 .feature small { color: var(--muted); }
 
+/* SECTIONS */
+
 section {
   padding: 75px 7%;
 }
@@ -229,7 +244,7 @@ section {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3,1fr);
   gap: 22px;
 }
 
@@ -257,7 +272,10 @@ section {
   margin-bottom: 9px;
 }
 
-.card p { color: var(--muted); font-size: 15px; }
+.card p {
+  color: var(--muted);
+  font-size: 15px;
+}
 
 .about { background: #f4faf6; }
 
@@ -278,6 +296,8 @@ section {
   margin-bottom: 15px;
 }
 
+/* CTA */
+
 .cta {
   background: var(--dark);
   color: white;
@@ -295,6 +315,8 @@ section {
   margin-bottom: 25px;
 }
 
+/* FOOTER */
+
 footer {
   background: #032e20;
   color: #d4e8dc;
@@ -306,12 +328,11 @@ footer {
 footer strong { color: white; }
 
 /* TABLET */
-@media (max-width: 900px) {
-  header {
-    padding: 14px 5%;
-  }
 
-  nav { gap: 12px; }
+@media(max-width:900px) {
+  header { padding: 14px 5%; }
+
+  nav { gap: 10px; }
 
   .hero {
     grid-template-columns: 1fr;
@@ -326,7 +347,8 @@ footer strong { color: white; }
 }
 
 /* MOBILE */
-@media (max-width: 600px) {
+
+@media(max-width:600px) {
   header {
     padding: 12px 4%;
     flex-direction: column;
@@ -343,18 +365,22 @@ footer strong { color: white; }
     width: 100%;
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   nav a {
     font-size: 12px;
-    padding: 7px 9px;
+    padding: 7px 8px;
   }
 
   nav .nav-button,
   nav .dashboard-button {
-    padding: 9px 12px;
+    padding: 9px 11px;
     border-radius: 7px;
+  }
+
+  .dashboard-button {
+    font-size: 12px;
   }
 
   .hero {
@@ -379,7 +405,9 @@ footer strong { color: white; }
 
   .section-heading h2,
   .about-content h2,
-  .cta h2 { font-size: 27px; }
+  .cta h2 {
+    font-size: 27px;
+  }
 
   .btn {
     padding: 12px 17px;
@@ -388,19 +416,20 @@ footer strong { color: white; }
 }
 
 /* VERY SMALL PHONES */
-@media (max-width: 380px) {
+
+@media(max-width:380px) {
   .logo { font-size: 21px; }
 
-  nav { gap: 5px; }
+  nav { gap: 4px; }
 
   nav a {
     font-size: 11px;
-    padding: 7px 6px;
+    padding: 7px 5px;
   }
 
   nav .nav-button,
   nav .dashboard-button {
-    padding: 8px 9px;
+    padding: 8px 8px;
   }
 
   .hero h1 { font-size: 34px; }
@@ -425,18 +454,28 @@ footer strong { color: white; }
       class="dashboard-button"
       id="teacherDashboardLink"
     >
-      <span>▣</span> Teacher Dashboard
+      <span class="dashboard-symbol">▣</span>
+      <span>Teacher Dashboard</span>
     </a>
 
-    <a href="/tips.html" class="nav-button" id="joinLink">Join Now</a>
+    <a href="/tips.html" class="nav-button" id="joinLink">
+      Join Now
+    </a>
   </nav>
 </header>
 
 <main>
+
 <section class="hero" id="home">
+
   <div>
     <div class="hero-tag">🌍 Connect with the world</div>
-    <h1>Share Your Language.<br><span>Grow Your Future.</span></h1>
+
+    <h1>
+      Share Your Language.<br>
+      <span>Grow Your Future.</span>
+    </h1>
+
     <p>
       Connect with language learners and tutors around the world.
       Teach what you know, learn something new and build meaningful
@@ -485,85 +524,125 @@ footer strong { color: white; }
       </div>
     </div>
   </div>
+
 </section>
 
 <section id="how">
+
   <div class="section-heading">
     <h2>How Teach & Earn Works</h2>
-    <p>A simple way to share knowledge, discover languages and connect with people worldwide.</p>
+    <p>
+      A simple way to share knowledge, discover languages and connect
+      with people worldwide.
+    </p>
   </div>
 
   <div class="cards">
+
     <div class="card">
       <div class="card-icon">📝</div>
       <h3>1. Create an Account</h3>
-      <p>Register as a tutor or learner and tell us about the languages you know or want to learn.</p>
+      <p>
+        Register as a tutor or learner and tell us about the languages
+        you know or want to learn.
+      </p>
     </div>
 
     <div class="card">
       <div class="card-icon">🌐</div>
       <h3>2. Connect Worldwide</h3>
-      <p>Find opportunities to connect with people who share your language interests.</p>
+      <p>
+        Find opportunities to connect with people who share your
+        language interests.
+      </p>
     </div>
 
     <div class="card">
       <div class="card-icon">🚀</div>
       <h3>3. Learn and Grow</h3>
-      <p>Build confidence, exchange knowledge and make every conversation count.</p>
+      <p>
+        Build confidence, exchange knowledge and make every
+        conversation count.
+      </p>
     </div>
+
   </div>
 </section>
 
 <section class="about" id="about">
+
   <div class="about-content">
     <h2>Bringing the World Closer, One Conversation at a Time</h2>
+
     <p>
       Teach & Earn is a language connection platform designed to bring
       tutors and learners together from different countries and cultures.
     </p>
+
     <p>
       We believe language creates opportunities. Whether you want to
       teach a language you know or learn a new one, our goal is to make
       connecting with people simple and accessible.
     </p>
+
     <p>
       Join our growing community and discover what a conversation can do.
     </p>
   </div>
+
 </section>
 
 <section>
+
   <div class="section-heading">
     <h2>One Platform. Many Possibilities.</h2>
     <p>Explore different ways to learn, teach and communicate.</p>
   </div>
 
   <div class="cards">
+
     <div class="card">
       <div class="card-icon">👨‍🏫</div>
       <h3>For Tutors</h3>
-      <p>Share your language knowledge, build your profile and reach learners around the world.</p>
+      <p>
+        Share your language knowledge, build your profile and reach
+        learners around the world.
+      </p>
     </div>
 
     <div class="card">
       <div class="card-icon">📚</div>
       <h3>For Learners</h3>
-      <p>Discover languages, meet tutors and develop your communication skills.</p>
+      <p>
+        Discover languages, meet tutors and develop your
+        communication skills.
+      </p>
     </div>
 
     <div class="card">
       <div class="card-icon">🌍</div>
       <h3>For Everyone</h3>
-      <p>Explore cultures, exchange ideas and create connections across borders.</p>
+      <p>
+        Explore cultures, exchange ideas and create connections
+        across borders.
+      </p>
     </div>
+
   </div>
+
 </section>
 
 <section class="cta">
+
   <h2>Your Next Conversation Starts Here</h2>
   <p>Become part of a worldwide community of language enthusiasts.</p>
-  <a href="/register.html" class="btn btn-gold">Create Your Account →</a>
+
+  <a href="/register.html" class="btn btn-gold">
+    Create Your Account →
+  </a>
+
 </section>
+
 </main>
 
 <footer>
@@ -577,12 +656,13 @@ document.getElementById("year").textContent =
   new Date().getFullYear();
 
 /*
-  Check the actual logged-in account using the existing
-  /api/me endpoint.
+  Check the logged-in account through the existing /api/me endpoint.
 
-  Only a logged-in tutor sees the Teacher Dashboard button.
+  Only a logged-in teacher sees the Teacher Dashboard button.
+  Learners and visitors retain the normal Login and Join Now links.
 */
-document.addEventListener("DOMContentLoaded", async function () {
+
+async function checkTeacherLogin() {
   const dashboardLink =
     document.getElementById("teacherDashboardLink");
 
@@ -591,8 +671,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   const joinLink =
     document.getElementById("joinLink");
-
-  if (!dashboardLink) return;
 
   try {
     const response = await fetch("/api/me", {
@@ -607,27 +685,24 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (!response.ok) return;
 
     const data = await response.json();
-    const user = data && data.user;
 
-    if (
-      user &&
-      String(user.role || "").toLowerCase() === "tutor"
-    ) {
+    if (!data || !data.loggedIn || !data.user) return;
+
+    const role = String(data.user.role || "").toLowerCase();
+
+    if (role === "tutor") {
       dashboardLink.style.display = "inline-flex";
 
-      if (loginLink) {
-        loginLink.style.display = "none";
-      }
-
-      if (joinLink) {
-        joinLink.style.display = "none";
-      }
+      loginLink.style.display = "none";
+      joinLink.style.display = "none";
     }
 
   } catch (error) {
-    console.error("Account check failed:", error);
+    console.error("Unable to check login status:", error);
   }
-});
+}
+
+checkTeacherLogin();
 </script>
 
 <script src="/marketplace.js"></script>
