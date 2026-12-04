@@ -35,10 +35,11 @@ body {
 
 header {
   background: white;
-  padding: 17px 7%;
+  padding: 15px 7%;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 15px;
   box-shadow: 0 2px 15px rgba(0,0,0,.06);
   position: sticky;
   top: 0;
@@ -50,6 +51,7 @@ header {
   font-weight: 800;
   color: var(--green);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .logo span { color: var(--gold); }
@@ -57,7 +59,9 @@ header {
 nav {
   display: flex;
   align-items: center;
-  gap: 25px;
+  justify-content: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 nav a {
@@ -65,6 +69,7 @@ nav a {
   color: var(--text);
   font-weight: 600;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 nav a:hover { color: var(--green); }
@@ -72,8 +77,30 @@ nav a:hover { color: var(--green); }
 .nav-button {
   background: var(--green);
   color: white !important;
-  padding: 11px 20px;
+  padding: 10px 17px;
   border-radius: 8px;
+  transition: .2s;
+}
+
+.nav-button:hover {
+  background: var(--dark);
+  transform: translateY(-2px);
+}
+
+.dashboard-button {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(135deg, #087b50, #06452f);
+  color: white !important;
+  padding: 11px 17px;
+  border-radius: 9px;
+  box-shadow: 0 4px 12px rgba(8,123,80,.18);
+}
+
+.dashboard-button:hover {
+  background: var(--dark);
+  color: white !important;
 }
 
 .hero {
@@ -176,6 +203,7 @@ nav a:hover { color: var(--green); }
   display: grid;
   place-items: center;
   font-size: 21px;
+  flex-shrink: 0;
 }
 
 .feature strong { display: block; }
@@ -231,9 +259,7 @@ section {
 
 .card p { color: var(--muted); font-size: 15px; }
 
-.about {
-  background: #f4faf6;
-}
+.about { background: #f4faf6; }
 
 .about-content {
   max-width: 800px;
@@ -279,21 +305,13 @@ footer {
 
 footer strong { color: white; }
 
-@media (max-width: 800px) {
+/* TABLET */
+@media (max-width: 900px) {
   header {
-    padding: 15px 5%;
-    flex-wrap: wrap;
-    gap: 14px;
+    padding: 14px 5%;
   }
 
-  nav {
-    width: 100%;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  nav a { font-size: 13px; }
+  nav { gap: 12px; }
 
   .hero {
     grid-template-columns: 1fr;
@@ -304,16 +322,88 @@ footer strong { color: white; }
 
   section { padding: 60px 6%; }
 
+  .cards { grid-template-columns: 1fr 1fr; }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  header {
+    padding: 12px 4%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .logo {
+    font-size: 23px;
+    text-align: center;
+  }
+
+  nav {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  nav a {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+
+  nav .nav-button,
+  nav .dashboard-button {
+    padding: 9px 12px;
+    border-radius: 7px;
+  }
+
+  .hero {
+    padding: 52px 6%;
+    gap: 30px;
+  }
+
+  .hero h1 { font-size: 39px; }
+
+  .hero p { font-size: 15px; }
+
+  .hero-card {
+    padding: 23px;
+    border-radius: 17px;
+  }
+
+  section { padding: 48px 6%; }
+
   .cards { grid-template-columns: 1fr; }
+
+  .card { padding: 23px; }
 
   .section-heading h2,
   .about-content h2,
-  .cta h2 { font-size: 28px; }
+  .cta h2 { font-size: 27px; }
+
+  .btn {
+    padding: 12px 17px;
+    font-size: 14px;
+  }
 }
 
-@media (max-width: 400px) {
-  .logo { font-size: 22px; }
-  nav a { font-size: 12px; }
+/* VERY SMALL PHONES */
+@media (max-width: 380px) {
+  .logo { font-size: 21px; }
+
+  nav { gap: 5px; }
+
+  nav a {
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+
+  nav .nav-button,
+  nav .dashboard-button {
+    padding: 8px 9px;
+  }
+
+  .hero h1 { font-size: 34px; }
 }
 </style>
 </head>
@@ -327,8 +417,18 @@ footer strong { color: white; }
     <a href="#home">Home</a>
     <a href="#how">How it works</a>
     <a href="#about">About</a>
-    <a href="/login.html">Login</a>
-    <a href="/tips.html" class="nav-button">Join Now</a>
+
+    <a href="/login.html" id="loginLink">Login</a>
+
+    <a
+      href="/dashboard.html"
+      class="dashboard-button"
+      id="teacherDashboardLink"
+    >
+      <span>▣</span> Teacher Dashboard
+    </a>
+
+    <a href="/tips.html" class="nav-button" id="joinLink">Join Now</a>
   </nav>
 </header>
 
@@ -473,8 +573,64 @@ footer strong { color: white; }
 </footer>
 
 <script>
-document.getElementById("year").textContent = new Date().getFullYear();
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+
+/*
+  Check the actual logged-in account using the existing
+  /api/me endpoint.
+
+  Only a logged-in tutor sees the Teacher Dashboard button.
+*/
+document.addEventListener("DOMContentLoaded", async function () {
+  const dashboardLink =
+    document.getElementById("teacherDashboardLink");
+
+  const loginLink =
+    document.getElementById("loginLink");
+
+  const joinLink =
+    document.getElementById("joinLink");
+
+  if (!dashboardLink) return;
+
+  try {
+    const response = await fetch("/api/me", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        "Accept": "application/json"
+      }
+    });
+
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const user = data && data.user;
+
+    if (
+      user &&
+      String(user.role || "").toLowerCase() === "tutor"
+    ) {
+      dashboardLink.style.display = "inline-flex";
+
+      if (loginLink) {
+        loginLink.style.display = "none";
+      }
+
+      if (joinLink) {
+        joinLink.style.display = "none";
+      }
+    }
+
+  } catch (error) {
+    console.error("Account check failed:", error);
+  }
+});
 </script>
+
 <script src="/marketplace.js"></script>
+
 </body>
 </html>
