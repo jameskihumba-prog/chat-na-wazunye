@@ -285,7 +285,48 @@ const hourlyRate = document.getElementById("hourlyRate");
 
 const password = document.getElementById("password");
 const showPassword = document.getElementById("showRegisterPassword");
+// Preserve the destination selected by JOIN NOW.
+const registrationParams = new URLSearchParams(window.location.search);
 
+const requestedNext = registrationParams.get("next");
+
+let safeNext = "";
+
+if (requestedNext) {
+  try {
+    const destination = new URL(
+      requestedNext,
+      window.location.origin
+    );
+
+    if (
+      destination.origin === window.location.origin &&
+      destination.pathname === "/packages.html"
+    ) {
+      safeNext =
+        destination.pathname +
+        destination.search +
+        destination.hash;
+    }
+  } catch (error) {
+    safeNext = "";
+  }
+}
+
+// Automatically select Tutor when arriving from JOIN NOW.
+if (registrationParams.get("role") === "tutor") {
+  document.getElementById("tutor").checked = true;
+  document.getElementById("learner").checked = false;
+}
+
+// Preserve the destination in the login link.
+const registrationLoginLink =
+  document.querySelector(".login-link a");
+
+if (safeNext) {
+  registrationLoginLink.href =
+    "/login.html?next=" + encodeURIComponent(safeNext);
+}
 showPassword.addEventListener("change", function() {
   password.type = this.checked ? "text" : "password";
 });
@@ -345,8 +386,12 @@ localStorage.setItem("registeredEmail", data.email);
     updateRoleFields();
 
     setTimeout(() => {
-      window.location.href = "/login.html";
-    }, 1500);
+  const loginDestination = safeNext
+    ? "/login.html?next=" + encodeURIComponent(safeNext)
+    : "/login.html";
+
+  window.location.href = loginDestination;
+}, 1500);;
 
   } catch (error) {
     message.textContent = error.message;
