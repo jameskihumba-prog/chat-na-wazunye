@@ -179,151 +179,271 @@ async function initDb() {
       ON notifications (user_id, is_read, created_at DESC);
   `);
 
-  const sampleLearners = [
+  /*
+    Hide the previous 12 practice profiles.
+    The new 20 profiles below will be activated again.
+    Genuine learner requests are not deleted or changed.
+  */
+  await pool.query(`
+    UPDATE demo_learner_requests
+    SET active = FALSE
+  `);
+
+  /*
+    20 language-learning practice profiles.
+    All profile locations are in Europe.
+    Target languages are mainly African and Asian languages.
+  */
+  const languageLearners = [
     {
-      slug: "sarah-math",
-      name: "Sarah Mitchell",
-      country: "United States",
-      subject: "Mathematics",
+      slug: "europe-switzerland-swahili",
+      name: "Olivia Bennett",
+      country: "Switzerland",
+      language: "Swahili",
       budget: 25,
       schedule: "Weekdays, evenings",
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/women/44.jpg"
     },
     {
-      slug: "james-programming",
-      name: "James Wilson",
-      country: "United Kingdom",
-      subject: "Programming",
-      budget: 35,
-      schedule: "Weekends",
+      slug: "europe-germany-chinese",
+      name: "Noah Fischer",
+      country: "Germany",
+      language: "Mandarin Chinese",
+      budget: 32,
+      schedule: "Weekdays",
       availability: "Available immediately",
       photo: "https://randomuser.me/api/portraits/men/32.jpg"
     },
     {
-      slug: "emily-english",
-      name: "Emily Parker",
-      country: "Canada",
-      subject: "English",
-      budget: 20,
-      schedule: "Monday to Friday",
+      slug: "europe-spain-kikuyu",
+      name: "Emma Wilson",
+      country: "Spain",
+      language: "Kikuyu",
+      budget: 22,
+      schedule: "Weekends",
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/women/68.jpg"
     },
     {
-      slug: "oliver-business",
-      name: "Oliver Brown",
-      country: "Australia",
-      subject: "Business",
-      budget: 30,
-      schedule: "Afternoons",
+      slug: "europe-italy-kalenjin",
+      name: "Luca Romano",
+      country: "Italy",
+      language: "Kalenjin",
+      budget: 28,
+      schedule: "Evenings",
       availability: "Available next week",
       photo: "https://randomuser.me/api/portraits/men/46.jpg"
     },
     {
-      slug: "sophia-science",
-      name: "Sophia Taylor",
-      country: "United States",
-      subject: "Science",
-      budget: 28,
-      schedule: "Evenings",
-      availability: "Available immediately",
+      slug: "europe-netherlands-zulu",
+      name: "Sophie de Vries",
+      country: "Netherlands",
+      language: "Zulu",
+      budget: 30,
+      schedule: "Afternoons",
+      availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/women/65.jpg"
     },
     {
-      slug: "ethan-computers",
-      name: "Ethan Davis",
-      country: "Ireland",
-      subject: "Computer Skills",
-      budget: 22,
+      slug: "europe-sweden-luganda",
+      name: "Elias Andersson",
+      country: "Sweden",
+      language: "Luganda",
+      budget: 24,
       schedule: "Weekends",
-      availability: "Available this week",
+      availability: "Available immediately",
       photo: "https://randomuser.me/api/portraits/men/75.jpg"
     },
     {
-      slug: "charlotte-french",
-      name: "Charlotte Moore",
-      country: "France",
-      subject: "French",
-      budget: 24,
-      schedule: "Mornings",
-      availability: "Available immediately",
+      slug: "europe-ireland-igbo",
+      name: "Aoife Murphy",
+      country: "Ireland",
+      language: "Igbo",
+      budget: 26,
+      schedule: "Weekdays, evenings",
+      availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/women/12.jpg"
     },
     {
-      slug: "william-finance",
-      name: "William Anderson",
-      country: "United States",
-      subject: "Finance",
-      budget: 40,
+      slug: "europe-portugal-sheng",
+      name: "Tiago Costa",
+      country: "Portugal",
+      language: "Sheng",
+      budget: 20,
       schedule: "Weekdays",
       availability: "Available next week",
       photo: "https://randomuser.me/api/portraits/men/52.jpg"
     },
     {
-      slug: "amelia-marketing",
-      name: "Amelia Thomas",
-      country: "United Kingdom",
-      subject: "Digital Marketing",
-      budget: 32,
+      slug: "europe-belgium-yoruba",
+      name: "Mila Peeters",
+      country: "Belgium",
+      language: "Yoruba",
+      budget: 27,
       schedule: "Afternoons",
-      availability: "Available this week",
+      availability: "Available immediately",
       photo: "https://randomuser.me/api/portraits/women/23.jpg"
     },
     {
-      slug: "henry-physics",
-      name: "Henry Jackson",
-      country: "Canada",
-      subject: "Physics",
-      budget: 30,
-      schedule: "Evenings",
-      availability: "Available immediately",
+      slug: "europe-austria-japanese",
+      name: "Leon Meier",
+      country: "Austria",
+      language: "Japanese",
+      budget: 35,
+      schedule: "Weekdays",
+      availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/15.jpg"
     },
     {
-      slug: "grace-spanish",
-      name: "Grace Martin",
-      country: "Spain",
-      subject: "Spanish",
-      budget: 21,
-      schedule: "Weekends",
-      availability: "Available this week",
+      slug: "europe-poland-korean",
+      name: "Anna Gruber",
+      country: "Poland",
+      language: "Korean",
+      budget: 29,
+      schedule: "Evenings",
+      availability: "Available immediately",
       photo: "https://randomuser.me/api/portraits/women/54.jpg"
     },
     {
-      slug: "jack-chemistry",
-      name: "Jack Thompson",
-      country: "Australia",
-      subject: "Chemistry",
-      budget: 27,
-      schedule: "Weekdays, evenings",
-      availability: "Available next week",
+      slug: "europe-norway-hindi",
+      name: "Jakub Nowak",
+      country: "Norway",
+      language: "Hindi",
+      budget: 21,
+      schedule: "Weekends",
+      availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/22.jpg"
+    },
+    {
+      slug: "europe-denmark-amharic",
+      name: "Ingrid Hansen",
+      country: "Denmark",
+      language: "Amharic",
+      budget: 31,
+      schedule: "Mornings",
+      availability: "Available next week",
+      photo: "https://randomuser.me/api/portraits/women/11.jpg"
+    },
+    {
+      slug: "europe-finland-somali",
+      name: "Freja Nielsen",
+      country: "Finland",
+      language: "Somali",
+      budget: 23,
+      schedule: "Weekdays",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/25.jpg"
+    },
+    {
+      slug: "europe-greece-hausa",
+      name: "Aino Korhonen",
+      country: "Greece",
+      language: "Hausa",
+      budget: 25,
+      schedule: "Evenings",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/women/34.jpg"
+    },
+    {
+      slug: "europe-czechia-wolof",
+      name: "Eleni Papadopoulos",
+      country: "Czech Republic",
+      language: "Wolof",
+      budget: 19,
+      schedule: "Weekends",
+      availability: "Available next week",
+      photo: "https://randomuser.me/api/portraits/women/48.jpg"
+    },
+    {
+      slug: "europe-romania-cantonese",
+      name: "Tereza Novak",
+      country: "Romania",
+      language: "Cantonese",
+      budget: 33,
+      schedule: "Weekdays",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/49.jpg"
+    },
+    {
+      slug: "europe-hungary-tamil",
+      name: "Andrei Popescu",
+      country: "Hungary",
+      language: "Tamil",
+      budget: 22,
+      schedule: "Afternoons",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/men/56.jpg"
+    },
+    {
+      slug: "europe-france-french",
+      name: "Eszter Nagy",
+      country: "France",
+      language: "French",
+      budget: 24,
+      schedule: "Weekdays",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/37.jpg"
+    },
+    {
+      slug: "europe-uk-vietnamese",
+      name: "Maya Laurent",
+      country: "United Kingdom",
+      language: "Vietnamese",
+      budget: 30,
+      schedule: "Evenings",
+      availability: "Available next week",
+      photo: "https://randomuser.me/api/portraits/women/67.jpg"
     }
   ];
 
-  for (const learner of sampleLearners) {
+  for (const learner of languageLearners) {
     await pool.query(
       `INSERT INTO demo_learner_requests
-       (slug, full_name, country, subject, budget, currency,
-        availability, preferred_schedule, description, photo_url, is_sample)
-       VALUES ($1,$2,$3,$4,$5,'USD',$6,$7,$8,$9,TRUE)
-       ON CONFLICT (slug) DO NOTHING`,
+       (
+         slug,
+         full_name,
+         country,
+         subject,
+         budget,
+         currency,
+         availability,
+         preferred_schedule,
+         description,
+         photo_url,
+         is_sample,
+         active
+       )
+       VALUES (
+         $1, $2, $3, $4, $5, 'USD', $6, $7, $8, $9, TRUE, TRUE
+       )
+       ON CONFLICT (slug) DO UPDATE SET
+         full_name = EXCLUDED.full_name,
+         country = EXCLUDED.country,
+         subject = EXCLUDED.subject,
+         budget = EXCLUDED.budget,
+         currency = EXCLUDED.currency,
+         availability = EXCLUDED.availability,
+         preferred_schedule = EXCLUDED.preferred_schedule,
+         description = EXCLUDED.description,
+         photo_url = EXCLUDED.photo_url,
+         is_sample = TRUE,
+         active = TRUE`,
       [
         learner.slug,
         learner.name,
         learner.country,
-        learner.subject,
+        learner.language,
         learner.budget,
         learner.availability,
         learner.schedule,
-        "Sample learner profile for teacher practice and marketplace demonstration.",
+        "Fictional language-learning practice profile for marketplace demonstration. This is not a genuine learner request.",
         learner.photo
       ]
     );
   }
 
-  console.log("Teach & Earn database initialized.");
+  console.log("Teach & Earn database initialized with 20 European language-learning practice profiles.");
 }
 
 module.exports = { pool, initDb };
