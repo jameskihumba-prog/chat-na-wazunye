@@ -1,4 +1,3 @@
-
 (function () {
   "use strict";
 
@@ -929,7 +928,15 @@
       document.querySelector(".container") ||
       document.querySelector("#content");
 
-    if (pageMain) {
+    const isPackagesPage =
+      window.location.pathname.toLowerCase().endsWith("/packages.html");
+
+    if (isPackagesPage) {
+      // Packages page: put the marketplace after all existing page content.
+      // This keeps package information and payment details above the marketplace.
+      document.body.appendChild(root);
+    } else if (pageMain) {
+      // Other pages: keep the marketplace near the top of the main content.
       pageMain.insertBefore(root, pageMain.firstChild);
     } else {
       document.body.insertBefore(root, document.body.firstChild);
