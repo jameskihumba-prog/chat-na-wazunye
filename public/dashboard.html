@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Learner Dashboard | Teach & Earn</title>
+  <title>Dashboard | Teach & Earn</title>
 
   <style>
     * { box-sizing: border-box; }
@@ -19,7 +19,7 @@
     header {
       background: #087b48;
       color: white;
-      padding: 20px;
+      padding: 18px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -29,75 +29,208 @@
 
     header h2 { margin: 0; }
 
-    .logout {
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .header-actions a,
+    .header-actions button {
       background: white;
       color: #087b48;
-      padding: 10px 16px;
+      padding: 10px 15px;
       border-radius: 7px;
       text-decoration: none;
+      border: 0;
       font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
     }
 
     .container {
-      max-width: 1050px;
-      margin: 30px auto;
-      padding: 20px;
+      max-width: 1100px;
+      margin: 25px auto;
+      padding: 16px;
     }
 
-    .welcome {
+    .panel {
       background: white;
-      padding: 25px;
+      padding: 22px;
       border-radius: 14px;
+      margin-bottom: 20px;
       box-shadow: 0 4px 18px #12332610;
     }
 
-    .welcome h1 { color: #087b48; }
+    h1, h2, h3 { color: #087b48; }
 
-    .free {
-      color: #087b48;
-      font-weight: bold;
-    }
+    .welcome h1 { margin-top: 0; }
 
-    .features {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 20px;
-      margin-top: 25px;
-    }
-
-    .feature {
-      background: white;
-      padding: 25px;
-      border-radius: 14px;
-      box-shadow: 0 4px 18px #12332610;
-    }
-
-    .feature h3 { color: #087b48; }
-
-    .feature p {
+    .muted {
       color: #637468;
       line-height: 1.6;
     }
 
-    .feature button {
-      width: 100%;
-      padding: 12px;
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .stat {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px #12332610;
+      min-width: 0;
+    }
+
+    .stat-label {
+      color: #637468;
+      font-size: 14px;
+      margin-bottom: 9px;
+    }
+
+    .stat-value {
+      color: #087b48;
+      font-size: 27px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+
+    .stat small {
+      display: block;
+      color: #637468;
+      margin-top: 7px;
+      line-height: 1.4;
+    }
+
+    .notice {
+      padding: 15px;
+      border-radius: 9px;
+      margin: 15px 0;
+      line-height: 1.5;
+    }
+
+    .notice.warning {
+      background: #fff5df;
+      color: #765316;
+    }
+
+    .notice.success {
+      background: #e7f7ed;
+      color: #17633a;
+    }
+
+    .notice.info {
+      background: #eaf3ff;
+      color: #254f7d;
+    }
+
+    .button {
+      display: inline-block;
+      padding: 12px 17px;
       border: 0;
       border-radius: 8px;
       background: #087b48;
       color: white;
-      font-size: 15px;
+      text-decoration: none;
+      font-size: 14px;
       font-weight: bold;
       cursor: pointer;
     }
 
-    #status {
-      margin-top: 20px;
-      padding: 15px;
-      background: #fff8e5;
+    .button.secondary {
+      background: #e8f2ec;
+      color: #087b48;
+    }
+
+    .button.gold {
+      background: #d9a52c;
+      color: #183b27;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .feature {
+      background: #f8fbf9;
+      border: 1px solid #e3eee7;
+      padding: 18px;
+      border-radius: 11px;
+    }
+
+    .feature h3 { margin-top: 0; }
+
+    .feature p {
+      color: #637468;
+      line-height: 1.5;
+      min-height: 42px;
+    }
+
+    .membership-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #edf1ee;
+      padding: 12px 0;
+    }
+
+    .membership-line:last-child { border-bottom: 0; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #fff0d1;
+      color: #79530d;
+    }
+
+    .status-pill.active {
+      background: #e0f5e8;
+      color: #17633a;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #edf1ee;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      color: #087b48;
+      background: #f5faf6;
+    }
+
+    .empty {
+      padding: 20px;
+      color: #637468;
+      text-align: center;
+      background: #f8fbf9;
       border-radius: 9px;
-      color: #70541b;
+    }
+
+    #status {
       display: none;
+      margin-bottom: 18px;
     }
 
     footer {
@@ -106,9 +239,16 @@
       color: #637468;
     }
 
-    @media (max-width: 500px) {
-      header { padding: 16px; }
-      .container { margin: 15px auto; padding: 14px; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 550px) {
+      header { padding: 15px; }
+      .container { margin: 12px auto; padding: 12px; }
+      .panel { padding: 17px; }
+      .stat { padding: 16px; }
+      .stat-value { font-size: 23px; }
+      .header-actions a,
+      .header-actions button { padding: 9px 11px; }
     }
   </style>
 </head>
@@ -117,59 +257,229 @@
 
 <header>
   <h2>Teach & Earn</h2>
-  <a href="#" class="logout" id="logoutButton">Log Out</a>
+
+  <div class="header-actions">
+    <a href="/index.html">Home</a>
+    <button type="button" id="logoutButton">Log Out</button>
+  </div>
 </header>
 
 <main class="container">
 
-  <section class="welcome">
-    <h1>Welcome, <span id="learnerName">Learner</span>!</h1>
+  <div id="status" class="notice info" role="status"></div>
 
-    <p>
-      Welcome to your learning dashboard. Connect with language tutors
-      from around the world and improve your communication skills.
-    </p>
+  <!-- LEARNER DASHBOARD -->
 
-    <p class="free">Your learner account is FREE.</p>
+  <section id="learnerDashboard" hidden>
+
+    <div class="panel welcome">
+      <h1>Welcome, <span id="learnerName">Learner</span>!</h1>
+
+      <p class="muted">
+        Welcome to your learning dashboard. Connect with language
+        tutors from around the world and improve your communication skills.
+      </p>
+
+      <strong style="color:#087b48;">
+        Your learner account is FREE.
+      </strong>
+    </div>
+
+    <div class="feature-grid">
+
+      <div class="feature">
+        <h3>Find a Tutor</h3>
+        <p>Discover teachers who can help you learn a new language.</p>
+        <button class="button" onclick="showMessage('Visit the marketplace to discover available teachers.')">
+          Find Tutors
+        </button>
+      </div>
+
+      <div class="feature">
+        <h3>Text Chat</h3>
+        <p>Practise languages through written conversations.</p>
+        <button class="button" onclick="showMessage('Text chat is coming soon!')">
+          Start Chatting
+        </button>
+      </div>
+
+      <div class="feature">
+        <h3>Voice Calls</h3>
+        <p>Improve your speaking and listening skills with tutors.</p>
+        <button class="button" onclick="showMessage('Voice calls are coming soon!')">
+          Voice Learning
+        </button>
+      </div>
+
+      <div class="feature">
+        <h3>Video Calls</h3>
+        <p>Learn face-to-face with tutors around the world.</p>
+        <button class="button" onclick="showMessage('Video calls are coming soon!')">
+          Video Learning
+        </button>
+      </div>
+
+    </div>
   </section>
 
-  <section class="features">
 
-    <div class="feature">
-      <h3>Find a Tutor</h3>
-      <p>Discover tutors who can help you learn a new language.</p>
-      <button onclick="showMessage('Tutor discovery is coming soon!')">
-        Find Tutors
-      </button>
+  <!-- TEACHER DASHBOARD -->
+
+  <section id="teacherDashboard" hidden>
+
+    <div class="panel welcome">
+      <h1>Welcome, <span id="teacherName">Teacher</span>!</h1>
+
+      <p class="muted">
+        Manage your teaching membership, explore learners and keep track
+        of your Teach & Earn wallet.
+      </p>
+
+      <div id="membershipNotice"></div>
     </div>
 
-    <div class="feature">
-      <h3>Text Chat</h3>
-      <p>Practise languages through written conversations.</p>
-      <button onclick="showMessage('Text chat is coming soon!')">
-        Start Chatting
-      </button>
+    <!-- MEMBERSHIP -->
+
+    <section class="panel">
+      <h2>Your Membership</h2>
+
+      <div class="membership-line">
+        <span>Membership status</span>
+        <strong id="membershipStatus">Checking...</strong>
+      </div>
+
+      <div class="membership-line">
+        <span>Selected package</span>
+        <strong id="packageName">No active package</strong>
+      </div>
+
+      <div class="membership-line">
+        <span>Daily matching limit</span>
+        <strong id="dailyLimit">Not active</strong>
+      </div>
+
+      <div class="membership-line">
+        <span>Membership expiry</span>
+        <strong id="membershipExpiry">—</strong>
+      </div>
+
+      <p class="muted">
+        You can browse the marketplace before purchasing a package.
+        Opening learner profiles and using paid marketplace features
+        requires an active membership.
+      </p>
+
+      <a href="/packages.html" class="button gold" id="packageButton">
+        View Membership Packages
+      </a>
+    </section>
+
+    <!-- WALLET -->
+
+    <h2>Your USD Wallet</h2>
+
+    <div class="grid">
+
+      <div class="stat">
+        <div class="stat-label">Available balance</div>
+        <div class="stat-value" id="availableBalance">$0.00</div>
+        <small>Funds currently marked as available.</small>
+      </div>
+
+      <div class="stat">
+        <div class="stat-label">Locked balance</div>
+        <div class="stat-value" id="lockedBalance">$0.00</div>
+        <small>Funds not yet available for withdrawal.</small>
+      </div>
+
+      <div class="stat">
+        <div class="stat-label">Reserved balance</div>
+        <div class="stat-value" id="reservedBalance">$0.00</div>
+        <small>Funds reserved for pending transactions.</small>
+      </div>
+
     </div>
 
-    <div class="feature">
-      <h3>Voice Calls</h3>
-      <p>Improve your speaking and listening skills with tutors.</p>
-      <button onclick="showMessage('Voice calls are coming soon!')">
-        Voice Learning
-      </button>
-    </div>
+    <!-- REWARD -->
 
-    <div class="feature">
-      <h3>Video Calls</h3>
-      <p>Learn face-to-face with tutors around the world.</p>
-      <button onclick="showMessage('Video calls are coming soon!')">
-        Video Learning
-      </button>
+    <section class="panel">
+      <h2>Your $3 Membership Reward</h2>
+
+      <div class="grid">
+        <div class="stat">
+          <div class="stat-label">One-time reward</div>
+          <div class="stat-value" id="rewardAmount">$3.00</div>
+          <small>USD membership reward</small>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">Reward status</div>
+          <div class="stat-value" id="rewardStatus" style="font-size:21px;">
+            Checking...
+          </div>
+          <small id="rewardDescription">
+            Checking your reward details.
+          </small>
+        </div>
+      </div>
+
+      <div id="rewardNotice" class="notice warning">
+        Your reward is locked until your first successful verified
+        package payment.
+      </div>
+    </section>
+
+    <!-- MARKETPLACE -->
+
+    <section class="panel">
+      <h2>Teacher Marketplace</h2>
+
+      <p class="muted">
+        Discover learners looking for language teachers. Browse available
+        learner requests and practice profiles.
+      </p>
+
+      <div class="feature-grid">
+
+        <div class="feature">
+          <h3>Available Learners</h3>
+          <p>Explore learners looking for language teachers.</p>
+          <a href="/index.html" class="button">Explore Marketplace</a>
+        </div>
+
+        <div class="feature">
+          <h3>Membership Packages</h3>
+          <p>View the packages that unlock teacher marketplace features.</p>
+          <a href="/packages.html" class="button secondary">
+            View Packages
+          </a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TRANSACTION HISTORY -->
+
+    <section class="panel">
+      <h2>Wallet Transaction History</h2>
+
+      <p class="muted">
+        Your wallet transactions and their current statuses.
+      </p>
+
+      <div id="transactionArea">
+        <div class="empty">Loading transactions...</div>
+      </div>
+    </section>
+
+    <div class="notice info">
+      <strong>Withdrawals:</strong>
+      Your wallet displays recorded balances. Actual money transfers
+      require a configured payout provider and payment processing.
+      No transfer is made simply by viewing your wallet.
     </div>
 
   </section>
-
-  <div id="status" role="status"></div>
 
 </main>
 
@@ -178,60 +488,279 @@
 </footer>
 
 <script>
+  const statusBox = document.getElementById("status");
+
+  function showMessage(message, type = "info") {
+    statusBox.textContent = message;
+    statusBox.className = "notice " + type;
+    statusBox.style.display = "block";
+  }
+
+  function formatMoney(value, currency = "USD") {
+    const amount = Number(value || 0);
+
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency
+    }).format(Number.isFinite(amount) ? amount : 0);
+  }
+
+  function formatDate(value) {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return date.toLocaleDateString();
+  }
+
+  function setText(id, value) {
+    document.getElementById(id).textContent = value;
+  }
+
+  function showLearnerDashboard(user) {
+    document.getElementById("learnerDashboard").hidden = false;
+    document.getElementById("teacherDashboard").hidden = true;
+
+    setText("learnerName", user.fullName || "Learner");
+  }
+
+  function showTeacherDashboard() {
+    document.getElementById("learnerDashboard").hidden = true;
+    document.getElementById("teacherDashboard").hidden = false;
+  }
+
+  function renderTransactions(transactions) {
+    const area = document.getElementById("transactionArea");
+
+    if (!Array.isArray(transactions) || transactions.length === 0) {
+      area.innerHTML =
+        '<div class="empty">No wallet transactions have been recorded yet.</div>';
+      return;
+    }
+
+    const table = document.createElement("table");
+
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    ["Date", "Transaction", "Amount", "Status"].forEach(label => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      headerRow.appendChild(th);
+    });
+
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+
+    transactions.forEach(transaction => {
+      const row = document.createElement("tr");
+
+      const type = String(transaction.transaction_type || "")
+        .replace(/_/g, " ");
+
+      const cells = [
+        formatDate(transaction.created_at),
+        type || "Transaction",
+        formatMoney(transaction.amount, transaction.currency || "USD"),
+        transaction.status || "—"
+      ];
+
+      cells.forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        row.appendChild(td);
+      });
+
+      tbody.appendChild(row);
+    });
+
+    table.appendChild(tbody);
+
+    area.replaceChildren(table);
+  }
+
+  function renderTeacherData(data) {
+    const user = data.user || {};
+
+    setText("teacherName", user.fullName || "Teacher");
+
+    const membership = data.membership;
+    const active = Boolean(data.membershipActive && membership);
+
+    const membershipStatus = document.getElementById("membershipStatus");
+
+    membershipStatus.textContent = active ? "ACTIVE" : "NOT ACTIVE";
+    membershipStatus.className = active ? "status-pill active" : "status-pill";
+
+    setText(
+      "packageName",
+      active ? membership.package_name : "No active package"
+    );
+
+    setText(
+      "dailyLimit",
+      active ? String(membership.daily_limit) + " matches per day" : "Not active"
+    );
+
+    setText(
+      "membershipExpiry",
+      active ? formatDate(membership.expires_at) : "—"
+    );
+
+    const membershipNotice = document.getElementById("membershipNotice");
+
+    if (active) {
+      membershipNotice.className = "notice success";
+      membershipNotice.textContent =
+        "Your membership is active. You can use paid marketplace features.";
+    } else {
+      membershipNotice.className = "notice warning";
+      membershipNotice.textContent =
+        "Your membership is not active. You can browse the marketplace, but paid teacher features require a package.";
+    }
+
+    const wallet = data.wallet || {};
+
+    setText(
+      "availableBalance",
+      formatMoney(wallet.available_balance)
+    );
+
+    setText(
+      "lockedBalance",
+      formatMoney(wallet.locked_balance)
+    );
+
+    setText(
+      "reservedBalance",
+      formatMoney(wallet.reserved_balance)
+    );
+
+    const reward = data.reward;
+
+    if (reward) {
+      setText("rewardAmount", formatMoney(reward.amount, reward.currency || "USD"));
+      setText("rewardStatus", String(reward.status || "unknown").toUpperCase());
+
+      setText(
+        "rewardDescription",
+        reward.description || "Your one-time membership reward."
+      );
+
+      const rewardNotice = document.getElementById("rewardNotice");
+
+      if (reward.status === "available") {
+        rewardNotice.className = "notice success";
+        rewardNotice.textContent =
+          "Your $3 membership reward has been unlocked after a successful verified package payment.";
+      } else if (reward.status === "locked") {
+        rewardNotice.className = "notice warning";
+        rewardNotice.textContent =
+          "Your $3 reward is visible in your wallet but locked. It becomes available after your first successful verified package payment.";
+      } else {
+        rewardNotice.className = "notice info";
+        rewardNotice.textContent =
+          "Your reward has a recorded status of: " + reward.status;
+      }
+    } else {
+      setText("rewardAmount", "$0.00");
+      setText("rewardStatus", "NOT FOUND");
+      setText(
+        "rewardDescription",
+        "No membership reward transaction was found for this account."
+      );
+
+      const rewardNotice = document.getElementById("rewardNotice");
+      rewardNotice.className = "notice warning";
+      rewardNotice.textContent =
+        "No reward transaction is currently recorded for this account. Please contact support if you believe this is incorrect.";
+    }
+
+    renderTransactions(data.transactions || []);
+  }
+
   async function loadDashboard() {
     try {
-      const response = await fetch("/api/me", {
+      const meResponse = await fetch("/api/me", {
         credentials: "same-origin"
       });
 
-      const data = await response.json();
+      const meData = await meResponse.json();
 
-      if (!response.ok || !data.loggedIn) {
+      if (!meResponse.ok || !meData.loggedIn) {
         window.location.href = "/login.html";
         return;
       }
 
-      if (data.user.role !== "learner") {
-        window.location.href = "/packages.html";
+      if (meData.user.role === "learner") {
+        showLearnerDashboard(meData.user);
         return;
       }
 
-      document.getElementById("learnerName").textContent =
-        data.user.fullName || "Learner";
+      if (meData.user.role !== "tutor") {
+        showMessage("Your account type is not recognised.", "warning");
+        return;
+      }
 
-    } catch (error) {
-      window.location.href = "/login.html";
-    }
-  }
+      showTeacherDashboard();
 
-  function showMessage(message) {
-    const status = document.getElementById("status");
-    status.textContent = message;
-    status.style.display = "block";
-  }
-
-  document.getElementById("logoutButton").addEventListener("click", async function(event) {
-    event.preventDefault();
-
-    try {
-      const response = await fetch("/api/logout", {
-        method: "POST",
+      const dashboardResponse = await fetch("/api/tutor/dashboard", {
         credentials: "same-origin"
       });
 
-      if (!response.ok) {
-        throw new Error("Logout failed. Please try again.");
+      const dashboardData = await dashboardResponse.json();
+
+      if (!dashboardResponse.ok) {
+        if (dashboardResponse.status === 401) {
+          window.location.href = "/login.html";
+          return;
+        }
+
+        throw new Error(
+          dashboardData.error || "Unable to load teacher dashboard."
+        );
       }
 
-      window.location.href = "/login.html";
+      renderTeacherData(dashboardData);
 
     } catch (error) {
-      showMessage(error.message);
+      console.error("Dashboard error:", error);
+      showMessage(
+        error.message || "Unable to load your dashboard. Please refresh.",
+        "warning"
+      );
     }
-  });
+  }
+
+  document.getElementById("logoutButton").addEventListener(
+    "click",
+    async function() {
+      try {
+        const response = await fetch("/api/logout", {
+          method: "POST",
+          credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+          throw new Error("Logout failed. Please try again.");
+        }
+
+        window.location.href = "/login.html";
+
+      } catch (error) {
+        showMessage(error.message, "warning");
+      }
+    }
+  );
 
   loadDashboard();
 </script>
+
 <script src="/marketplace.js"></script>
+
 </body>
 </html>
