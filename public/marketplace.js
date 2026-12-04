@@ -8,15 +8,22 @@
   const API_URL = "/api/marketplace";
   const PACKAGE_URL = "/packages.html?welcome=first-income";
 
-  const languages = [
+  // Languages that Teach & Earn should prioritize.
+  const priorityLanguages = [
     "Swahili",
-    "Kikuyu",
+    "Luganda",
+    "Yoruba",
+    "Zulu",
     "Kalenjin",
     "Sheng",
-    "Luganda",
-    "Zulu",
+    "Kikuyu",
     "Igbo",
-    "Yoruba",
+    "Mandarin Chinese",
+    "French"
+  ];
+
+  const languages = [
+    ...priorityLanguages,
     "Somali",
     "Amharic",
     "Hausa",
@@ -25,7 +32,6 @@
     "Twi",
     "Xhosa",
     "Afrikaans",
-    "Mandarin Chinese",
     "Cantonese",
     "Japanese",
     "Korean",
@@ -36,7 +42,6 @@
     "Vietnamese",
     "Thai",
     "Arabic",
-    "French",
     "English",
     "Spanish",
     "Portuguese",
@@ -67,6 +72,10 @@
     "United Kingdom"
   ];
 
+  // --------------------------------------------------
+  // MARKETPLACE DESIGN
+  // --------------------------------------------------
+
   const style = document.createElement("style");
 
   style.textContent = `
@@ -74,7 +83,7 @@
       width: 100%;
       max-width: 1200px;
       margin: 24px auto;
-      padding: 20px;
+      padding: 18px;
       box-sizing: border-box;
       font-family: Arial, sans-serif;
       color: #172033;
@@ -87,7 +96,7 @@
     .te-market-header {
       background: linear-gradient(135deg, #102a43, #176b55);
       color: white;
-      padding: 27px;
+      padding: 26px;
       border-radius: 16px;
       margin-bottom: 20px;
     }
@@ -106,8 +115,8 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 23px;
-      padding: 17px;
+      margin-bottom: 22px;
+      padding: 16px;
       background: #f5f7fa;
       border-radius: 12px;
     }
@@ -133,7 +142,7 @@
     .te-profile-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 17px;
+      gap: 16px;
     }
 
     .te-profile-card {
@@ -144,6 +153,7 @@
       box-shadow: 0 3px 12px rgba(0,0,0,.05);
       cursor: pointer;
       transition: transform .18s, box-shadow .18s;
+      min-width: 0;
     }
 
     .te-profile-card:hover {
@@ -155,67 +165,38 @@
       outline: 3px solid #176b55;
       outline-offset: 3px;
     }
-.te-profile-card img {
-  display: block;
-  width: 100%;
-  height: 155px;
-  object-fit: cover;
-  object-position: center 30%;
-  background: #edf1f5;
-}
 
-@media (max-width: 750px) {
-  .te-profile-card img {
-    height: 125px;
-  }
-}
-
-@media (max-width: 430px) {
-  .te-profile-card img {
-    height: 105px;
-  }
-}
-
-@media (max-width: 360px) {
-  .te-profile-card img {
-    height: 90px;
-  }
-}
-
-.te-modal-photo {
-  width: 100%;
-  height: 230px;
-    object-fit: cover;
-  object-position: center 30%;
-  border-radius: 12px;
-}
-  object-fit: cover;
-  object-position: center 30%;
-  border-radius: 12px;
-}
-
+    .te-profile-card img {
+      display: block;
+      width: 100%;
+      height: 155px;
+      object-fit: cover;
+      object-position: center 30%;
+      background: #edf1f5;
+    }
 
     .te-profile-content {
-      padding: 15px;
+      padding: 13px;
     }
 
     .te-profile-content h3 {
-      margin: 0 0 10px;
-      font-size: 18px;
+      margin: 0 0 9px;
+      font-size: 17px;
       color: #172033;
+      overflow-wrap: anywhere;
     }
 
     .te-profile-content p {
-      font-size: 14px;
+      font-size: 13px;
       color: #475569;
-      line-height: 1.5;
-      margin: 7px 0;
+      line-height: 1.45;
+      margin: 6px 0;
       overflow-wrap: anywhere;
     }
 
     .te-budget {
       color: #176b55 !important;
-      font-size: 17px !important;
+      font-size: 15px !important;
       font-weight: bold;
     }
 
@@ -227,7 +208,7 @@
     .te-card-hint {
       color: #176b55 !important;
       font-weight: bold;
-      margin-top: 13px !important;
+      margin-top: 11px !important;
     }
 
     .te-market-status {
@@ -272,7 +253,7 @@
       max-height: 90vh;
       overflow-y: auto;
       border-radius: 17px;
-      padding: 23px;
+      padding: 22px;
       position: relative;
       box-shadow: 0 15px 50px rgba(0,0,0,.25);
     }
@@ -290,9 +271,11 @@
     }
 
     .te-modal-photo {
+      display: block;
       width: 100%;
       height: 230px;
       object-fit: cover;
+      object-position: center 30%;
       border-radius: 12px;
       margin: 8px 0 15px;
       background: #edf1f5;
@@ -360,13 +343,16 @@
       margin-top: 15px;
     }
 
-    @media(max-width: 750px) {
+    /* Tablet and phone layout */
+    @media (max-width: 750px) {
       #teach-earn-marketplace {
-        padding: 12px;
+        padding: 10px;
       }
 
       .te-filters {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+        padding: 12px;
       }
 
       .te-profile-grid {
@@ -375,48 +361,100 @@
       }
 
       .te-profile-card img {
-        height: 145px;
+        height: 115px;
       }
 
       .te-profile-content {
-        padding: 11px;
+        padding: 9px;
       }
 
       .te-profile-content h3 {
-        font-size: 15px;
-      }
-    }
-
-    @media(max-width: 430px) {
-      .te-profile-grid {
-        grid-template-columns: 1fr;
+        font-size: 14px;
       }
 
-      .te-profile-card img {
-        height: 210px;
+      .te-profile-content p {
+        font-size: 12px;
       }
 
       .te-market-header {
-        padding: 20px;
+        padding: 19px;
       }
 
       .te-market-header h2 {
         font-size: 22px;
       }
+    }
+
+    /* Small phones */
+    @media (max-width: 430px) {
+      .te-profile-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .te-profile-card img {
+        height: 100px;
+      }
+
+      .te-profile-content {
+        padding: 8px;
+      }
+
+      .te-profile-content h3 {
+        font-size: 13px;
+      }
+
+      .te-profile-content p {
+        font-size: 11px;
+      }
+
+      .te-card-hint {
+        font-size: 11px !important;
+      }
 
       .te-modal {
-        padding: 19px;
+        padding: 18px;
+      }
+    }
+
+    /* Very small phones */
+    @media (max-width: 360px) {
+      .te-profile-card img {
+        height: 88px;
+      }
+
+      .te-profile-content h3 {
+        font-size: 12px;
+      }
+
+      .te-profile-content p {
+        font-size: 10px;
+      }
+
+      .te-filters input,
+      .te-filters select {
+        padding: 9px;
+        font-size: 12px;
       }
     }
   `;
 
   document.head.appendChild(style);
 
+  // --------------------------------------------------
+  // GENERAL HELPERS
+  // --------------------------------------------------
+
   function element(tag, className, text) {
     const item = document.createElement(tag);
 
-    if (className) item.className = className;
-    if (text !== undefined) item.textContent = text;
+    if (className) {
+      item.className = className;
+    }
+
+    if (text !== undefined) {
+      item.textContent = text;
+    }
 
     return item;
   }
@@ -450,13 +488,31 @@
 
   function makeNumberInput(placeholder, value) {
     const input = document.createElement("input");
+
     input.type = "number";
     input.min = "0";
     input.step = "1";
     input.placeholder = placeholder;
     input.value = value;
+
     return input;
   }
+
+  function languageRank(profile) {
+    const subject = String(profile.subject || "")
+      .trim()
+      .toLowerCase();
+
+    const index = priorityLanguages.findIndex(function (language) {
+      return language.toLowerCase() === subject;
+    });
+
+    return index === -1 ? priorityLanguages.length : index;
+  }
+
+  // --------------------------------------------------
+  // PROFILE MODALS
+  // --------------------------------------------------
 
   function createModal(title) {
     const overlay = element("div", "te-modal-overlay");
@@ -469,6 +525,7 @@
     modal.setAttribute("aria-label", title);
 
     const close = element("button", "te-modal-close", "×");
+
     close.type = "button";
     close.setAttribute("aria-label", "Close");
 
@@ -484,6 +541,7 @@
 
     modal.appendChild(close);
     modal.appendChild(element("h2", "", title));
+
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 
@@ -493,6 +551,10 @@
     };
   }
 
+  // --------------------------------------------------
+  // REGISTER AND LOGIN FLOW
+  // --------------------------------------------------
+
   function showAuthenticationChoices() {
     const view = createModal("Join Teach & Earn");
 
@@ -500,7 +562,7 @@
       element(
         "p",
         "",
-        "To continue as a language teacher, create an account or log in to your existing teacher account."
+        "To continue as a language teacher, create a teacher account or log in to your existing account."
       )
     );
 
@@ -555,7 +617,7 @@
           element(
             "p",
             "",
-            "You are currently signed in with a learner account. Please sign out and log in or register using a teacher account to continue."
+            "You are signed in with a learner account. Please log out and continue with a teacher account."
           )
         );
 
@@ -572,10 +634,14 @@
           logoutButton.textContent = "Logging out...";
 
           try {
-            await fetch("/api/logout", {
+            const logoutResponse = await fetch("/api/logout", {
               method: "POST",
               credentials: "same-origin"
             });
+
+            if (!logoutResponse.ok) {
+              throw new Error("Could not log out.");
+            }
 
             window.location.href =
               "/login.html?next=" +
@@ -584,6 +650,7 @@
           } catch (error) {
             logoutButton.disabled = false;
             logoutButton.textContent = "LOG OUT AND CONTINUE";
+            alert(error.message || "Please try again.");
           }
         });
 
@@ -598,18 +665,28 @@
     }
   }
 
+  // --------------------------------------------------
+  // INDIVIDUAL LEARNER PROFILE
+  // --------------------------------------------------
+
   function showProfile(profile) {
-    const view = createModal(profile.full_name || "Learner Profile");
+    const view = createModal(
+      profile.full_name || "Language Learner Profile"
+    );
 
-    const photo = document.createElement("img");
-    photo.className = "te-modal-photo";
-    photo.src = profile.photo_url || "";
-    photo.alt = "Profile photograph";
-    photo.onerror = function () {
-      photo.style.display = "none";
-    };
+    if (profile.photo_url) {
+      const photo = document.createElement("img");
 
-    view.modal.appendChild(photo);
+      photo.className = "te-modal-photo";
+      photo.src = profile.photo_url;
+      photo.alt = "Profile photograph";
+
+      photo.onerror = function () {
+        photo.style.display = "none";
+      };
+
+      view.modal.appendChild(photo);
+    }
 
     const details = [
       "Language: " + (profile.subject || "Not specified"),
@@ -617,7 +694,7 @@
       "Budget: " +
         (profile.currency || "USD") +
         " " +
-        (profile.budget || "Not specified"),
+        (profile.budget ?? "Not specified"),
       "Availability: " +
         (profile.availability || "Not specified"),
       "Preferred schedule: " +
@@ -634,6 +711,7 @@
       );
     }
 
+    // Honest disclosure: these are practice profiles.
     view.modal.appendChild(
       element(
         "p",
@@ -658,25 +736,35 @@
     view.modal.appendChild(joinButton);
   }
 
+  // --------------------------------------------------
+  // PROFILE CARDS
+  // --------------------------------------------------
+
   function createProfileCard(profile) {
     const card = element("article", "te-profile-card");
 
     card.tabIndex = 0;
     card.setAttribute("role", "button");
+
     card.setAttribute(
       "aria-label",
       "View language learner profile for " +
         (profile.full_name || "learner")
     );
 
-    const image = document.createElement("img");
-    image.src = profile.photo_url || "";
-    image.alt = "Profile photograph";
-    image.loading = "lazy";
+    if (profile.photo_url) {
+      const image = document.createElement("img");
 
-    image.onerror = function () {
-      image.style.display = "none";
-    };
+      image.src = profile.photo_url;
+      image.alt = "Profile photograph";
+      image.loading = "lazy";
+
+      image.onerror = function () {
+        image.style.display = "none";
+      };
+
+      card.appendChild(image);
+    }
 
     const content = element("div", "te-profile-content");
 
@@ -711,7 +799,7 @@
         "Budget: " +
           (profile.currency || "USD") +
           " " +
-          (profile.budget || "Not specified")
+          (profile.budget ?? "Not specified")
       )
     );
 
@@ -736,11 +824,10 @@
       element(
         "p",
         "te-card-hint",
-        "Click to view profile and JOIN NOW →"
+        "View profile and JOIN NOW →"
       )
     );
 
-    card.appendChild(image);
     card.appendChild(content);
 
     card.addEventListener("click", function () {
@@ -756,6 +843,10 @@
 
     return card;
   }
+
+  // --------------------------------------------------
+  // MARKETPLACE
+  // --------------------------------------------------
 
   function startMarketplace() {
     if (document.getElementById("teach-earn-marketplace")) {
@@ -781,6 +872,7 @@
 
     root.appendChild(header);
 
+    // Filters
     const filters = element("div", "te-filters");
 
     const languageFilter = makeSelect(
@@ -811,7 +903,6 @@
     root.appendChild(filters);
 
     const grid = element("div", "te-profile-grid");
-
     root.appendChild(grid);
 
     const status = element(
@@ -840,12 +931,20 @@
       timer = setTimeout(loadLearners, 300);
     }
 
+    // ------------------------------------------------
+    // LOAD AND SORT LEARNERS
+    // ------------------------------------------------
+
     async function loadLearners() {
       const minimumValue =
-        minBudget.value === "" ? 0 : Number(minBudget.value);
+        minBudget.value === ""
+          ? 0
+          : Number(minBudget.value);
 
       const maximumValue =
-        maxBudget.value === "" ? 1000 : Number(maxBudget.value);
+        maxBudget.value === ""
+          ? 1000
+          : Number(maxBudget.value);
 
       if (
         !Number.isFinite(minimumValue) ||
@@ -895,12 +994,18 @@
         }
 
         /*
-          Genuine learner requests are deliberately not displayed.
-          Only the separate practice profile collection is rendered.
+          Genuine learner requests are deliberately not shown.
+          Only the separate practice profile collection is displayed.
         */
+
         const profiles = Array.isArray(data.practiceProfiles)
-          ? data.practiceProfiles
+          ? data.practiceProfiles.slice()
           : [];
+
+        // Sort priority languages to the top.
+        profiles.sort(function (a, b) {
+          return languageRank(a) - languageRank(b);
+        });
 
         if (profiles.length === 0) {
           grid.appendChild(
@@ -932,6 +1037,7 @@
       }
     }
 
+    // Filter events
     languageFilter.addEventListener("change", scheduleLoad);
     countryFilter.addEventListener("change", scheduleLoad);
     minBudget.addEventListener("input", scheduleLoad);
@@ -939,6 +1045,10 @@
 
     loadLearners();
   }
+
+  // --------------------------------------------------
+  // START
+  // --------------------------------------------------
 
   if (document.readyState === "loading") {
     document.addEventListener(
@@ -948,5 +1058,5 @@
   } else {
     startMarketplace();
   }
-})();
 
+})();
