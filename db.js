@@ -196,27 +196,109 @@ async function initDb() {
 
     CREATE INDEX IF NOT EXISTS notifications_user_idx
       ON notifications (user_id, is_read, created_at DESC);
+
+    -- =================================================
+    -- TEACHER WALLET
+    -- =================================================
+
+    CREATE TABLE IF NOT EXISTS wallet_transactions (
+      id SERIAL PRIMARY KEY,
+      tutor_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+      transaction_type VARCHAR(40) NOT NULL,
+      amount NUMERIC(12,2) NOT NULL,
+      currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+      status VARCHAR(20) NOT NULL DEFAULT 'locked'
+        CHECK (
+          status IN (
+            'locked',
+            'available',
+            'reserved',
+            'completed',
+            'reversed'
+          )
+        ),
+      reference VARCHAR(150) UNIQUE NOT NULL,
+      description TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS wallet_transactions_tutor_idx
+      ON wallet_transactions (tutor_id, created_at DESC);
+
+    -- Each teacher can receive this reward only once.
+
+    CREATE UNIQUE INDEX IF NOT EXISTS one_membership_reward_per_teacher
+      ON wallet_transactions (tutor_id)
+      WHERE transaction_type = 'membership_reward';
+
+    -- =================================================
+    -- PACKAGE PAYMENT RECORDS
+    -- =================================================
+
+    CREATE TABLE IF NOT EXISTS membership_payments (
+      id SERIAL PRIMARY KEY,
+      tutor_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+      package_name VARCHAR(20) NOT NULL
+        CHECK (package_name IN ('Basic', 'Plus', 'Premium')),
+      amount_kes INTEGER NOT NULL,
+      phone VARCHAR(20) NOT NULL,
+      merchant_request_id TEXT,
+      checkout_request_id TEXT UNIQUE,
+      mpesa_receipt_number VARCHAR(100),
+      status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'success', 'failed')),
+      membership_id INTEGER
+        REFERENCES tutor_memberships(id),
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      verified_at TIMESTAMPTZ
+    );
+
+    CREATE INDEX IF NOT EXISTS membership_payments_tutor_idx
+      ON membership_payments (tutor_id, created_at DESC);
+
+    -- =================================================
+    -- WITHDRAWAL REQUESTS
+    -- =================================================
+
+    CREATE TABLE IF NOT EXISTS withdrawal_requests (
+      id SERIAL PRIMARY KEY,
+      tutor_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+      amount NUMERIC(12,2) NOT NULL
+        CHECK (amount > 0),
+      currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+      method VARCHAR(40) NOT NULL,
+      account_details JSONB NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (
+          status IN (
+            'pending',
+            'approved',
+            'paid',
+            'rejected',
+            'cancelled'
+          )
+        ),
+      reference VARCHAR(150) UNIQUE NOT NULL,
+      admin_note TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS withdrawal_requests_tutor_idx
+      ON withdrawal_requests (tutor_id, created_at DESC);
   `);
 
   /*
     TEACH & EARN LANGUAGE PRACTICE PROFILES
 
     32 fictional practice profiles.
-    All profile locations are in Europe.
-
-    Six priority languages have three profiles each:
-    Swahili, Luganda, Yoruba, Zulu, Kalenjin and Sheng.
-
-    Genuine learner requests are stored separately and
-    are not deleted or changed by this seed operation.
+    Genuine learner requests remain separate.
   */
 
   const languageLearners = [
-
-    // ================================================
-    // SWAHILI - 3 PROFILES
-    // ================================================
-
     {
       slug: "europe-switzerland-swahili",
       name: "Olivia Bennett",
@@ -247,11 +329,6 @@ async function initDb() {
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/81.jpg"
     },
-
-    // ================================================
-    // LUGANDA - 3 PROFILES
-    // ================================================
-
     {
       slug: "europe-sweden-luganda",
       name: "Elias Andersson",
@@ -282,11 +359,6 @@ async function initDb() {
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/85.jpg"
     },
-
-    // ================================================
-    // YORUBA - 3 PROFILES
-    // ================================================
-
     {
       slug: "europe-belgium-yoruba",
       name: "Mila Peeters",
@@ -317,11 +389,6 @@ async function initDb() {
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/86.jpg"
     },
-
-    // ================================================
-    // ZULU - 3 PROFILES
-    // ================================================
-
     {
       slug: "europe-netherlands-zulu",
       name: "Sophie de Vries",
@@ -352,11 +419,6 @@ async function initDb() {
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/82.jpg"
     },
-
-    // ================================================
-    // KALENJIN - 3 PROFILES
-    // ================================================
-
     {
       slug: "europe-italy-kalenjin",
       name: "Luca Romano",
@@ -387,11 +449,6 @@ async function initDb() {
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/87.jpg"
     },
-
-    // ================================================
-    // SHENG - 3 PROFILES
-    // ================================================
-
     {
       slug: "europe-portugal-sheng",
       name: "Tiago Costa",
@@ -422,11 +479,6 @@ async function initDb() {
       availability: "Available this week",
       photo: "https://randomuser.me/api/portraits/men/89.jpg"
     },
-
-    // ================================================
-    // OTHER AFRICAN AND ASIAN LANGUAGES
-    // ================================================
-
     {
       slug: "europe-spain-kikuyu",
       name: "Emma Wilson",
@@ -569,8 +621,8 @@ async function initDb() {
     }
   ];
 
-  // Insert or update each practice profile.
-  // The unique slug prevents duplicate records on redeployment.
+  // Seed the 32 practice learners.
+  // Existing real learner requests are not affected.
 
   for (const learner of languageLearners) {
     await pool.query(
@@ -619,11 +671,10 @@ async function initDb() {
   }
 
   // Hide old practice profiles that are not in the current list.
-  // This does not delete profiles or affect genuine learner requests.
 
-  const activeSlugs = languageLearners.map(function (learner) {
-    return learner.slug;
-  });
+  const activeSlugs = languageLearners.map(
+    learner => learner.slug
+  );
 
   await pool.query(
     `UPDATE demo_learner_requests
@@ -633,7 +684,7 @@ async function initDb() {
   );
 
   console.log(
-    "Teach & Earn database initialized with 32 European language-learning practice profiles."
+    "Teach & Earn database initialized with 32 practice profiles, wallet, rewards, payments and withdrawals."
   );
 }
 
