@@ -30,7 +30,6 @@ if (!process.env.SESSION_SECRET) {
 }
 
 app.set("trust proxy", 1);
-
 app.use(express.json({ limit: "20kb" }));
 
 app.use(session({
@@ -76,6 +75,25 @@ function validId(value) {
 
 function makeReference(prefix) {
   return prefix + "-" + crypto.randomUUID();
+}
+
+function cleanLanguages(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map(item => cleanText(item, 50))
+      .filter(Boolean)
+      .slice(0, 20);
+  }
+
+  if (typeof value === "string") {
+    return value
+      .split(",")
+      .map(item => cleanText(item, 50))
+      .filter(Boolean)
+      .slice(0, 20);
+  }
+
+  return [];
 }
 
 function requireLogin(req, res, next) {
@@ -244,7 +262,9 @@ app.post("/api/register", async (req, res) => {
     role,
     languages,
     hourlyRate,
-    profileDescription
+    profileDescription,
+    teachingExperience,
+    availability
   } = req.body || {};
 
   const name = cleanText(fullName, 150);
@@ -254,15 +274,11 @@ app.post("/api/register", async (req, res) => {
   const userPhone = cleanText(phone, 30);
 
   if (!name) {
-    return res.status(400).json({
-      error: "Enter your full name."
-    });
+    return res.status(400).json({ error: "Enter your full name." });
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-    return res.status(400).json({
-      error: "Enter a valid email address."
-    });
+    return res.status(400).json({ error: "Enter a valid email address." });
   }
 
   if (
@@ -281,11 +297,7 @@ app.post("/api/register", async (req, res) => {
     });
   }
 
-  const languageList = Array.isArray(languages)
-    ? languages.map(item => cleanText(item, 50))
-        .filter(Boolean).slice(0, 20)
-    : [];
-
+  const languageList = cleanLanguages(languages);
   let rate = null;
 
   if (userRole === "tutor" && hourlyRate !== undefined && hourlyRate !== "") {
@@ -325,13 +337,16 @@ app.post("/api/register", async (req, res) => {
     if (userRole === "tutor") {
       await client.query(
         `INSERT INTO tutor_profiles
-         (user_id, languages, hourly_rate, profile_description)
-         VALUES ($1, $2, $3, $4)`,
+         (user_id, languages, hourly_rate, profile_description,
+          teaching_experience, availability)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           user.id,
           languageList,
           rate,
-          cleanText(profileDescription, 2000)
+          cleanText(profileDescription, 2000),
+          cleanText(teachingExperience, 2000),
+          cleanText(availability, 500)
         ]
       );
 
@@ -562,7 +577,495 @@ app.post("/api/logout", (req, res) => {
 });
 
 // =====================================================
-// MARKETPLACE: PUBLIC BROWSING
+// PUBLIC TEACHER DIRECTORY
+// Learners can browse teachers without a package.
+// =====================================================
+
+app.get("/api/teachers", async (req, res) => {
+  try {
+    const language = cleanText(req.query.language, 100);
+    const country = cleanText(req.query.country, 100);
+
+    const result = await pool.query(
+      `SELECT
+         u.id,
+         u.full_name,
+         u.country,
+         tp.languages,
+         tp.hourly_rate,
+         tp.profile_description,
+         tp.teaching_experience,
+         tp.availability
+       FROM users u
+       JOIN tutor_profiles tp ON tp.user_id = u.id
+       WHERE u.role = 'tutor'
+         AND ($1::text IS NULL OR EXISTS (
+           SELECT 1
+           FROM unnest(tp.languages) AS language_name
+           WHERE language_name ILIKE '%' || $1 || '%'
+         ))
+         AND ($2::text IS NULL OR COALESCE(u.country, '') ILIKE '%' || $2 || '%')
+       ORDER BY u.created_at DESC
+       LIMIT 100`,
+      [language || null, country || null]
+    );
+
+    res.json({ teachers: result.rows });
+
+  } catch (error) {
+    console.error("Teacher directory error:", error.message);
+
+    res.status(500).json({
+      error: "Unable to load teachers."
+    });
+  }
+});
+
+// =====================================================
+// VIEW ONE PUBLIC TEACHER PROFILE
+// =====================================================
+
+app.get("/api/teachers/:id", async (req, res) => {
+  const teacherId = validId(req.params.id);
+
+  if (!teacherId) {
+    return res.status(400).json({
+      error: "Invalid teacher profile."
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT
+         u.id,
+         u.full_name,
+         u.country,
+         tp.languages,
+         tp.hourly_rate,
+         tp.profile_description,
+         tp.teaching_experience,
+         tp.availability
+       FROM users u
+       JOIN tutor_profiles tp ON tp.user_id = u.id
+       WHERE u.id = $1 AND u.role = 'tutor'`,
+      [teacherId]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({
+        error: "Teacher profile not found."
+      });
+    }
+
+    res.json({ teacher: result.rows[0] });
+
+  } catch (error) {
+    console.error("Teacher profile error:", error.message);
+
+    res.status(500).json({
+      error: "Unable to load teacher profile."
+    });
+  }
+});
+
+// =====================================================
+// LEARNER SENDS DIRECT LESSON REQUEST
+// Free for learners. Does not require teacher membership.
+// =====================================================
+
+app.post(
+  "/api/teachers/:id/requests",
+  requireLearner,
+  async (req, res) => {
+    const teacherId = validId(req.params.id);
+
+    if (!teacherId) {
+      return res.status(400).json({
+        error: "Invalid teacher."
+      });
+    }
+
+    const language = cleanText(req.body.language, 100);
+    const goals = cleanText(req.body.learningGoals, 2000);
+    const schedule = cleanText(req.body.preferredSchedule, 500);
+    const message = cleanText(req.body.message, 2000);
+
+    if (!language) {
+      return res.status(400).json({
+        error: "Choose the language you want to learn."
+      });
+    }
+
+    if (teacherId === Number(req.session.user.id)) {
+      return res.status(400).json({
+        error: "You cannot send a request to yourself."
+      });
+    }
+
+    const client = await pool.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const teacherResult = await client.query(
+        `SELECT id
+         FROM users
+         WHERE id = $1 AND role = 'tutor'
+         FOR SHARE`,
+        [teacherId]
+      );
+
+      if (!teacherResult.rows.length) {
+        await client.query("ROLLBACK");
+
+        return res.status(404).json({
+          error: "Teacher not found."
+        });
+      }
+
+      const requestResult = await client.query(
+        `INSERT INTO tutor_lesson_requests
+         (learner_id, tutor_id, language, learning_goals,
+          preferred_schedule, message)
+         VALUES ($1,$2,$3,$4,$5,$6)
+         RETURNING id, status, created_at`,
+        [
+          req.session.user.id,
+          teacherId,
+          language,
+          goals,
+          schedule,
+          message
+        ]
+      );
+
+      const request = requestResult.rows[0];
+
+      await client.query(
+        `INSERT INTO notifications
+         (user_id, title, message, notification_type, related_id)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [
+          teacherId,
+          "New lesson request",
+          req.session.user.fullName +
+            " has requested lessons in " + language + ".",
+          "tutor_lesson_request",
+          request.id
+        ]
+      );
+
+      await client.query("COMMIT");
+
+      res.status(201).json({
+        message: "Your lesson request has been sent to the teacher.",
+        request
+      });
+
+    } catch (error) {
+      await client.query("ROLLBACK");
+
+      console.error("Direct lesson request error:", error.message);
+
+      res.status(500).json({
+        error: "Unable to send your lesson request."
+      });
+
+    } finally {
+      client.release();
+    }
+  }
+);
+
+// =====================================================
+// LEARNER VIEWS THEIR OWN DIRECT LESSON REQUESTS
+// =====================================================
+
+app.get(
+  "/api/learner/lesson-requests",
+  requireLearner,
+  async (req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT
+           r.id,
+           r.language,
+           r.learning_goals,
+           r.preferred_schedule,
+           r.message,
+           r.status,
+           r.created_at,
+           r.updated_at,
+           u.full_name AS teacher_name,
+           u.country AS teacher_country
+         FROM tutor_lesson_requests r
+         JOIN users u ON u.id = r.tutor_id
+         WHERE r.learner_id = $1
+         ORDER BY r.created_at DESC`,
+        [req.session.user.id]
+      );
+
+      res.json({ requests: result.rows });
+
+    } catch (error) {
+      console.error("Learner request history error:", error.message);
+
+      res.status(500).json({
+        error: "Unable to load your lesson requests."
+      });
+    }
+  }
+);
+
+// =====================================================
+// TEACHER VIEWS THEIR OWN PROFILE
+// Free feature.
+// =====================================================
+
+app.get("/api/tutor/profile", requireTutor, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         u.id,
+         u.full_name,
+         u.country,
+         tp.languages,
+         tp.hourly_rate,
+         tp.profile_description,
+         tp.teaching_experience,
+         tp.availability
+       FROM users u
+       LEFT JOIN tutor_profiles tp ON tp.user_id = u.id
+       WHERE u.id = $1 AND u.role = 'tutor'`,
+      [req.session.user.id]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({
+        error: "Teacher profile not found."
+      });
+    }
+
+    res.json({ profile: result.rows[0] });
+
+  } catch (error) {
+    console.error("Own profile error:", error.message);
+
+    res.status(500).json({
+      error: "Unable to load your profile."
+    });
+  }
+});
+
+// =====================================================
+// TEACHER EDITS THEIR PROFILE
+// Free feature. No package required.
+// =====================================================
+
+app.put("/api/tutor/profile", requireTutor, async (req, res) => {
+  const languages = cleanLanguages(req.body.languages);
+  const description = cleanText(req.body.profileDescription, 2000);
+  const experience = cleanText(req.body.teachingExperience, 2000);
+  const availability = cleanText(req.body.availability, 500);
+
+  let hourlyRate = null;
+
+  if (
+    req.body.hourlyRate !== undefined &&
+    req.body.hourlyRate !== null &&
+    req.body.hourlyRate !== ""
+  ) {
+    hourlyRate = Number(req.body.hourlyRate);
+
+    if (
+      !Number.isFinite(hourlyRate) ||
+      hourlyRate <= 0 ||
+      hourlyRate > 1000000
+    ) {
+      return res.status(400).json({
+        error: "Enter a valid hourly rate."
+      });
+    }
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO tutor_profiles
+       (user_id, languages, hourly_rate, profile_description,
+        teaching_experience, availability)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (user_id)
+       DO UPDATE SET
+         languages = EXCLUDED.languages,
+         hourly_rate = EXCLUDED.hourly_rate,
+         profile_description = EXCLUDED.profile_description,
+         teaching_experience = EXCLUDED.teaching_experience,
+         availability = EXCLUDED.availability
+       RETURNING *`,
+      [
+        req.session.user.id,
+        languages,
+        hourlyRate,
+        description,
+        experience,
+        availability
+      ]
+    );
+
+    res.json({
+      message: "Your teacher profile has been updated.",
+      profile: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Profile update error:", error.message);
+
+    res.status(500).json({
+      error: "Unable to update your teacher profile."
+    });
+  }
+});
+
+// =====================================================
+// TEACHER VIEWS INCOMING LESSON REQUESTS
+// Free feature. No package required.
+// =====================================================
+
+app.get(
+  "/api/tutor/lesson-requests",
+  requireTutor,
+  async (req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT
+           r.id,
+           r.language,
+           r.learning_goals,
+           r.preferred_schedule,
+           r.message,
+           r.status,
+           r.created_at,
+           r.updated_at,
+           u.full_name AS learner_name,
+           u.country AS learner_country
+         FROM tutor_lesson_requests r
+         JOIN users u ON u.id = r.learner_id
+         WHERE r.tutor_id = $1
+         ORDER BY
+           CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END,
+           r.created_at DESC`,
+        [req.session.user.id]
+      );
+
+      res.json({ requests: result.rows });
+
+    } catch (error) {
+      console.error("Teacher incoming requests error:", error.message);
+
+      res.status(500).json({
+        error: "Unable to load learner requests."
+      });
+    }
+  }
+);
+
+// =====================================================
+// TEACHER ACCEPTS OR DECLINES A REQUEST
+// Free feature. No package required.
+// =====================================================
+
+app.patch(
+  "/api/tutor/lesson-requests/:id",
+  requireTutor,
+  async (req, res) => {
+    const requestId = validId(req.params.id);
+    const status = cleanText(req.body.status, 20).toLowerCase();
+
+    if (!requestId) {
+      return res.status(400).json({
+        error: "Invalid lesson request."
+      });
+    }
+
+    if (!["accepted", "declined"].includes(status)) {
+      return res.status(400).json({
+        error: "Choose accepted or declined."
+      });
+    }
+
+    const client = await pool.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const updateResult = await client.query(
+        `UPDATE tutor_lesson_requests
+         SET status = $1,
+             updated_at = NOW()
+         WHERE id = $2
+           AND tutor_id = $3
+           AND status = 'pending'
+         RETURNING id, learner_id, language, status`,
+        [status, requestId, req.session.user.id]
+      );
+
+      if (!updateResult.rows.length) {
+        await client.query("ROLLBACK");
+
+        return res.status(404).json({
+          error: "Pending lesson request not found."
+        });
+      }
+
+      const request = updateResult.rows[0];
+
+      const title = status === "accepted"
+        ? "Your lesson request was accepted"
+        : "Your lesson request was declined";
+
+      const message = status === "accepted"
+        ? "Your request to learn " + request.language +
+          " has been accepted. Please contact the teacher through the platform to agree on lesson arrangements."
+        : "Your request to learn " + request.language +
+          " was declined. You can browse other teachers.";
+
+      await client.query(
+        `INSERT INTO notifications
+         (user_id, title, message, notification_type, related_id)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [
+          request.learner_id,
+          title,
+          message,
+          "lesson_request_response",
+          request.id
+        ]
+      );
+
+      await client.query("COMMIT");
+
+      res.json({
+        message: "Lesson request " + status + ".",
+        request
+      });
+
+    } catch (error) {
+      await client.query("ROLLBACK");
+
+      console.error("Lesson request response error:", error.message);
+
+      res.status(500).json({
+        error: "Unable to update lesson request."
+      });
+
+    } finally {
+      client.release();
+    }
+  }
+);
+
+// =====================================================
+// MARKETPLACE: PUBLIC LEARNER REQUEST BROWSING
 // =====================================================
 
 app.get("/api/marketplace", async (req, res) => {
@@ -663,7 +1166,7 @@ app.get("/api/marketplace", async (req, res) => {
 });
 
 // =====================================================
-// LEARNER CREATES A REAL REQUEST
+// LEARNER CREATES A REAL MARKETPLACE REQUEST
 // =====================================================
 
 app.post("/api/learner-requests", requireLearner, async (req, res) => {
@@ -699,10 +1202,7 @@ app.post("/api/learner-requests", requireLearner, async (req, res) => {
       }
     }
 
-    const languageList = Array.isArray(languages)
-      ? languages.map(item => cleanText(item, 50))
-          .filter(Boolean).slice(0, 20)
-      : [];
+    const languageList = cleanLanguages(languages);
 
     const result = await pool.query(
       `INSERT INTO learner_requests
@@ -1232,6 +1732,7 @@ app.get("/api/tutor/dashboard", requireTutor, async (req, res) => {
 
 // =====================================================
 // M-PESA DARAJA CONFIGURATION
+// EXISTING PAYMENT INTEGRATION RETAINED
 // =====================================================
 
 const DARAJA_ENV = (
@@ -1442,9 +1943,6 @@ app.post(
           membership: activeMembership
         });
       }
-
-      // Prevent a second pending checkout from being started
-      // while an earlier request is still awaiting its callback.
 
       const pendingCheck = await pool.query(
         `SELECT id
@@ -1691,9 +2189,6 @@ async function activateVerifiedPayment(
       ]
     );
 
-    // Unlock the original reward only.
-    // No additional reward is created here.
-
     await client.query(
       `UPDATE wallet_transactions
        SET status = 'available',
@@ -1831,8 +2326,6 @@ async function processMpesaCallback(body) {
     );
   }
 
-  // Query Safaricom independently before activation.
-
   const verification = await queryStkStatus(
     checkoutRequestId
   );
@@ -1863,14 +2356,10 @@ async function processMpesaCallback(body) {
 app.post("/api/mpesa/callback", async (req, res) => {
   const body = req.body;
 
-  // Acknowledge the callback promptly.
-
   res.status(200).json({
     ResultCode: 0,
     ResultDesc: "Accepted"
   });
-
-  // Process verification after acknowledging Safaricom.
 
   processMpesaCallback(body).catch(error => {
     console.error(
