@@ -27,8 +27,17 @@ async function initDb() {
         REFERENCES users(id) ON DELETE CASCADE,
       languages TEXT[] DEFAULT '{}',
       hourly_rate NUMERIC(10,2),
-      profile_description TEXT
+      profile_description TEXT,
+      teaching_experience TEXT,
+      availability TEXT
     );
+
+    -- Backward-compatible updates for existing teacher profiles.
+    ALTER TABLE tutor_profiles
+      ADD COLUMN IF NOT EXISTS teaching_experience TEXT;
+
+    ALTER TABLE tutor_profiles
+      ADD COLUMN IF NOT EXISTS availability TEXT;
 
     CREATE TABLE IF NOT EXISTS learner_profiles (
       user_id INTEGER PRIMARY KEY
@@ -198,6 +207,34 @@ async function initDb() {
       ON notifications (user_id, is_read, created_at DESC);
 
     -- =================================================
+    -- DIRECT LEARNER-TO-TEACHER LESSON REQUESTS
+    -- =================================================
+
+    CREATE TABLE IF NOT EXISTS tutor_lesson_requests (
+      id SERIAL PRIMARY KEY,
+      learner_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+      tutor_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
+      language VARCHAR(100) NOT NULL,
+      learning_goals TEXT,
+      preferred_schedule TEXT,
+      message TEXT,
+      status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (
+          status IN ('pending', 'accepted', 'declined')
+        ),
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS tutor_lesson_requests_tutor_idx
+      ON tutor_lesson_requests (tutor_id, status, created_at DESC);
+
+    CREATE INDEX IF NOT EXISTS tutor_lesson_requests_learner_idx
+      ON tutor_lesson_requests (learner_id, created_at DESC);
+
+    -- =================================================
     -- TEACHER WALLET
     -- =================================================
 
@@ -225,8 +262,6 @@ async function initDb() {
 
     CREATE INDEX IF NOT EXISTS wallet_transactions_tutor_idx
       ON wallet_transactions (tutor_id, created_at DESC);
-
-    -- Each teacher can receive this reward only once.
 
     CREATE UNIQUE INDEX IF NOT EXISTS one_membership_reward_per_teacher
       ON wallet_transactions (tutor_id)
@@ -684,7 +719,7 @@ async function initDb() {
   );
 
   console.log(
-    "Teach & Earn database initialized with 32 practice profiles, wallet, rewards, payments and withdrawals."
+    "Teach & Earn database initialized with 32 practice profiles, direct lesson requests, wallet, rewards, payments and withdrawals."
   );
 }
 
