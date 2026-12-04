@@ -390,7 +390,30 @@ function choosePackage(packageName) {
   document.getElementById("message").textContent =
     packageName + " selected. Membership payment setup is coming next.";
 }
+
+<script>
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+
+const welcomeParams = new URLSearchParams(
+  window.location.search
+);
+
+if (welcomeParams.get("welcome") === "first-income") {
+  const welcome = document.getElementById("firstIncomeWelcome");
+
+  if (welcome) {
+    welcome.hidden = false;
+  }
+}
+
+function choosePackage(packageName) {
+  document.getElementById("message").textContent =
+    packageName +
+    " selected. Membership payment setup is coming next.";
+}
 </script>
+
 <script src="/marketplace.js"></script>
 </body>
 </html>
