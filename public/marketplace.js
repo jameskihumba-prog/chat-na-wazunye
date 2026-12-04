@@ -8,7 +8,7 @@
   const API_URL = "/api/marketplace";
   const PACKAGE_URL = "/packages.html?welcome=first-income";
 
-  // Languages that Teach & Earn should prioritize.
+  // Priority languages shown first.
   const priorityLanguages = [
     "Swahili",
     "Luganda",
@@ -295,8 +295,7 @@
       cursor: pointer;
     }
 
-    .te-join-button,
-    .te-auth-button {
+    .te-join-button {
       display: block;
       width: 100%;
       padding: 14px;
@@ -307,30 +306,17 @@
       font-size: 16px;
       font-weight: bold;
       text-align: center;
-      text-decoration: none;
       cursor: pointer;
       margin-top: 12px;
     }
 
-    .te-join-button:hover,
-    .te-auth-button:hover {
+    .te-join-button:hover {
       background: #10533f;
     }
 
-    .te-secondary-button {
-      display: block;
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #176b55;
-      border-radius: 9px;
-      background: white;
-      color: #176b55;
-      font-size: 15px;
-      font-weight: bold;
-      text-align: center;
-      text-decoration: none;
-      cursor: pointer;
-      margin-top: 10px;
+    .te-join-button:disabled {
+      opacity: .65;
+      cursor: not-allowed;
     }
 
     .te-practice-disclosure {
@@ -343,7 +329,6 @@
       margin-top: 15px;
     }
 
-    /* Tablet and phone layout */
     @media (max-width: 750px) {
       #teach-earn-marketplace {
         padding: 10px;
@@ -385,7 +370,6 @@
       }
     }
 
-    /* Small phones */
     @media (max-width: 430px) {
       .te-profile-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -417,7 +401,6 @@
       }
     }
 
-    /* Very small phones */
     @media (max-width: 360px) {
       .te-profile-card img {
         height: 88px;
@@ -511,6 +494,46 @@
   }
 
   // --------------------------------------------------
+  // JOIN DESTINATIONS
+  // --------------------------------------------------
+
+  function getRegistrationUrl() {
+    return "/register.html?role=tutor&next=" +
+      encodeURIComponent(PACKAGE_URL);
+  }
+
+  function getLoginUrl() {
+    return "/login.html?next=" +
+      encodeURIComponent(PACKAGE_URL);
+  }
+
+  /*
+    The registration page saves "registeredEmail" in localStorage.
+    That lets this page recognize returning users on the same browser.
+
+    New visitor: registration.
+    Returning registered visitor: login.
+  */
+
+  function getLoggedOutDestination() {
+    try {
+      const savedEmail = localStorage.getItem("registeredEmail");
+
+      if (savedEmail && savedEmail.trim()) {
+        return getLoginUrl();
+      }
+    } catch (error) {
+      // Browser storage may be unavailable.
+    }
+
+    return getRegistrationUrl();
+  }
+
+  function goToLoggedOutPage() {
+    window.location.assign(getLoggedOutDestination());
+  }
+
+  // --------------------------------------------------
   // PROFILE MODALS
   // --------------------------------------------------
 
@@ -552,45 +575,68 @@
   }
 
   // --------------------------------------------------
-  // REGISTER AND LOGIN FLOW
+  // LOGGED-IN LEARNER ACCOUNT
   // --------------------------------------------------
 
-  function showAuthenticationChoices() {
-    const view = createModal("Join Teach & Earn");
+  function showLearnerAccountMessage() {
+    const view = createModal("Teacher Account Required");
 
     view.modal.appendChild(
       element(
         "p",
         "",
-        "To continue as a language teacher, create a teacher account or log in to your existing account."
+        "You are currently signed in with a learner account. To continue as a teacher, please log out and then sign in using your teacher account."
       )
     );
 
-    const next = encodeURIComponent(PACKAGE_URL);
-
-    const registerLink = element(
-      "a",
-      "te-auth-button",
-      "CREATE TEACHER ACCOUNT"
+    const logoutButton = element(
+      "button",
+      "te-join-button",
+      "LOG OUT AND CONTINUE"
     );
 
-    registerLink.href =
-      "/register.html?role=tutor&next=" + next;
+    logoutButton.type = "button";
 
-    const loginLink = element(
-      "a",
-      "te-secondary-button",
-      "I ALREADY HAVE AN ACCOUNT — LOG IN"
-    );
+    logoutButton.addEventListener("click", async function () {
+      logoutButton.disabled = true;
+      logoutButton.textContent = "Logging out...";
 
-    loginLink.href =
-      "/login.html?next=" + next;
+      try {
+        const response = await fetch("/api/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store"
+        });
 
-    view.modal.appendChild(registerLink);
-    view.modal.appendChild(loginLink);
+        if (!response.ok) {
+          throw new Error("Could not log out. Please try again.");
+        }
+
+        view.overlay.remove();
+
+        // Login page allows the teacher to use another account.
+        window.location.assign(getLoginUrl());
+
+      } catch (error) {
+        logoutButton.disabled = false;
+        logoutButton.textContent = "LOG OUT AND CONTINUE";
+        alert(error.message || "Please try again.");
+      }
+    });
+
+    view.modal.appendChild(logoutButton);
   }
 
-  async function continueToJoin() {
+  // --------------------------------------------------
+  // MAIN JOIN NOW ACTION
+  // --------------------------------------------------
+
+  async function continueToJoin(button) {
+    if (button) {
+      button.disabled = true;
+      button.textContent = "CHECKING ACCOUNT...";
+    }
+
     try {
       const response = await fetch("/api/me", {
         method: "GET",
@@ -599,69 +645,33 @@
       });
 
       if (!response.ok) {
-        showAuthenticationChoices();
+        // Use the saved registration marker if account check fails.
+        goToLoggedOutPage();
         return;
       }
 
       const result = await response.json();
 
-      if (!result.loggedIn) {
-        showAuthenticationChoices();
+      // Visitor is not logged in.
+      if (!result.loggedIn || !result.user) {
+        goToLoggedOutPage();
         return;
       }
 
-      if (!result.user || result.user.role !== "tutor") {
-        const view = createModal("Teacher Account Required");
-
-        view.modal.appendChild(
-          element(
-            "p",
-            "",
-            "You are signed in with a learner account. Please log out and continue with a teacher account."
-          )
-        );
-
-        const logoutButton = element(
-          "button",
-          "te-join-button",
-          "LOG OUT AND CONTINUE"
-        );
-
-        logoutButton.type = "button";
-
-        logoutButton.addEventListener("click", async function () {
-          logoutButton.disabled = true;
-          logoutButton.textContent = "Logging out...";
-
-          try {
-            const logoutResponse = await fetch("/api/logout", {
-              method: "POST",
-              credentials: "same-origin"
-            });
-
-            if (!logoutResponse.ok) {
-              throw new Error("Could not log out.");
-            }
-
-            window.location.href =
-              "/login.html?next=" +
-              encodeURIComponent(PACKAGE_URL);
-
-          } catch (error) {
-            logoutButton.disabled = false;
-            logoutButton.textContent = "LOG OUT AND CONTINUE";
-            alert(error.message || "Please try again.");
-          }
-        });
-
-        view.modal.appendChild(logoutButton);
+      // Logged-in teacher goes directly to packages.
+      if (result.user.role === "tutor") {
+        window.location.assign(PACKAGE_URL);
         return;
       }
 
-      window.location.href = PACKAGE_URL;
+      // Logged-in learner must switch to a teacher account.
+      showLearnerAccountMessage();
 
     } catch (error) {
-      showAuthenticationChoices();
+      console.error("JOIN NOW account check:", error);
+
+      // Still provide a working route if the status check fails.
+      goToLoggedOutPage();
     }
   }
 
@@ -680,6 +690,7 @@
       photo.className = "te-modal-photo";
       photo.src = profile.photo_url;
       photo.alt = "Profile photograph";
+      photo.loading = "lazy";
 
       photo.onerror = function () {
         photo.style.display = "none";
@@ -711,7 +722,7 @@
       );
     }
 
-    // Honest disclosure: these are practice profiles.
+    // Clearly identify fictional practice profiles.
     view.modal.appendChild(
       element(
         "p",
@@ -730,7 +741,7 @@
 
     joinButton.addEventListener("click", function () {
       view.overlay.remove();
-      continueToJoin();
+      continueToJoin(joinButton);
     });
 
     view.modal.appendChild(joinButton);
@@ -993,16 +1004,13 @@
           );
         }
 
-        /*
-          Genuine learner requests are deliberately not shown.
-          Only the separate practice profile collection is displayed.
-        */
-
+        // Genuine learner requests remain hidden.
+        // Only practiceProfiles are displayed here.
         const profiles = Array.isArray(data.practiceProfiles)
           ? data.practiceProfiles.slice()
           : [];
 
-        // Sort priority languages to the top.
+        // Preferred languages appear first.
         profiles.sort(function (a, b) {
           return languageRank(a) - languageRank(b);
         });
