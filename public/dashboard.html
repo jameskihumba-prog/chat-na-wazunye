@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard | Teach & Earn</title>
 <meta name="theme-color" content="#075b3d">
+<title>Dashboard | Teach & Earn</title>
 
 <style>
 :root {
@@ -14,10 +14,9 @@
   --light: #eaf7f0;
   --gold: #e7b64b;
   --text: #18372b;
-  --muted: #687a70;
-  --white: #ffffff;
-  --border: #e5eee8;
-  --shadow: 0 5px 20px rgba(15,60,39,.06);
+  --muted: #718078;
+  --border: #e4eee8;
+  --shadow: 0 5px 18px rgba(15,60,39,.055);
 }
 
 * {
@@ -41,18 +40,19 @@ body {
 /* HEADER */
 
 header {
-  background: linear-gradient(120deg,#06452f,#087b50);
+  background: linear-gradient(115deg,#06452f,#087b50);
   color: white;
-  padding: 14px 5%;
+  min-height: 58px;
+  padding: 10px 5%;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  box-shadow: 0 3px 15px rgba(0,0,0,.10);
+  box-shadow: 0 3px 14px rgba(0,0,0,.10);
 }
 
 .brand {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -.5px;
 }
@@ -63,7 +63,6 @@ header {
 
 .header-actions {
   display: flex;
-  align-items: center;
   gap: 8px;
 }
 
@@ -71,12 +70,12 @@ header {
 .header-actions button {
   background: white;
   color: var(--dark);
-  padding: 9px 14px;
-  border-radius: 8px;
-  text-decoration: none;
-  border: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 15px;
   font-size: 13px;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -85,21 +84,11 @@ header {
   cursor: wait;
 }
 
-/* MAIN */
+/* PAGE */
 
 .container {
-  max-width: 1080px;
-  margin: 22px auto;
-  padding: 0 17px 30px;
-}
-
-.panel {
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 15px;
-  padding: 19px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow);
+  width: min(100% - 30px, 1050px);
+  margin: 20px auto 30px;
 }
 
 h1,h2,h3 {
@@ -107,99 +96,32 @@ h1,h2,h3 {
 }
 
 h2 {
-  font-size: 19px;
-  margin-bottom: 13px;
+  font-size: 17px;
+  margin-bottom: 12px;
 }
 
 .muted {
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
-/* ACCOUNT CARD */
-
-.account-card {
-  background: linear-gradient(120deg,#fff,#eaf7f0);
-  border: 1px solid #d7ecdf;
-  border-radius: 17px;
-  padding: 20px;
-  margin-bottom: 17px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
+.panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 13px;
   box-shadow: var(--shadow);
 }
 
-.account-main {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.account-avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: linear-gradient(135deg,#087b50,#06452f);
-  color: white;
-  display: grid;
-  place-items: center;
-  font-size: 25px;
-  font-weight: bold;
-  flex-shrink: 0;
-}
-
-.account-details {
-  min-width: 0;
-}
-
-.account-details h1 {
-  font-size: 23px;
-  margin-bottom: 3px;
-  overflow-wrap: anywhere;
-}
-
-.account-details p {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.account-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 14px;
-  margin-top: 7px;
-  font-size: 12px;
-  color: #53685b;
-}
-
-.account-meta span {
-  overflow-wrap: anywhere;
-}
-
-.account-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: #dff5e7;
-  color: #17633a;
-  padding: 7px 12px;
-  border-radius: 30px;
-  font-size: 12px;
-  font-weight: bold;
-  white-space: nowrap;
-}
-
-/* NOTICES */
+/* STATUS MESSAGE */
 
 .notice {
-  padding: 12px 14px;
-  border-radius: 10px;
-  margin: 12px 0;
-  font-size: 13px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  margin: 0 0 12px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -218,6 +140,80 @@ h2 {
   color: #254f7d;
 }
 
+/* ACCOUNT */
+
+.account-card {
+  background: linear-gradient(115deg,#ffffff,#eaf7f0);
+  border: 1px solid #d8ebdf;
+  border-radius: 15px;
+  padding: 16px 19px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+
+.account-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.account-avatar {
+  width: 49px;
+  height: 49px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg,#087b50,#06452f);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.account-details {
+  min-width: 0;
+}
+
+.account-details h1 {
+  font-size: 19px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.account-details p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.account-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 13px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #53685b;
+}
+
+.account-meta span {
+  overflow-wrap: anywhere;
+}
+
+.account-status {
+  background: #dff5e7;
+  color: #17633a;
+  padding: 6px 11px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* BUTTONS */
 
 .button {
@@ -225,14 +221,14 @@ h2 {
   justify-content: center;
   align-items: center;
   gap: 7px;
-  padding: 10px 15px;
+  padding: 9px 13px;
   border: 0;
   border-radius: 9px;
   background: var(--green);
   color: white;
   text-decoration: none;
-  font-size: 13px;
-  font-weight: bold;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
   transition: .2s;
 }
@@ -242,57 +238,68 @@ h2 {
   transform: translateY(-1px);
 }
 
-.button.secondary {
-  background: #e8f4ec;
-  color: var(--green);
-}
-
 .button.gold {
   background: var(--gold);
   color: #243c2d;
 }
 
+.button.secondary {
+  background: #e8f4ec;
+  color: var(--green);
+}
+
 /* MEMBERSHIP */
 
 .membership-panel {
-  border-top: 4px solid var(--gold);
+  border-top: 3px solid var(--gold);
+}
+
+.membership-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.membership-heading h2 {
+  margin: 0;
 }
 
 .membership-grid {
   display: grid;
-  grid-template-columns: repeat(4,1fr);
-  gap: 10px;
-  margin: 12px 0;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 9px;
 }
 
 .membership-item {
-  background: #f7faf8;
-  border: 1px solid var(--border);
-  padding: 12px;
-  border-radius: 10px;
   min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--border);
+  background: #f8fbf9;
+  border-radius: 10px;
 }
 
 .membership-item small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
-  margin-bottom: 5px;
+  font-size: 10px;
+  margin-bottom: 4px;
 }
 
 .membership-item strong {
   display: block;
   color: var(--dark);
-  font-size: 14px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
 .status-pill {
   display: inline-block;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 20px;
-  font-size: 11px;
-  font-weight: bold;
+  font-size: 10px;
+  font-weight: 800;
   background: #fff0d1;
   color: #79530d;
 }
@@ -302,34 +309,51 @@ h2 {
   color: #17633a;
 }
 
+.membership-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 11px;
+}
+
+.membership-bottom .notice {
+  flex: 1;
+  margin: 0;
+}
+
 /* WALLET */
 
 .section-title {
-  font-size: 19px;
-  color: var(--dark);
-  margin: 20px 0 11px;
+  font-size: 17px;
+  margin: 17px 0 9px;
 }
 
 .wallet-grid {
   display: grid;
-  grid-template-columns: repeat(3,1fr);
-  gap: 12px;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
 }
 
 .wallet-card {
-  padding: 17px;
-  border-radius: 13px;
+  min-width: 0;
   background: white;
   border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
   box-shadow: var(--shadow);
-  min-width: 0;
 }
 
 .wallet-card.available {
-  background: linear-gradient(135deg,#087b50,#06452f);
+  background: linear-gradient(130deg,#087b50,#06452f);
+  border: 0;
   color: white;
-  border: none;
+}
+
+.wallet-label {
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 5px;
 }
 
 .wallet-card.available .wallet-label,
@@ -337,88 +361,92 @@ h2 {
   color: #d7eee1;
 }
 
-.wallet-label {
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-
 .wallet-value {
-  font-size: 25px;
+  font-size: 23px;
   font-weight: 800;
   overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .wallet-description {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--muted);
-  margin-top: 6px;
+  margin-top: 5px;
 }
 
 /* REWARD */
 
 .reward-panel {
-  background: linear-gradient(120deg,#fffdf5,#fff7df);
-  border: 1px solid #f0e4bc;
+  background: linear-gradient(120deg,#fffdf5,#fff8e5);
+  border-color: #f0e4bc;
+}
+
+.reward-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }
 
 .reward-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 9px;
 }
 
 .reward-item {
-  background: rgba(255,255,255,.8);
+  background: rgba(255,255,255,.85);
   border: 1px solid #f0e7cb;
-  padding: 15px;
-  border-radius: 11px;
+  border-radius: 10px;
+  padding: 11px 13px;
+  min-width: 0;
 }
 
 .reward-item small {
-  color: var(--muted);
   display: block;
-  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 3px;
 }
 
 .reward-value {
-  font-size: 24px;
   color: var(--dark);
+  font-size: 21px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
 
-/* MARKETPLACE BUTTON */
+/* MARKETPLACE */
 
 .marketplace-link {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 13px;
   width: 100%;
-  padding: 19px;
-  margin: 19px 0;
-  border-radius: 15px;
+  padding: 16px;
+  margin: 14px 0;
+  border-radius: 13px;
   text-decoration: none;
   color: white;
-  background: linear-gradient(115deg,#087b50,#06452f);
-  box-shadow: 0 7px 20px rgba(6,69,47,.16);
-  transition: transform .2s, box-shadow .2s;
+  background: linear-gradient(110deg,#087b50,#06452f);
+  box-shadow: 0 6px 17px rgba(6,69,47,.15);
+  transition: .2s;
 }
 
 .marketplace-link:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 25px rgba(6,69,47,.22);
+  transform: translateY(-2px);
+  box-shadow: 0 9px 21px rgba(6,69,47,.2);
 }
 
 .marketplace-icon {
-  width: 53px;
-  height: 53px;
-  border-radius: 13px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  flex-shrink: 0;
   background: rgba(255,255,255,.15);
   display: grid;
   place-items: center;
-  font-size: 29px;
-  flex-shrink: 0;
+  font-size: 25px;
 }
 
 .marketplace-copy {
@@ -428,113 +456,124 @@ h2 {
 
 .marketplace-title {
   display: block;
-  color: white;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .marketplace-description {
   display: block;
   color: #d9eee3;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .marketplace-arrow {
   color: #f5cc70;
-  font-size: 27px;
+  font-size: 24px;
   font-weight: bold;
-  flex-shrink: 0;
 }
 
 /* TRANSACTIONS */
 
 .table-wrap {
-  overflow-x: auto;
   width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 9px;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 520px;
+  min-width: 490px;
 }
 
 th,td {
-  padding: 11px 9px;
+  padding: 10px 9px;
   border-bottom: 1px solid #edf1ee;
   text-align: left;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 th {
   color: var(--green);
   background: #f5faf6;
+  font-weight: 700;
 }
 
 .empty {
-  padding: 17px;
+  padding: 15px;
   color: var(--muted);
   text-align: center;
   background: #f8fbf9;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 /* LEARNER DASHBOARD */
 
 .learner-grid {
   display: grid;
-  grid-template-columns: repeat(2,1fr);
-  gap: 13px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
 }
 
 .learner-card {
   background: white;
   border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 17px;
+  border-radius: 12px;
+  padding: 15px;
   box-shadow: var(--shadow);
 }
 
 .learner-card h3 {
-  font-size: 16px;
-  margin-bottom: 7px;
+  font-size: 15px;
+  margin-bottom: 6px;
 }
 
 .learner-card p {
   font-size: 12px;
   color: var(--muted);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 /* FOOTER */
 
 footer {
   text-align: center;
-  padding: 22px;
+  padding: 16px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 /* TABLET */
 
-@media(max-width:800px) {
+@media(max-width:760px) {
   .membership-grid {
-    grid-template-columns: repeat(2,1fr);
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .membership-bottom {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .membership-bottom .button {
+    align-self: flex-start;
   }
 }
 
 /* MOBILE */
 
-@media(max-width:550px) {
+@media(max-width:520px) {
   header {
-    padding: 12px 14px;
+    padding: 10px 13px;
+    min-height: 53px;
   }
 
   .brand {
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .header-actions {
@@ -543,58 +582,58 @@ footer {
 
   .header-actions a,
   .header-actions button {
-    font-size: 12px;
     padding: 8px 10px;
+    font-size: 11px;
   }
 
   .container {
-    margin: 13px auto;
-    padding: 0 11px 22px;
+    width: calc(100% - 20px);
+    margin: 12px auto 22px;
   }
 
   .account-card {
-    padding: 15px;
-    flex-direction: column;
+    padding: 13px;
     align-items: flex-start;
-    gap: 11px;
-  }
-
-  .account-main {
-    gap: 11px;
+    flex-direction: column;
+    gap: 9px;
   }
 
   .account-avatar {
-    width: 51px;
-    height: 51px;
-    font-size: 21px;
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    font-size: 19px;
   }
 
   .account-details h1 {
-    font-size: 19px;
+    font-size: 17px;
   }
 
   .account-meta {
     display: grid;
-    gap: 4px;
+    gap: 3px;
+  }
+
+  .account-status {
+    margin-left: 55px;
   }
 
   .panel {
-    padding: 15px;
-    margin-bottom: 13px;
+    padding: 13px;
+    margin-bottom: 11px;
     border-radius: 12px;
   }
 
   h2,.section-title {
-    font-size: 17px;
+    font-size: 15px;
   }
 
   .membership-grid {
-    grid-template-columns: repeat(2,1fr);
-    gap: 8px;
+    gap: 7px;
   }
 
   .membership-item {
-    padding: 10px;
+    padding: 9px;
   }
 
   .membership-item strong {
@@ -603,81 +642,79 @@ footer {
 
   .wallet-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
-
-  .wallet-card {
-    padding: 13px;
-  }
-
-  .wallet-card.available {
-    grid-column: 1/-1;
-  }
-
-  .wallet-value {
-    font-size: 22px;
-  }
-
-  .reward-grid {
     gap: 8px;
   }
 
+  .wallet-card {
+    padding: 11px;
+  }
+
+  .wallet-card.available {
+    grid-column: 1 / -1;
+  }
+
+  .wallet-value {
+    font-size: 21px;
+  }
+
+  .reward-grid {
+    gap: 7px;
+  }
+
   .reward-item {
-    padding: 12px;
+    padding: 10px;
   }
 
   .reward-value {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .marketplace-link {
-    gap: 11px;
-    padding: 15px 13px;
-    margin: 15px 0;
+    padding: 13px;
+    gap: 10px;
+    margin: 12px 0;
   }
 
   .marketplace-icon {
-    width: 45px;
-    height: 45px;
-    font-size: 24px;
+    width: 41px;
+    height: 41px;
+    font-size: 22px;
   }
 
   .marketplace-title {
-    font-size: 15px;
+    font-size: 13px;
   }
 
   .marketplace-description {
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .marketplace-arrow {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .learner-grid {
     grid-template-columns: 1fr;
-    gap: 9px;
-  }
-
-  .button {
-    padding: 9px 12px;
-    font-size: 12px;
   }
 }
 
-@media(max-width:360px) {
+@media(max-width:350px) {
   .brand {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .header-actions a,
   .header-actions button {
     padding: 7px 8px;
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .wallet-value {
-    font-size: 19px;
+    font-size: 18px;
+  }
+
+  .membership-item strong {
+    font-size: 11px;
   }
 }
 </style>
@@ -696,7 +733,8 @@ footer {
 
 <main class="container">
 
-  <div id="status" class="notice info" role="status" aria-live="polite"></div>
+  <div id="status" class="notice info" role="status"
+       aria-live="polite" hidden></div>
 
   <!-- ACCOUNT INFORMATION -->
 
@@ -716,15 +754,13 @@ footer {
     </div>
 
     <div class="account-status">
-      <span>✓</span>
-      <span id="accountStatus">Logged In</span>
+      ✓ <span id="accountStatus">Logged In</span>
     </div>
   </section>
 
   <!-- LEARNER DASHBOARD -->
 
   <section id="learnerDashboard" hidden>
-
     <div class="panel">
       <h2>Your Learning Dashboard</h2>
       <p class="muted">
@@ -734,7 +770,6 @@ footer {
     </div>
 
     <div class="learner-grid">
-
       <div class="learner-card">
         <h3>🔎 Find a Tutor</h3>
         <p>Discover teachers who can help you learn a new language.</p>
@@ -744,7 +779,8 @@ footer {
       <div class="learner-card">
         <h3>💬 Text Chat</h3>
         <p>Practise languages through written conversations.</p>
-        <button class="button" type="button" onclick="showMessage('Text chat is coming soon!')">
+        <button class="button" type="button"
+          onclick="showMessage('Text chat is coming soon!')">
           Start Chatting
         </button>
       </div>
@@ -752,7 +788,8 @@ footer {
       <div class="learner-card">
         <h3>🎙️ Voice Calls</h3>
         <p>Improve your speaking and listening skills with tutors.</p>
-        <button class="button" type="button" onclick="showMessage('Voice calls are coming soon!')">
+        <button class="button" type="button"
+          onclick="showMessage('Voice calls are coming soon!')">
           Voice Learning
         </button>
       </div>
@@ -760,25 +797,26 @@ footer {
       <div class="learner-card">
         <h3>🎥 Video Calls</h3>
         <p>Learn face-to-face with tutors around the world.</p>
-        <button class="button" type="button" onclick="showMessage('Video calls are coming soon!')">
+        <button class="button" type="button"
+          onclick="showMessage('Video calls are coming soon!')">
           Video Learning
         </button>
       </div>
-
     </div>
   </section>
 
-  <!-- TEACHER DASHBOARD -->
+  <!-- TEACHER DASHBOARD ONLY -->
 
   <section id="teacherDashboard" hidden>
 
     <!-- MEMBERSHIP -->
 
     <section class="panel membership-panel">
-      <h2>👑 Your Membership</h2>
+      <div class="membership-heading">
+        <h2>👑 Your Membership</h2>
+      </div>
 
       <div class="membership-grid">
-
         <div class="membership-item">
           <small>Membership status</small>
           <strong id="membershipStatus">Checking...</strong>
@@ -798,16 +836,17 @@ footer {
           <small>Membership expiry</small>
           <strong id="membershipExpiry">—</strong>
         </div>
-
       </div>
 
-      <div id="membershipNotice" class="notice info">
-        Checking your membership...
-      </div>
+      <div class="membership-bottom">
+        <div id="membershipNotice" class="notice info">
+          Checking your membership...
+        </div>
 
-      <a href="/packages.html" class="button gold" id="packageButton">
-        View Membership Packages
-      </a>
+        <a href="/packages.html" class="button gold" id="packageButton">
+          View Packages →
+        </a>
+      </div>
     </section>
 
     <!-- WALLET -->
@@ -815,7 +854,6 @@ footer {
     <h2 class="section-title">💰 Your USD Wallet</h2>
 
     <div class="wallet-grid">
-
       <div class="wallet-card available">
         <div class="wallet-label">Available balance</div>
         <div class="wallet-value" id="availableBalance">$0.00</div>
@@ -833,16 +871,16 @@ footer {
         <div class="wallet-value" id="reservedBalance">$0.00</div>
         <div class="wallet-description">Reserved for pending transactions</div>
       </div>
-
     </div>
 
     <!-- REWARD -->
 
-    <section class="panel reward-panel">
-      <h2>🎁 Your $3 Membership Reward</h2>
+    <section class="panel reward-panel" style="margin-top:13px;">
+      <div class="reward-heading">
+        <h2>🎁 Your $3 Membership Reward</h2>
+      </div>
 
       <div class="reward-grid">
-
         <div class="reward-item">
           <small>One-time reward</small>
           <div class="reward-value" id="rewardAmount">$3.00</div>
@@ -850,29 +888,32 @@ footer {
 
         <div class="reward-item">
           <small>Reward status</small>
-          <div class="reward-value" id="rewardStatus" style="font-size:18px;">
+          <div class="reward-value" id="rewardStatus"
+               style="font-size:16px;">
             Checking...
           </div>
         </div>
-
       </div>
 
-      <p class="muted" id="rewardDescription" style="margin-top:10px;">
+      <p class="muted" id="rewardDescription" style="margin-top:9px;">
         Checking your reward details.
       </p>
 
-      <div id="rewardNotice" class="notice warning">
+      <div id="rewardNotice" class="notice warning"
+           style="margin:10px 0 0;">
         Your reward is locked until your first successful verified package payment.
       </div>
     </section>
 
-    <!-- ONE DEDICATED MARKETPLACE BUTTON -->
+    <!-- DEDICATED MARKETPLACE BUTTON -->
 
     <a href="/index.html" class="marketplace-link">
       <span class="marketplace-icon">🌍</span>
 
       <span class="marketplace-copy">
-        <span class="marketplace-title">Explore Teacher Marketplace</span>
+        <span class="marketplace-title">
+          Explore Teacher Marketplace
+        </span>
         <span class="marketplace-description">
           Discover learners looking for language teachers and explore new opportunities.
         </span>
@@ -886,7 +927,7 @@ footer {
     <section class="panel">
       <h2>📊 Wallet Transaction History</h2>
 
-      <p class="muted" style="margin-bottom:12px;">
+      <p class="muted" style="margin-bottom:10px;">
         Your recorded wallet transactions and their current statuses.
       </p>
 
@@ -916,7 +957,11 @@ const statusBox = document.getElementById("status");
 function showMessage(message, type = "info") {
   statusBox.textContent = message;
   statusBox.className = "notice " + type;
-  statusBox.style.display = "block";
+  statusBox.hidden = false;
+}
+
+function hideMessage() {
+  statusBox.hidden = true;
 }
 
 function formatMoney(value, currency = "USD") {
@@ -1018,7 +1063,6 @@ function renderTransactions(transactions) {
   }
 
   const table = document.createElement("table");
-
   const thead = document.createElement("thead");
   const headerRow = document.createElement("tr");
 
@@ -1056,7 +1100,12 @@ function renderTransactions(transactions) {
   });
 
   table.appendChild(tbody);
-  area.replaceChildren(table);
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "table-wrap";
+  wrapper.appendChild(table);
+
+  area.replaceChildren(wrapper);
 }
 
 /* TEACHER DATA */
@@ -1199,6 +1248,7 @@ async function loadDashboard() {
     const role = String(loggedInUser.role || "").toLowerCase();
 
     if (role === "learner") {
+      hideMessage();
       showLearnerDashboard(loggedInUser);
       return;
     }
@@ -1233,6 +1283,7 @@ async function loadDashboard() {
     }
 
     renderTeacherData(dashboardData, loggedInUser);
+    hideMessage();
 
   } catch (error) {
     console.error("Dashboard error:", error);
