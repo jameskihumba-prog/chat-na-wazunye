@@ -155,14 +155,45 @@
       outline: 3px solid #176b55;
       outline-offset: 3px;
     }
+.te-profile-card img {
+  display: block;
+  width: 100%;
+  height: 155px;
+  object-fit: cover;
+  object-position: center 30%;
+  background: #edf1f5;
+}
 
-    .te-profile-card img {
-      display: block;
-      width: 100%;
-      height: 190px;
-      object-fit: cover;
-      background: #edf1f5;
-    }
+@media (max-width: 750px) {
+  .te-profile-card img {
+    height: 125px;
+  }
+}
+
+@media (max-width: 430px) {
+  .te-profile-card img {
+    height: 105px;
+  }
+}
+
+@media (max-width: 360px) {
+  .te-profile-card img {
+    height: 90px;
+  }
+}
+
+.te-modal-photo {
+  width: 100%;
+  height: 230px;
+    object-fit: cover;
+  object-position: center 30%;
+  border-radius: 12px;
+}
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: 12px;
+}
+
 
     .te-profile-content {
       padding: 15px;
