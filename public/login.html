@@ -235,11 +235,34 @@ form.addEventListener("submit", async function(event) {
     message.style.color = "#087b50";
     message.textContent = "Login successful! Redirecting...";
 
-    if (result.user.role === "tutor") {
-      window.location.href = "/welcome.html";
-    } else {
-      window.location.href = "/dashboard.html";
+    const requestedNext =
+  new URLSearchParams(window.location.search).get("next");
+
+let safeNext = null;
+
+if (requestedNext) {
+  try {
+    const destination = new URL(
+      requestedNext,
+      window.location.origin
+    );
+
+    if (destination.origin === window.location.origin) {
+      safeNext =
+        destination.pathname +
+        destination.search +
+        destination.hash;
     }
+  } catch (error) {
+    safeNext = null;
+  }
+}
+
+if (result.user.role === "tutor") {
+  window.location.href = safeNext || "/welcome.html";
+} else {
+  window.location.href = "/dashboard.html";
+}
 
   } catch (error) {
     message.textContent = error.message;
