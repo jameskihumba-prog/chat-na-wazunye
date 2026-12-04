@@ -207,6 +207,42 @@ footer {
   .card.popular { margin-top: 12px; }
   header { padding: 16px 5%; }
 }
+  .first-income-message {
+  max-width: 1000px;
+  margin: 30px auto;
+  padding: 28px;
+  border-radius: 16px;
+  background: #eaf7f0;
+  border-left: 5px solid #087b50;
+  text-align: center;
+}
+
+.first-income-message h2 {
+  color: #06452f;
+  font-size: 27px;
+  margin-bottom: 12px;
+}
+
+.first-income-message p {
+  color: #40594c;
+  line-height: 1.7;
+  margin: 8px 0;
+}
+
+#firstIncomeWelcome[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  .first-income-message {
+    margin: 18px 12px;
+    padding: 20px;
+  }
+
+  .first-income-message h2 {
+    font-size: 22px;
+  }
+}
 </style>
 </head>
 
@@ -226,7 +262,35 @@ footer {
 </section>
 
 <main>
+<section id="firstIncomeWelcome"
+         class="first-income-message"
+         hidden>
 
+  <h2>Your First Teaching Income Starts Here!</h2>
+
+  <p>
+    Welcome to the next step in your language-teaching journey.
+    Your language skills could become an opportunity to earn
+    while connecting with learners around the world.
+  </p>
+
+  <p>
+    Choose a Teach & Earn membership package that suits your
+    teaching goals and explore the opportunities available
+    on the platform.
+  </p>
+
+  <p>
+    <strong>Your journey starts with one decision. Choose your
+    package and take your first step towards earning!</strong>
+  </p>
+
+  <p>
+    Actual earnings depend on securing learners and completing lessons.
+    Membership does not guarantee income.
+  </p>
+
+</section>
   <div class="heading">
     <h2>Simple and Affordable Packages</h2>
     <p>Select a monthly plan that suits your teaching goals.</p>
@@ -313,6 +377,13 @@ footer {
 
 <script>
 document.getElementById("year").textContent =
+  const welcomeParams = new URLSearchParams(
+  window.location.search
+);
+
+if (welcomeParams.get("welcome") === "first-income") {
+  document.getElementById("firstIncomeWelcome").hidden = false;
+}
   new Date().getFullYear();
 
 function choosePackage(packageName) {
