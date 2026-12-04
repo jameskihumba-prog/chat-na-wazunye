@@ -17,19 +17,22 @@ async function initDb() {
       phone VARCHAR(30),
       country VARCHAR(100),
       password_hash TEXT NOT NULL,
-      role VARCHAR(20) NOT NULL CHECK (role IN ('tutor', 'learner')),
+      role VARCHAR(20) NOT NULL
+        CHECK (role IN ('tutor', 'learner')),
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
     CREATE TABLE IF NOT EXISTS tutor_profiles (
-      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      user_id INTEGER PRIMARY KEY
+        REFERENCES users(id) ON DELETE CASCADE,
       languages TEXT[] DEFAULT '{}',
       hourly_rate NUMERIC(10,2),
       profile_description TEXT
     );
 
     CREATE TABLE IF NOT EXISTS learner_profiles (
-      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      user_id INTEGER PRIMARY KEY
+        REFERENCES users(id) ON DELETE CASCADE,
       languages_wanted TEXT[] DEFAULT '{}'
     );
 
@@ -66,7 +69,8 @@ async function initDb() {
 
     CREATE TABLE IF NOT EXISTS tutor_memberships (
       id SERIAL PRIMARY KEY,
-      tutor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tutor_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
       package_name VARCHAR(20) NOT NULL
         CHECK (package_name IN ('Basic', 'Plus', 'Premium')),
       amount INTEGER NOT NULL,
@@ -98,7 +102,8 @@ async function initDb() {
 
     CREATE TABLE IF NOT EXISTS learner_requests (
       id SERIAL PRIMARY KEY,
-      learner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
       subject VARCHAR(150) NOT NULL,
       country VARCHAR(100),
       budget NUMERIC(10,2),
@@ -115,7 +120,8 @@ async function initDb() {
       id SERIAL PRIMARY KEY,
       demo_request_id INTEGER NOT NULL
         REFERENCES demo_learner_requests(id) ON DELETE CASCADE,
-      teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      teacher_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
       message TEXT,
       status VARCHAR(20) NOT NULL DEFAULT 'practice'
         CHECK (status = 'practice'),
@@ -127,7 +133,8 @@ async function initDb() {
       id SERIAL PRIMARY KEY,
       learner_request_id INTEGER NOT NULL
         REFERENCES learner_requests(id) ON DELETE CASCADE,
-      teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      teacher_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
       message TEXT NOT NULL,
       proposed_rate NUMERIC(10,2),
       status VARCHAR(30) NOT NULL DEFAULT 'pending',
@@ -137,16 +144,27 @@ async function initDb() {
 
     CREATE TABLE IF NOT EXISTS saved_learners (
       id SERIAL PRIMARY KEY,
-      teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      teacher_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
       request_type VARCHAR(20) NOT NULL
         CHECK (request_type IN ('real', 'sample')),
-      real_request_id INTEGER REFERENCES learner_requests(id) ON DELETE CASCADE,
-      sample_request_id INTEGER REFERENCES demo_learner_requests(id) ON DELETE CASCADE,
+      real_request_id INTEGER
+        REFERENCES learner_requests(id) ON DELETE CASCADE,
+      sample_request_id INTEGER
+        REFERENCES demo_learner_requests(id) ON DELETE CASCADE,
       created_at TIMESTAMPTZ DEFAULT NOW(),
       CHECK (
-        (request_type = 'real' AND real_request_id IS NOT NULL AND sample_request_id IS NULL)
+        (
+          request_type = 'real'
+          AND real_request_id IS NOT NULL
+          AND sample_request_id IS NULL
+        )
         OR
-        (request_type = 'sample' AND sample_request_id IS NOT NULL AND real_request_id IS NULL)
+        (
+          request_type = 'sample'
+          AND sample_request_id IS NOT NULL
+          AND real_request_id IS NULL
+        )
       )
     );
 
@@ -160,7 +178,8 @@ async function initDb() {
 
     CREATE TABLE IF NOT EXISTS notifications (
       id SERIAL PRIMARY KEY,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE CASCADE,
       title VARCHAR(200) NOT NULL,
       message TEXT NOT NULL,
       notification_type VARCHAR(50) DEFAULT 'general',
@@ -180,21 +199,24 @@ async function initDb() {
   `);
 
   /*
-    Hide the previous 12 practice profiles.
-    The new 20 profiles below will be activated again.
-    Genuine learner requests are not deleted or changed.
-  */
-  await pool.query(`
-    UPDATE demo_learner_requests
-    SET active = FALSE
-  `);
+    TEACH & EARN LANGUAGE PRACTICE PROFILES
 
-  /*
-    20 language-learning practice profiles.
+    32 fictional practice profiles.
     All profile locations are in Europe.
-    Target languages are mainly African and Asian languages.
+
+    Six priority languages have three profiles each:
+    Swahili, Luganda, Yoruba, Zulu, Kalenjin and Sheng.
+
+    Genuine learner requests are stored separately and
+    are not deleted or changed by this seed operation.
   */
+
   const languageLearners = [
+
+    // ================================================
+    // SWAHILI - 3 PROFILES
+    // ================================================
+
     {
       slug: "europe-switzerland-swahili",
       name: "Olivia Bennett",
@@ -206,35 +228,100 @@ async function initDb() {
       photo: "https://randomuser.me/api/portraits/women/44.jpg"
     },
     {
-      slug: "europe-germany-chinese",
-      name: "Noah Fischer",
+      slug: "europe-germany-swahili-practice-2",
+      name: "Clara Hoffmann",
       country: "Germany",
-      language: "Mandarin Chinese",
-      budget: 32,
-      schedule: "Weekdays",
+      language: "Swahili",
+      budget: 27,
+      schedule: "Weekdays, evenings",
       availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/men/32.jpg"
+      photo: "https://randomuser.me/api/portraits/women/83.jpg"
     },
     {
-      slug: "europe-spain-kikuyu",
-      name: "Emma Wilson",
-      country: "Spain",
-      language: "Kikuyu",
-      budget: 22,
+      slug: "europe-france-swahili-practice-3",
+      name: "Louis Moreau",
+      country: "France",
+      language: "Swahili",
+      budget: 30,
       schedule: "Weekends",
       availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/women/68.jpg"
+      photo: "https://randomuser.me/api/portraits/men/81.jpg"
+    },
+
+    // ================================================
+    // LUGANDA - 3 PROFILES
+    // ================================================
+
+    {
+      slug: "europe-sweden-luganda",
+      name: "Elias Andersson",
+      country: "Sweden",
+      language: "Luganda",
+      budget: 24,
+      schedule: "Weekends",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/men/75.jpg"
     },
     {
-      slug: "europe-italy-kalenjin",
-      name: "Luca Romano",
-      country: "Italy",
-      language: "Kalenjin",
-      budget: 28,
-      schedule: "Evenings",
-      availability: "Available next week",
-      photo: "https://randomuser.me/api/portraits/men/46.jpg"
+      slug: "europe-spain-luganda-practice-2",
+      name: "Elena Martin",
+      country: "Spain",
+      language: "Luganda",
+      budget: 24,
+      schedule: "Afternoons",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/76.jpg"
     },
+    {
+      slug: "europe-uk-luganda-practice-3",
+      name: "Oliver Clarke",
+      country: "United Kingdom",
+      language: "Luganda",
+      budget: 29,
+      schedule: "Weekdays",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/men/85.jpg"
+    },
+
+    // ================================================
+    // YORUBA - 3 PROFILES
+    // ================================================
+
+    {
+      slug: "europe-belgium-yoruba",
+      name: "Mila Peeters",
+      country: "Belgium",
+      language: "Yoruba",
+      budget: 27,
+      schedule: "Afternoons",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/23.jpg"
+    },
+    {
+      slug: "europe-netherlands-yoruba-practice-2",
+      name: "Lotte Visser",
+      country: "Netherlands",
+      language: "Yoruba",
+      budget: 26,
+      schedule: "Evenings",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/79.jpg"
+    },
+    {
+      slug: "europe-italy-yoruba-practice-3",
+      name: "Matteo Greco",
+      country: "Italy",
+      language: "Yoruba",
+      budget: 28,
+      schedule: "Weekends",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/men/86.jpg"
+    },
+
+    // ================================================
+    // ZULU - 3 PROFILES
+    // ================================================
+
     {
       slug: "europe-netherlands-zulu",
       name: "Sophie de Vries",
@@ -246,14 +333,109 @@ async function initDb() {
       photo: "https://randomuser.me/api/portraits/women/65.jpg"
     },
     {
-      slug: "europe-sweden-luganda",
-      name: "Elias Andersson",
-      country: "Sweden",
-      language: "Luganda",
-      budget: 24,
+      slug: "europe-belgium-zulu-practice-2",
+      name: "Amelie Dubois",
+      country: "Belgium",
+      language: "Zulu",
+      budget: 25,
+      schedule: "Mornings",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/88.jpg"
+    },
+    {
+      slug: "europe-denmark-zulu-practice-3",
+      name: "Mikkel Jensen",
+      country: "Denmark",
+      language: "Zulu",
+      budget: 31,
+      schedule: "Evenings",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/men/82.jpg"
+    },
+
+    // ================================================
+    // KALENJIN - 3 PROFILES
+    // ================================================
+
+    {
+      slug: "europe-italy-kalenjin",
+      name: "Luca Romano",
+      country: "Italy",
+      language: "Kalenjin",
+      budget: 28,
+      schedule: "Evenings",
+      availability: "Available next week",
+      photo: "https://randomuser.me/api/portraits/men/46.jpg"
+    },
+    {
+      slug: "europe-portugal-kalenjin-practice-2",
+      name: "Beatriz Ferreira",
+      country: "Portugal",
+      language: "Kalenjin",
+      budget: 23,
       schedule: "Weekends",
       availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/men/75.jpg"
+      photo: "https://randomuser.me/api/portraits/women/90.jpg"
+    },
+    {
+      slug: "europe-sweden-kalenjin-practice-3",
+      name: "Viktor Berg",
+      country: "Sweden",
+      language: "Kalenjin",
+      budget: 30,
+      schedule: "Weekdays, evenings",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/men/87.jpg"
+    },
+
+    // ================================================
+    // SHENG - 3 PROFILES
+    // ================================================
+
+    {
+      slug: "europe-portugal-sheng",
+      name: "Tiago Costa",
+      country: "Portugal",
+      language: "Sheng",
+      budget: 20,
+      schedule: "Weekdays",
+      availability: "Available next week",
+      photo: "https://randomuser.me/api/portraits/men/52.jpg"
+    },
+    {
+      slug: "europe-ireland-sheng-practice-2",
+      name: "Sophie Murphy",
+      country: "Ireland",
+      language: "Sheng",
+      budget: 25,
+      schedule: "Weekday evenings",
+      availability: "Available immediately",
+      photo: "https://randomuser.me/api/portraits/women/84.jpg"
+    },
+    {
+      slug: "europe-austria-sheng-practice-3",
+      name: "Felix Weber",
+      country: "Austria",
+      language: "Sheng",
+      budget: 28,
+      schedule: "Weekends",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/men/89.jpg"
+    },
+
+    // ================================================
+    // OTHER AFRICAN AND ASIAN LANGUAGES
+    // ================================================
+
+    {
+      slug: "europe-spain-kikuyu",
+      name: "Emma Wilson",
+      country: "Spain",
+      language: "Kikuyu",
+      budget: 22,
+      schedule: "Weekends",
+      availability: "Available this week",
+      photo: "https://randomuser.me/api/portraits/women/68.jpg"
     },
     {
       slug: "europe-ireland-igbo",
@@ -266,24 +448,14 @@ async function initDb() {
       photo: "https://randomuser.me/api/portraits/women/12.jpg"
     },
     {
-      slug: "europe-portugal-sheng",
-      name: "Tiago Costa",
-      country: "Portugal",
-      language: "Sheng",
-      budget: 20,
+      slug: "europe-germany-chinese",
+      name: "Noah Fischer",
+      country: "Germany",
+      language: "Mandarin Chinese",
+      budget: 32,
       schedule: "Weekdays",
-      availability: "Available next week",
-      photo: "https://randomuser.me/api/portraits/men/52.jpg"
-    },
-    {
-      slug: "europe-belgium-yoruba",
-      name: "Mila Peeters",
-      country: "Belgium",
-      language: "Yoruba",
-      budget: 27,
-      schedule: "Afternoons",
       availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/23.jpg"
+      photo: "https://randomuser.me/api/portraits/men/32.jpg"
     },
     {
       slug: "europe-austria-japanese",
@@ -397,6 +569,9 @@ async function initDb() {
     }
   ];
 
+  // Insert or update each practice profile.
+  // The unique slug prevents duplicate records on redeployment.
+
   for (const learner of languageLearners) {
     await pool.query(
       `INSERT INTO demo_learner_requests
@@ -443,7 +618,23 @@ async function initDb() {
     );
   }
 
-  console.log("Teach & Earn database initialized with 20 European language-learning practice profiles.");
+  // Hide old practice profiles that are not in the current list.
+  // This does not delete profiles or affect genuine learner requests.
+
+  const activeSlugs = languageLearners.map(function (learner) {
+    return learner.slug;
+  });
+
+  await pool.query(
+    `UPDATE demo_learner_requests
+     SET active = FALSE
+     WHERE NOT (slug = ANY($1::text[]))`,
+    [activeSlugs]
+  );
+
+  console.log(
+    "Teach & Earn database initialized with 32 European language-learning practice profiles."
+  );
 }
 
 module.exports = { pool, initDb };
