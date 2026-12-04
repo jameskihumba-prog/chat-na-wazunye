@@ -2,9 +2,73 @@
 (function () {
   "use strict";
 
+  if (window.teachEarnMarketplaceLoaded) return;
+  window.teachEarnMarketplaceLoaded = true;
+
   const API_URL = "/api/marketplace";
+  const PACKAGE_URL = "/packages.html?welcome=first-income";
+
+  const languages = [
+    "Swahili",
+    "Kikuyu",
+    "Kalenjin",
+    "Sheng",
+    "Luganda",
+    "Zulu",
+    "Igbo",
+    "Yoruba",
+    "Somali",
+    "Amharic",
+    "Hausa",
+    "Wolof",
+    "Oromo",
+    "Twi",
+    "Xhosa",
+    "Afrikaans",
+    "Mandarin Chinese",
+    "Cantonese",
+    "Japanese",
+    "Korean",
+    "Hindi",
+    "Urdu",
+    "Tamil",
+    "Bengali",
+    "Vietnamese",
+    "Thai",
+    "Arabic",
+    "French",
+    "English",
+    "Spanish",
+    "Portuguese",
+    "German",
+    "Italian"
+  ];
+
+  const countries = [
+    "Austria",
+    "Belgium",
+    "Czech Republic",
+    "Denmark",
+    "Finland",
+    "France",
+    "Germany",
+    "Greece",
+    "Hungary",
+    "Ireland",
+    "Italy",
+    "Netherlands",
+    "Norway",
+    "Poland",
+    "Portugal",
+    "Romania",
+    "Spain",
+    "Sweden",
+    "Switzerland",
+    "United Kingdom"
+  ];
 
   const style = document.createElement("style");
+
   style.textContent = `
     #teach-earn-marketplace {
       width: 100%;
@@ -23,14 +87,14 @@
     .te-market-header {
       background: linear-gradient(135deg, #102a43, #176b55);
       color: white;
-      padding: 25px;
+      padding: 27px;
       border-radius: 16px;
       margin-bottom: 20px;
     }
 
     .te-market-header h2 {
       margin: 0 0 9px;
-      font-size: 25px;
+      font-size: 26px;
     }
 
     .te-market-header p {
@@ -42,9 +106,9 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 25px;
+      margin-bottom: 23px;
+      padding: 17px;
       background: #f5f7fa;
-      padding: 16px;
       border-radius: 12px;
     }
 
@@ -59,44 +123,17 @@
     .te-filters select {
       width: 100%;
       min-width: 0;
-      padding: 11px;
+      padding: 12px;
       border: 1px solid #ccd3dc;
       border-radius: 8px;
       background: white;
       font-size: 14px;
     }
 
-    .te-filter-button {
-      border: 0;
-      border-radius: 8px;
-      background: #176b55;
-      color: white;
-      font-weight: bold;
-      padding: 12px;
-      cursor: pointer;
-      width: 100%;
-    }
-
-    .te-market-section {
-      margin-top: 28px;
-    }
-
-    .te-market-section h3 {
-      font-size: 20px;
-      margin-bottom: 7px;
-    }
-
-    .te-section-description {
-      color: #64748b;
-      font-size: 14px;
-      line-height: 1.5;
-      margin-bottom: 16px;
-    }
-
     .te-profile-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 17px;
     }
 
     .te-profile-card {
@@ -105,6 +142,18 @@
       overflow: hidden;
       background: white;
       box-shadow: 0 3px 12px rgba(0,0,0,.05);
+      cursor: pointer;
+      transition: transform .18s, box-shadow .18s;
+    }
+
+    .te-profile-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 22px rgba(0,0,0,.09);
+    }
+
+    .te-profile-card:focus {
+      outline: 3px solid #176b55;
+      outline-offset: 3px;
     }
 
     .te-profile-card img {
@@ -119,9 +168,10 @@
       padding: 15px;
     }
 
-    .te-profile-content h4 {
+    .te-profile-content h3 {
       margin: 0 0 10px;
-      font-size: 17px;
+      font-size: 18px;
+      color: #172033;
     }
 
     .te-profile-content p {
@@ -134,32 +184,26 @@
 
     .te-budget {
       color: #176b55 !important;
-      font-weight: bold;
       font-size: 17px !important;
-    }
-
-    .te-empty {
-      background: #f5f7fa;
-      padding: 20px;
-      border-radius: 10px;
-      color: #64748b;
-      line-height: 1.5;
-    }
-
-    .te-practice-notice {
-      background: #fff8e8;
-      color: #805a12;
-      border: 1px solid #f1dfb7;
-      padding: 12px;
-      border-radius: 9px;
-      font-size: 13px;
-      line-height: 1.5;
-      margin-bottom: 15px;
+      font-weight: bold;
     }
 
     .te-status {
       color: #176b55 !important;
       font-weight: bold;
+    }
+
+    .te-card-hint {
+      color: #176b55 !important;
+      font-weight: bold;
+      margin-top: 13px !important;
+    }
+
+    .te-market-status {
+      margin: 15px 0;
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.5;
     }
 
     .te-market-error {
@@ -169,10 +213,125 @@
       border-radius: 8px;
     }
 
-    @media (max-width: 750px) {
+    .te-empty {
+      background: #f5f7fa;
+      padding: 20px;
+      border-radius: 10px;
+      color: #64748b;
+      line-height: 1.5;
+      grid-column: 1 / -1;
+    }
+
+    .te-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(10, 20, 30, .72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+      overflow-y: auto;
+    }
+
+    .te-modal {
+      background: white;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 17px;
+      padding: 23px;
+      position: relative;
+      box-shadow: 0 15px 50px rgba(0,0,0,.25);
+    }
+
+    .te-modal h2 {
+      margin: 0 35px 12px 0;
+      color: #123d30;
+      font-size: 23px;
+    }
+
+    .te-modal p {
+      color: #475569;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .te-modal-photo {
+      width: 100%;
+      height: 230px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin: 8px 0 15px;
+      background: #edf1f5;
+    }
+
+    .te-modal-close {
+      position: absolute;
+      right: 14px;
+      top: 12px;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: #edf1f5;
+      color: #172033;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .te-join-button,
+    .te-auth-button {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 9px;
+      background: #176b55;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .te-join-button:hover,
+    .te-auth-button:hover {
+      background: #10533f;
+    }
+
+    .te-secondary-button {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #176b55;
+      border-radius: 9px;
+      background: white;
+      color: #176b55;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .te-practice-disclosure {
+      background: #fff8e8;
+      border: 1px solid #f1dfb7;
+      color: #805a12 !important;
+      padding: 12px;
+      border-radius: 9px;
+      font-size: 13px !important;
+      margin-top: 15px;
+    }
+
+    @media(max-width: 750px) {
       #teach-earn-marketplace {
         padding: 12px;
-        margin: 15px auto;
       }
 
       .te-filters {
@@ -192,12 +351,12 @@
         padding: 11px;
       }
 
-      .te-profile-content h4 {
+      .te-profile-content h3 {
         font-size: 15px;
       }
     }
 
-    @media (max-width: 430px) {
+    @media(max-width: 430px) {
       .te-profile-grid {
         grid-template-columns: 1fr;
       }
@@ -207,43 +366,37 @@
       }
 
       .te-market-header {
-        padding: 19px;
+        padding: 20px;
       }
 
       .te-market-header h2 {
         font-size: 22px;
       }
+
+      .te-modal {
+        padding: 19px;
+      }
     }
   `;
+
   document.head.appendChild(style);
 
-  function makeElement(tag, className, text) {
-    const element = document.createElement(tag);
+  function element(tag, className, text) {
+    const item = document.createElement(tag);
 
-    if (className) element.className = className;
-    if (text !== undefined) element.textContent = text;
+    if (className) item.className = className;
+    if (text !== undefined) item.textContent = text;
 
-    return element;
+    return item;
   }
 
-  function makeFilter(labelText, input) {
-    const wrapper = document.createElement("div");
-    const label = makeElement("label", "", labelText);
+  function addFilter(wrapper, labelText, control) {
+    const group = document.createElement("div");
+    const label = element("label", "", labelText);
 
-    wrapper.appendChild(label);
-    wrapper.appendChild(input);
-
-    return wrapper;
-  }
-
-  function makeInput(type, placeholder, value) {
-    const input = document.createElement("input");
-    input.type = type;
-    input.placeholder = placeholder;
-
-    if (value !== undefined) input.value = value;
-
-    return input;
+    group.appendChild(label);
+    group.appendChild(control);
+    wrapper.appendChild(group);
   }
 
   function makeSelect(placeholder, options) {
@@ -254,18 +407,236 @@
     first.textContent = placeholder;
     select.appendChild(first);
 
-    options.forEach(function (option) {
-      const item = document.createElement("option");
-      item.value = option;
-      item.textContent = option;
-      select.appendChild(item);
+    options.forEach(function (value) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      select.appendChild(option);
     });
 
     return select;
   }
 
-  function createProfile(profile) {
-    const card = makeElement("article", "te-profile-card");
+  function makeNumberInput(placeholder, value) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "1";
+    input.placeholder = placeholder;
+    input.value = value;
+    return input;
+  }
+
+  function createModal(title) {
+    const overlay = element("div", "te-modal-overlay");
+    const modal = element("div", "te-modal");
+
+    overlay.setAttribute("role", "presentation");
+
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", title);
+
+    const close = element("button", "te-modal-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+
+    close.addEventListener("click", function () {
+      overlay.remove();
+    });
+
+    overlay.addEventListener("click", function (event) {
+      if (event.target === overlay) {
+        overlay.remove();
+      }
+    });
+
+    modal.appendChild(close);
+    modal.appendChild(element("h2", "", title));
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    return {
+      overlay: overlay,
+      modal: modal
+    };
+  }
+
+  function showAuthenticationChoices() {
+    const view = createModal("Join Teach & Earn");
+
+    view.modal.appendChild(
+      element(
+        "p",
+        "",
+        "To continue as a language teacher, create an account or log in to your existing teacher account."
+      )
+    );
+
+    const next = encodeURIComponent(PACKAGE_URL);
+
+    const registerLink = element(
+      "a",
+      "te-auth-button",
+      "CREATE TEACHER ACCOUNT"
+    );
+
+    registerLink.href =
+      "/register.html?role=tutor&next=" + next;
+
+    const loginLink = element(
+      "a",
+      "te-secondary-button",
+      "I ALREADY HAVE AN ACCOUNT — LOG IN"
+    );
+
+    loginLink.href =
+      "/login.html?next=" + next;
+
+    view.modal.appendChild(registerLink);
+    view.modal.appendChild(loginLink);
+  }
+
+  async function continueToJoin() {
+    try {
+      const response = await fetch("/api/me", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        showAuthenticationChoices();
+        return;
+      }
+
+      const result = await response.json();
+
+      if (!result.loggedIn) {
+        showAuthenticationChoices();
+        return;
+      }
+
+      if (!result.user || result.user.role !== "tutor") {
+        const view = createModal("Teacher Account Required");
+
+        view.modal.appendChild(
+          element(
+            "p",
+            "",
+            "You are currently signed in with a learner account. Please sign out and log in or register using a teacher account to continue."
+          )
+        );
+
+        const logoutButton = element(
+          "button",
+          "te-join-button",
+          "LOG OUT AND CONTINUE"
+        );
+
+        logoutButton.type = "button";
+
+        logoutButton.addEventListener("click", async function () {
+          logoutButton.disabled = true;
+          logoutButton.textContent = "Logging out...";
+
+          try {
+            await fetch("/api/logout", {
+              method: "POST",
+              credentials: "same-origin"
+            });
+
+            window.location.href =
+              "/login.html?next=" +
+              encodeURIComponent(PACKAGE_URL);
+
+          } catch (error) {
+            logoutButton.disabled = false;
+            logoutButton.textContent = "LOG OUT AND CONTINUE";
+          }
+        });
+
+        view.modal.appendChild(logoutButton);
+        return;
+      }
+
+      window.location.href = PACKAGE_URL;
+
+    } catch (error) {
+      showAuthenticationChoices();
+    }
+  }
+
+  function showProfile(profile) {
+    const view = createModal(profile.full_name || "Learner Profile");
+
+    const photo = document.createElement("img");
+    photo.className = "te-modal-photo";
+    photo.src = profile.photo_url || "";
+    photo.alt = "Profile photograph";
+    photo.onerror = function () {
+      photo.style.display = "none";
+    };
+
+    view.modal.appendChild(photo);
+
+    const details = [
+      "Language: " + (profile.subject || "Not specified"),
+      "Country: " + (profile.country || "Not specified"),
+      "Budget: " +
+        (profile.currency || "USD") +
+        " " +
+        (profile.budget || "Not specified"),
+      "Availability: " +
+        (profile.availability || "Not specified"),
+      "Preferred schedule: " +
+        (profile.preferred_schedule || "Not specified")
+    ];
+
+    details.forEach(function (detail) {
+      view.modal.appendChild(element("p", "", detail));
+    });
+
+    if (profile.description) {
+      view.modal.appendChild(
+        element("p", "", profile.description)
+      );
+    }
+
+    view.modal.appendChild(
+      element(
+        "p",
+        "te-practice-disclosure",
+        "Practice profile: this is a fictional profile for exploring Teach & Earn. It is not a real person requesting lessons, and joining does not contact this profile."
+      )
+    );
+
+    const joinButton = element(
+      "button",
+      "te-join-button",
+      "JOIN NOW"
+    );
+
+    joinButton.type = "button";
+
+    joinButton.addEventListener("click", function () {
+      view.overlay.remove();
+      continueToJoin();
+    });
+
+    view.modal.appendChild(joinButton);
+  }
+
+  function createProfileCard(profile) {
+    const card = element("article", "te-profile-card");
+
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute(
+      "aria-label",
+      "View language learner profile for " +
+        (profile.full_name || "learner")
+    );
 
     const image = document.createElement("img");
     image.src = profile.photo_url || "";
@@ -276,22 +647,34 @@
       image.style.display = "none";
     };
 
-    const content = makeElement("div", "te-profile-content");
+    const content = element("div", "te-profile-content");
 
     content.appendChild(
-      makeElement("h4", "", profile.full_name || "Learner")
+      element(
+        "h3",
+        "",
+        profile.full_name || "Language learner"
+      )
     );
 
     content.appendChild(
-      makeElement("p", "", "Subject: " + (profile.subject || "Not specified"))
+      element(
+        "p",
+        "",
+        "Learning: " + (profile.subject || "Language")
+      )
     );
 
     content.appendChild(
-      makeElement("p", "", "Country: " + (profile.country || "Not specified"))
+      element(
+        "p",
+        "",
+        "Country: " + (profile.country || "Europe")
+      )
     );
 
     content.appendChild(
-      makeElement(
+      element(
         "p",
         "te-budget",
         "Budget: " +
@@ -302,7 +685,7 @@
     );
 
     content.appendChild(
-      makeElement(
+      element(
         "p",
         "te-status",
         profile.availability || "Availability not specified"
@@ -310,139 +693,102 @@
     );
 
     content.appendChild(
-      makeElement(
+      element(
         "p",
         "",
-        "Preferred schedule: " +
+        "Schedule: " +
           (profile.preferred_schedule || "Not specified")
       )
     );
 
-    if (profile.description) {
-      content.appendChild(
-        makeElement("p", "", profile.description)
-      );
-    }
+    content.appendChild(
+      element(
+        "p",
+        "te-card-hint",
+        "Click to view profile and JOIN NOW →"
+      )
+    );
 
     card.appendChild(image);
     card.appendChild(content);
 
+    card.addEventListener("click", function () {
+      showProfile(profile);
+    });
+
+    card.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showProfile(profile);
+      }
+    });
+
     return card;
   }
 
-  function createSection(title, description) {
-    const section = makeElement("section", "te-market-section");
-
-    section.appendChild(makeElement("h3", "", title));
-    section.appendChild(
-      makeElement("p", "te-section-description", description)
-    );
-
-    const grid = makeElement("div", "te-profile-grid");
-    section.appendChild(grid);
-
-    return { section: section, grid: grid };
-  }
-
   function startMarketplace() {
-    if (document.getElementById("teach-earn-marketplace")) return;
+    if (document.getElementById("teach-earn-marketplace")) {
+      return;
+    }
 
-    const root = makeElement("div");
+    const root = element("div");
     root.id = "teach-earn-marketplace";
 
-    const header = makeElement("div", "te-market-header");
+    const header = element("div", "te-market-header");
+
     header.appendChild(
-      makeElement("h2", "", "Available Learners")
+      element("h2", "", "Available Language Learners")
     );
+
     header.appendChild(
-      makeElement(
+      element(
         "p",
         "",
-        "Discover learner requests, explore subjects and find suitable teaching opportunities."
+        "Explore language-learning profiles across Europe and discover opportunities to teach African, Asian and international languages."
       )
     );
 
     root.appendChild(header);
 
-    const filters = makeElement("div", "te-filters");
+    const filters = element("div", "te-filters");
 
-    const subject = makeSelect("All subjects", [
-      "Mathematics",
-      "Maths",
-      "Programming",
-      "English",
-      "Business",
-      "Science",
-      "Computer Skills",
-      "French",
-      "Finance",
-      "Digital Marketing",
-      "Physics",
-      "Spanish",
-      "Chemistry"
-    ]);
-
-    const country = makeSelect("All countries", [
-      "United States",
-      "United Kingdom",
-      "Canada",
-      "Australia",
-      "Ireland",
-      "France",
-      "Spain",
-      "Kenya"
-    ]);
-
-    const minimum = makeInput("number", "Minimum budget", "0");
-    minimum.min = "0";
-
-    const maximum = makeInput("number", "Maximum budget", "1000");
-    maximum.min = "0";
-
-    const searchButton = makeElement(
-      "button",
-      "te-filter-button",
-      "Search Learners"
+    const languageFilter = makeSelect(
+      "All languages",
+      languages
     );
-    searchButton.type = "button";
 
-    filters.appendChild(makeFilter("Subject", subject));
-    filters.appendChild(makeFilter("Country", country));
-    filters.appendChild(makeFilter("Minimum budget (USD)", minimum));
-    filters.appendChild(makeFilter("Maximum budget (USD)", maximum));
+    const countryFilter = makeSelect(
+      "All European countries",
+      countries
+    );
 
-    const buttonWrapper = document.createElement("div");
-    buttonWrapper.appendChild(searchButton);
-    filters.appendChild(buttonWrapper);
+    const minBudget = makeNumberInput(
+      "Minimum budget",
+      "0"
+    );
+
+    const maxBudget = makeNumberInput(
+      "Maximum budget",
+      "1000"
+    );
+
+    addFilter(filters, "Language", languageFilter);
+    addFilter(filters, "Country", countryFilter);
+    addFilter(filters, "Minimum budget (USD)", minBudget);
+    addFilter(filters, "Maximum budget (USD)", maxBudget);
 
     root.appendChild(filters);
 
-    const realSection = createSection(
-      "Genuine Learner Requests",
-      "These are requests submitted by learners looking for teachers."
+    const grid = element("div", "te-profile-grid");
+
+    root.appendChild(grid);
+
+    const status = element(
+      "p",
+      "te-market-status",
+      "Loading language learners..."
     );
 
-    root.appendChild(realSection.section);
-
-    const practiceSection = createSection(
-      "Practice Profiles",
-      "These fictional profiles are provided for teachers to practise using the marketplace. They are not genuine learner requests."
-    );
-
-    const practiceNotice = makeElement(
-      "div",
-      "te-practice-notice",
-      "Practice profiles are separate from genuine learner requests. Sending a practice offer does not contact a real learner."
-    );
-
-    practiceSection.section.insertBefore(
-      practiceNotice,
-      practiceSection.grid
-    );
-
-    root.appendChild(practiceSection.section);
-
-    const status = makeElement("p", "te-section-description", "Loading learners...");
     root.appendChild(status);
 
     const pageMain =
@@ -456,104 +802,120 @@
       document.body.insertBefore(root, document.body.firstChild);
     }
 
+    let timer = null;
+
+    function scheduleLoad() {
+      clearTimeout(timer);
+      timer = setTimeout(loadLearners, 300);
+    }
+
     async function loadLearners() {
-      const min = Number(minimum.value);
-      const max = Number(maximum.value);
+      const minimumValue =
+        minBudget.value === "" ? 0 : Number(minBudget.value);
+
+      const maximumValue =
+        maxBudget.value === "" ? 1000 : Number(maxBudget.value);
 
       if (
-        minimum.value === "" ||
-        maximum.value === "" ||
-        !Number.isFinite(min) ||
-        !Number.isFinite(max) ||
-        min < 0 ||
-        max < min
+        !Number.isFinite(minimumValue) ||
+        !Number.isFinite(maximumValue) ||
+        minimumValue < 0 ||
+        maximumValue < minimumValue
       ) {
-        status.textContent = "Please enter valid budget filters.";
         status.className = "te-market-error";
+        status.textContent =
+          "Please enter a valid budget range.";
         return;
       }
 
-      status.className = "te-section-description";
-      status.textContent = "Loading learners...";
+      status.className = "te-market-status";
+      status.textContent = "Updating language learners...";
+      grid.replaceChildren();
 
-      realSection.grid.replaceChildren();
-      practiceSection.grid.replaceChildren();
+      const params = new URLSearchParams();
 
-      const params = new URLSearchParams({
-        minBudget: String(min),
-        maxBudget: String(max)
-      });
+      params.set("minBudget", String(minimumValue));
+      params.set("maxBudget", String(maximumValue));
 
-      if (subject.value) params.set("subject", subject.value);
-      if (country.value) params.set("country", country.value);
+      if (languageFilter.value) {
+        params.set("subject", languageFilter.value);
+      }
+
+      if (countryFilter.value) {
+        params.set("country", countryFilter.value);
+      }
 
       try {
-        const response = await fetch(API_URL + "?" + params.toString());
-
-        if (!response.ok) {
-          throw new Error("Marketplace request failed.");
-        }
+        const response = await fetch(
+          API_URL + "?" + params.toString(),
+          {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+          }
+        );
 
         const data = await response.json();
 
-        const realLearners = Array.isArray(data.realLearners)
-          ? data.realLearners
-          : [];
+        if (!response.ok) {
+          throw new Error(
+            data.error || "Could not load language learners."
+          );
+        }
 
-        const practiceProfiles = Array.isArray(data.practiceProfiles)
+        /*
+          Genuine learner requests are deliberately not displayed.
+          Only the separate practice profile collection is rendered.
+        */
+        const profiles = Array.isArray(data.practiceProfiles)
           ? data.practiceProfiles
           : [];
 
-        realLearners.forEach(function (profile) {
-          realSection.grid.appendChild(createProfile(profile));
-        });
-
-        practiceProfiles.forEach(function (profile) {
-          practiceSection.grid.appendChild(createProfile(profile));
-        });
-
-        if (realLearners.length === 0) {
-          realSection.grid.appendChild(
-            makeElement(
+        if (profiles.length === 0) {
+          grid.appendChild(
+            element(
               "div",
               "te-empty",
-              "There are currently no genuine learner requests. New requests will appear here when learners publish them."
+              "No language profiles match these filters. Try changing the language, country or budget."
             )
           );
-        }
-
-        if (practiceProfiles.length === 0) {
-          practiceSection.grid.appendChild(
-            makeElement(
-              "div",
-              "te-empty",
-              "No practice profiles match these filters."
-            )
-          );
+        } else {
+          profiles.forEach(function (profile) {
+            grid.appendChild(createProfileCard(profile));
+          });
         }
 
         status.textContent =
-          realLearners.length +
-          " genuine requests and " +
-          practiceProfiles.length +
-          " practice profiles found.";
+          profiles.length +
+          " language profile" +
+          (profiles.length === 1 ? "" : "s") +
+          " found.";
 
       } catch (error) {
         console.error("Teach & Earn marketplace:", error);
-        status.textContent =
-          "The marketplace could not load. Please refresh the page and try again.";
+
         status.className = "te-market-error";
+        status.textContent =
+          error.message ||
+          "The marketplace could not load. Please refresh and try again.";
       }
     }
 
-    searchButton.addEventListener("click", loadLearners);
+    languageFilter.addEventListener("change", scheduleLoad);
+    countryFilter.addEventListener("change", scheduleLoad);
+    minBudget.addEventListener("input", scheduleLoad);
+    maxBudget.addEventListener("input", scheduleLoad);
 
     loadLearners();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startMarketplace);
+    document.addEventListener(
+      "DOMContentLoaded",
+      startMarketplace
+    );
   } else {
     startMarketplace();
   }
 })();
+
