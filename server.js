@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
+const adminRoutes = require("./admin");
 
 const PgSession = connectPgSimple(session);
 const app = express();
@@ -62,6 +63,12 @@ app.use(session({
     maxAge: SESSION_LIFETIME
   }
 }));
+
+app.use("/api/admin", adminRoutes);
+
+app.get("/admin.html", adminRoutes.requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
 
 app.use(express.static(path.join(__dirname, "public")));
 
