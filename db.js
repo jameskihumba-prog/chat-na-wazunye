@@ -314,6 +314,7 @@ async function initDb() {
         learning_goals TEXT,
         preferred_schedule TEXT,
         availability_options TEXT[] NOT NULL DEFAULT '{}',
+        budget_usd NUMERIC(12,2),
         message TEXT,
         status VARCHAR(20) NOT NULL DEFAULT 'pending'
           CHECK (
@@ -325,6 +326,9 @@ async function initDb() {
 
       ALTER TABLE tutor_lesson_requests
         ADD COLUMN IF NOT EXISTS availability_options TEXT[] NOT NULL DEFAULT '{}';
+
+      ALTER TABLE tutor_lesson_requests
+        ADD COLUMN IF NOT EXISTS budget_usd NUMERIC(12,2);
 
       CREATE INDEX IF NOT EXISTS tutor_lesson_requests_tutor_idx
         ON tutor_lesson_requests (tutor_id, status, created_at DESC);
