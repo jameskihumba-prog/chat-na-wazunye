@@ -5,735 +5,848 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL
     ? { rejectUnauthorized: false }
-    : false
+    : false,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+});
+
+pool.on("error", (error) => {
+  console.error("Unexpected database pool error:", error);
 });
 
 async function initDb() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS users (
-      id SERIAL PRIMARY KEY,
-      full_name VARCHAR(150) NOT NULL,
-      email VARCHAR(255) UNIQUE NOT NULL,
-      phone VARCHAR(30),
-      country VARCHAR(100),
-      password_hash TEXT NOT NULL,
-      role VARCHAR(20) NOT NULL
-        CHECK (role IN ('tutor', 'learner')),
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+  const client = await pool.connect();
 
-    CREATE TABLE IF NOT EXISTS tutor_profiles (
-      user_id INTEGER PRIMARY KEY
-        REFERENCES users(id) ON DELETE CASCADE,
-      languages TEXT[] DEFAULT '{}',
-      hourly_rate NUMERIC(10,2),
-      profile_description TEXT,
-      teaching_experience TEXT,
-      availability TEXT
-    );
+  try {
+    await client.query("BEGIN");
 
-    -- Backward-compatible updates for existing teacher profiles.
-    ALTER TABLE tutor_profiles
-      ADD COLUMN IF NOT EXISTS teaching_experience TEXT;
+    await client.query(`
+      -- =================================================
+      -- USERS
+      -- =================================================
 
-    ALTER TABLE tutor_profiles
-      ADD COLUMN IF NOT EXISTS availability TEXT;
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        full_name VARCHAR(150) NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        phone VARCHAR(30),
+        country VARCHAR(100),
+        password_hash TEXT NOT NULL,
+        role VARCHAR(20) NOT NULL
+          CHECK (role IN ('tutor', 'learner')),
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
 
-    CREATE TABLE IF NOT EXISTS learner_profiles (
-      user_id INTEGER PRIMARY KEY
-        REFERENCES users(id) ON DELETE CASCADE,
-      languages_wanted TEXT[] DEFAULT '{}'
-    );
+      CREATE INDEX IF NOT EXISTS users_role_idx
+        ON users (role);
 
-    CREATE TABLE IF NOT EXISTS lessons (
-      id SERIAL PRIMARY KEY,
-      tutor_id INTEGER NOT NULL REFERENCES users(id),
-      learner_id INTEGER NOT NULL REFERENCES users(id),
-      scheduled_at TIMESTAMPTZ,
-      hourly_rate NUMERIC(10,2),
-      status VARCHAR(30) DEFAULT 'requested',
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      -- =================================================
+      -- TEACHER PROFILES
+      -- =================================================
 
-    CREATE TABLE IF NOT EXISTS payments (
-      id SERIAL PRIMARY KEY,
-      payer_id INTEGER REFERENCES users(id),
-      tutor_id INTEGER REFERENCES users(id),
-      lesson_id INTEGER REFERENCES lessons(id),
-      amount NUMERIC(10,2) NOT NULL,
-      currency VARCHAR(10) DEFAULT 'KES',
-      status VARCHAR(30) DEFAULT 'pending',
-      payment_reference TEXT,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      CREATE TABLE IF NOT EXISTS tutor_profiles (
+        user_id INTEGER PRIMARY KEY
+          REFERENCES users(id) ON DELETE CASCADE,
+        languages TEXT[] DEFAULT '{}',
+        hourly_rate NUMERIC(10,2),
+        profile_description TEXT,
+        teaching_experience TEXT,
+        availability TEXT
+      );
 
-    CREATE TABLE IF NOT EXISTS user_sessions (
-      sid VARCHAR NOT NULL PRIMARY KEY,
-      sess JSON NOT NULL,
-      expire TIMESTAMP(6) NOT NULL
-    );
+      ALTER TABLE tutor_profiles
+        ADD COLUMN IF NOT EXISTS teaching_experience TEXT;
 
-    CREATE INDEX IF NOT EXISTS user_sessions_expire_idx
-      ON user_sessions (expire);
+      ALTER TABLE tutor_profiles
+        ADD COLUMN IF NOT EXISTS availability TEXT;
 
-    CREATE TABLE IF NOT EXISTS tutor_memberships (
-      id SERIAL PRIMARY KEY,
-      tutor_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      package_name VARCHAR(20) NOT NULL
-        CHECK (package_name IN ('Basic', 'Plus', 'Premium')),
-      amount INTEGER NOT NULL,
-      daily_limit INTEGER NOT NULL,
-      status VARCHAR(20) NOT NULL DEFAULT 'pending',
-      starts_at TIMESTAMPTZ,
-      expires_at TIMESTAMPTZ,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      -- =================================================
+      -- LEARNER PROFILES
+      -- =================================================
 
-    CREATE TABLE IF NOT EXISTS demo_learner_requests (
-      id SERIAL PRIMARY KEY,
-      slug VARCHAR(100) UNIQUE NOT NULL,
-      full_name VARCHAR(150) NOT NULL,
-      country VARCHAR(100),
-      subject VARCHAR(150) NOT NULL,
-      budget NUMERIC(10,2),
-      currency VARCHAR(10) DEFAULT 'USD',
-      languages TEXT[] DEFAULT '{}',
-      availability TEXT,
-      preferred_schedule TEXT,
-      description TEXT,
-      photo_url TEXT,
-      is_sample BOOLEAN NOT NULL DEFAULT TRUE
-        CHECK (is_sample = TRUE),
-      active BOOLEAN NOT NULL DEFAULT TRUE,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      CREATE TABLE IF NOT EXISTS learner_profiles (
+        user_id INTEGER PRIMARY KEY
+          REFERENCES users(id) ON DELETE CASCADE,
+        languages_wanted TEXT[] DEFAULT '{}'
+      );
 
-    CREATE TABLE IF NOT EXISTS learner_requests (
-      id SERIAL PRIMARY KEY,
-      learner_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      subject VARCHAR(150) NOT NULL,
-      country VARCHAR(100),
-      budget NUMERIC(10,2),
-      currency VARCHAR(10) DEFAULT 'USD',
-      languages TEXT[] DEFAULT '{}',
-      availability TEXT,
-      preferred_schedule TEXT,
-      description TEXT,
-      active BOOLEAN NOT NULL DEFAULT TRUE,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      -- =================================================
+      -- LESSONS
+      -- =================================================
 
-    CREATE TABLE IF NOT EXISTS demo_practice_offers (
-      id SERIAL PRIMARY KEY,
-      demo_request_id INTEGER NOT NULL
-        REFERENCES demo_learner_requests(id) ON DELETE CASCADE,
-      teacher_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      message TEXT,
-      status VARCHAR(20) NOT NULL DEFAULT 'practice'
-        CHECK (status = 'practice'),
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      UNIQUE (demo_request_id, teacher_id)
-    );
+      CREATE TABLE IF NOT EXISTS lessons (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL REFERENCES users(id),
+        learner_id INTEGER NOT NULL REFERENCES users(id),
+        scheduled_at TIMESTAMPTZ,
+        hourly_rate NUMERIC(10,2),
+        status VARCHAR(30) DEFAULT 'requested',
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
 
-    CREATE TABLE IF NOT EXISTS learner_offers (
-      id SERIAL PRIMARY KEY,
-      learner_request_id INTEGER NOT NULL
-        REFERENCES learner_requests(id) ON DELETE CASCADE,
-      teacher_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      message TEXT NOT NULL,
-      proposed_rate NUMERIC(10,2),
-      status VARCHAR(30) NOT NULL DEFAULT 'pending',
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      UNIQUE (learner_request_id, teacher_id)
-    );
+      CREATE INDEX IF NOT EXISTS lessons_tutor_idx
+        ON lessons (tutor_id, created_at DESC);
 
-    CREATE TABLE IF NOT EXISTS saved_learners (
-      id SERIAL PRIMARY KEY,
-      teacher_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      request_type VARCHAR(20) NOT NULL
-        CHECK (request_type IN ('real', 'sample')),
-      real_request_id INTEGER
-        REFERENCES learner_requests(id) ON DELETE CASCADE,
-      sample_request_id INTEGER
-        REFERENCES demo_learner_requests(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      CHECK (
-        (
-          request_type = 'real'
-          AND real_request_id IS NOT NULL
-          AND sample_request_id IS NULL
+      CREATE INDEX IF NOT EXISTS lessons_learner_idx
+        ON lessons (learner_id, created_at DESC);
+
+      -- =================================================
+      -- GENERAL LESSON PAYMENTS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS payments (
+        id SERIAL PRIMARY KEY,
+        payer_id INTEGER REFERENCES users(id),
+        tutor_id INTEGER REFERENCES users(id),
+        lesson_id INTEGER REFERENCES lessons(id),
+        amount NUMERIC(10,2) NOT NULL,
+        currency VARCHAR(10) DEFAULT 'KES',
+        status VARCHAR(30) DEFAULT 'pending',
+        payment_reference TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS payments_payer_idx
+        ON payments (payer_id, created_at DESC);
+
+      CREATE INDEX IF NOT EXISTS payments_tutor_idx
+        ON payments (tutor_id, created_at DESC);
+
+      -- =================================================
+      -- USER SESSIONS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS user_sessions (
+        sid VARCHAR NOT NULL PRIMARY KEY,
+        sess JSON NOT NULL,
+        expire TIMESTAMP(6) NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS user_sessions_expire_idx
+        ON user_sessions (expire);
+
+      -- =================================================
+      -- TEACHER MEMBERSHIPS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS tutor_memberships (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        package_name VARCHAR(20) NOT NULL
+          CHECK (package_name IN ('Basic', 'Plus', 'Premium')),
+        amount INTEGER NOT NULL,
+        daily_limit INTEGER NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        starts_at TIMESTAMPTZ,
+        expires_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS tutor_memberships_tutor_idx
+        ON tutor_memberships (tutor_id, created_at DESC);
+
+      -- =================================================
+      -- DEMONSTRATION LEARNER REQUESTS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS demo_learner_requests (
+        id SERIAL PRIMARY KEY,
+        slug VARCHAR(100) UNIQUE NOT NULL,
+        full_name VARCHAR(150) NOT NULL,
+        country VARCHAR(100),
+        subject VARCHAR(150) NOT NULL,
+        budget NUMERIC(10,2),
+        currency VARCHAR(10) DEFAULT 'USD',
+        languages TEXT[] DEFAULT '{}',
+        availability TEXT,
+        preferred_schedule TEXT,
+        description TEXT,
+        photo_url TEXT,
+        is_sample BOOLEAN NOT NULL DEFAULT TRUE
+          CHECK (is_sample = TRUE),
+        active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      -- =================================================
+      -- REAL LEARNER REQUESTS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS learner_requests (
+        id SERIAL PRIMARY KEY,
+        learner_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        subject VARCHAR(150) NOT NULL,
+        country VARCHAR(100),
+        budget NUMERIC(10,2),
+        currency VARCHAR(10) DEFAULT 'USD',
+        languages TEXT[] DEFAULT '{}',
+        availability TEXT,
+        preferred_schedule TEXT,
+        description TEXT,
+        active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS learner_requests_active_idx
+        ON learner_requests (active, subject);
+
+      CREATE INDEX IF NOT EXISTS learner_requests_learner_idx
+        ON learner_requests (learner_id, created_at DESC);
+
+      -- =================================================
+      -- PRACTICE OFFERS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS demo_practice_offers (
+        id SERIAL PRIMARY KEY,
+        demo_request_id INTEGER NOT NULL
+          REFERENCES demo_learner_requests(id) ON DELETE CASCADE,
+        teacher_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        message TEXT,
+        status VARCHAR(20) NOT NULL DEFAULT 'practice'
+          CHECK (status = 'practice'),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE (demo_request_id, teacher_id)
+      );
+
+      -- =================================================
+      -- REAL LEARNER OFFERS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS learner_offers (
+        id SERIAL PRIMARY KEY,
+        learner_request_id INTEGER NOT NULL
+          REFERENCES learner_requests(id) ON DELETE CASCADE,
+        teacher_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        message TEXT NOT NULL,
+        proposed_rate NUMERIC(10,2),
+        status VARCHAR(30) NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE (learner_request_id, teacher_id)
+      );
+
+      CREATE INDEX IF NOT EXISTS learner_offers_teacher_idx
+        ON learner_offers (teacher_id, created_at DESC);
+
+      -- =================================================
+      -- SAVED LEARNERS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS saved_learners (
+        id SERIAL PRIMARY KEY,
+        teacher_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        request_type VARCHAR(20) NOT NULL
+          CHECK (request_type IN ('real', 'sample')),
+        real_request_id INTEGER
+          REFERENCES learner_requests(id) ON DELETE CASCADE,
+        sample_request_id INTEGER
+          REFERENCES demo_learner_requests(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        CHECK (
+          (
+            request_type = 'real'
+            AND real_request_id IS NOT NULL
+            AND sample_request_id IS NULL
+          )
+          OR
+          (
+            request_type = 'sample'
+            AND sample_request_id IS NOT NULL
+            AND real_request_id IS NULL
+          )
         )
-        OR
-        (
-          request_type = 'sample'
-          AND sample_request_id IS NOT NULL
-          AND real_request_id IS NULL
-        )
-      )
-    );
+      );
 
-    CREATE UNIQUE INDEX IF NOT EXISTS saved_real_learner_unique
-      ON saved_learners (teacher_id, real_request_id)
-      WHERE real_request_id IS NOT NULL;
+      CREATE UNIQUE INDEX IF NOT EXISTS saved_real_learner_unique
+        ON saved_learners (teacher_id, real_request_id)
+        WHERE real_request_id IS NOT NULL;
 
-    CREATE UNIQUE INDEX IF NOT EXISTS saved_sample_learner_unique
-      ON saved_learners (teacher_id, sample_request_id)
-      WHERE sample_request_id IS NOT NULL;
+      CREATE UNIQUE INDEX IF NOT EXISTS saved_sample_learner_unique
+        ON saved_learners (teacher_id, sample_request_id)
+        WHERE sample_request_id IS NOT NULL;
 
-    CREATE TABLE IF NOT EXISTS notifications (
-      id SERIAL PRIMARY KEY,
-      user_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      title VARCHAR(200) NOT NULL,
-      message TEXT NOT NULL,
-      notification_type VARCHAR(50) DEFAULT 'general',
-      related_id INTEGER,
-      is_read BOOLEAN NOT NULL DEFAULT FALSE,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      -- =================================================
+      -- NOTIFICATIONS
+      -- =================================================
 
-    CREATE INDEX IF NOT EXISTS learner_requests_active_idx
-      ON learner_requests (active, subject);
+      CREATE TABLE IF NOT EXISTS notifications (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        title VARCHAR(200) NOT NULL,
+        message TEXT NOT NULL,
+        notification_type VARCHAR(50) DEFAULT 'general',
+        related_id INTEGER,
+        is_read BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
 
-    CREATE INDEX IF NOT EXISTS demo_learner_requests_active_idx
-      ON demo_learner_requests (active, subject);
+      CREATE INDEX IF NOT EXISTS notifications_user_idx
+        ON notifications (user_id, is_read, created_at DESC);
 
-    CREATE INDEX IF NOT EXISTS notifications_user_idx
-      ON notifications (user_id, is_read, created_at DESC);
-    -- Safaricom callback storage and retry tracking
-    ALTER TABLE membership_payments
-      ADD COLUMN IF NOT EXISTS callback_payload JSONB;
+      -- =================================================
+      -- DIRECT LEARNER-TO-TEACHER LESSON REQUESTS
+      -- =================================================
 
-    ALTER TABLE membership_payments
-      ADD COLUMN IF NOT EXISTS callback_attempts INTEGER NOT NULL DEFAULT 0;
+      CREATE TABLE IF NOT EXISTS tutor_lesson_requests (
+        id SERIAL PRIMARY KEY,
+        learner_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        language VARCHAR(100) NOT NULL,
+        learning_goals TEXT,
+        preferred_schedule TEXT,
+        message TEXT,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending'
+          CHECK (
+            status IN ('pending', 'accepted', 'declined')
+          ),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
 
-    ALTER TABLE membership_payments
-      ADD COLUMN IF NOT EXISTS callback_last_error TEXT;
+      CREATE INDEX IF NOT EXISTS tutor_lesson_requests_tutor_idx
+        ON tutor_lesson_requests (tutor_id, status, created_at DESC);
 
-    ALTER TABLE membership_payments
-      ADD COLUMN IF NOT EXISTS callback_processed_at TIMESTAMPTZ;
+      CREATE INDEX IF NOT EXISTS tutor_lesson_requests_learner_idx
+        ON tutor_lesson_requests (learner_id, created_at DESC);
+
+      -- =================================================
+      -- TEACHER WALLET
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS wallet_transactions (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        transaction_type VARCHAR(40) NOT NULL,
+        amount NUMERIC(12,2) NOT NULL,
+        currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+        status VARCHAR(20) NOT NULL DEFAULT 'locked'
+          CHECK (
+            status IN (
+              'locked',
+              'available',
+              'reserved',
+              'completed',
+              'reversed'
+            )
+          ),
+        reference VARCHAR(150) UNIQUE NOT NULL,
+        description TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS wallet_transactions_tutor_idx
+        ON wallet_transactions (tutor_id, created_at DESC);
+
+      CREATE UNIQUE INDEX IF NOT EXISTS one_membership_reward_per_teacher
+        ON wallet_transactions (tutor_id)
+        WHERE transaction_type = 'membership_reward';
+
+      -- =================================================
+      -- PACKAGE PAYMENT RECORDS
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS membership_payments (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        package_name VARCHAR(20) NOT NULL
+          CHECK (package_name IN ('Basic', 'Plus', 'Premium')),
+        amount_kes INTEGER NOT NULL,
+        phone VARCHAR(20) NOT NULL,
+        merchant_request_id TEXT,
+        checkout_request_id TEXT UNIQUE,
+        mpesa_receipt_number VARCHAR(100),
+        status VARCHAR(20) NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending', 'success', 'failed')),
+        membership_id INTEGER
+          REFERENCES tutor_memberships(id),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        verified_at TIMESTAMPTZ
+      );
+
+      CREATE INDEX IF NOT EXISTS membership_payments_tutor_idx
+        ON membership_payments (tutor_id, created_at DESC);
+
+      -- =================================================
+      -- SAFARICOM DARAJA CALLBACK STORAGE
+      -- These ALTER statements MUST come after the table.
+      -- =================================================
+
       ALTER TABLE membership_payments
-  ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ;
-    -- =================================================
-    -- DIRECT LEARNER-TO-TEACHER LESSON REQUESTS
-    -- =================================================
+        ADD COLUMN IF NOT EXISTS callback_payload JSONB;
 
-    CREATE TABLE IF NOT EXISTS tutor_lesson_requests (
-      id SERIAL PRIMARY KEY,
-      learner_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      tutor_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      language VARCHAR(100) NOT NULL,
-      learning_goals TEXT,
-      preferred_schedule TEXT,
-      message TEXT,
-      status VARCHAR(20) NOT NULL DEFAULT 'pending'
-        CHECK (
-          status IN ('pending', 'accepted', 'declined')
-        ),
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      ALTER TABLE membership_payments
+        ADD COLUMN IF NOT EXISTS callback_attempts INTEGER NOT NULL DEFAULT 0;
 
-    CREATE INDEX IF NOT EXISTS tutor_lesson_requests_tutor_idx
-      ON tutor_lesson_requests (tutor_id, status, created_at DESC);
+      ALTER TABLE membership_payments
+        ADD COLUMN IF NOT EXISTS callback_last_error TEXT;
 
-    CREATE INDEX IF NOT EXISTS tutor_lesson_requests_learner_idx
-      ON tutor_lesson_requests (learner_id, created_at DESC);
+      ALTER TABLE membership_payments
+        ADD COLUMN IF NOT EXISTS callback_processed_at TIMESTAMPTZ;
 
-    -- =================================================
-    -- TEACHER WALLET
-    -- =================================================
+      ALTER TABLE membership_payments
+        ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ;
 
-    CREATE TABLE IF NOT EXISTS wallet_transactions (
-      id SERIAL PRIMARY KEY,
-      tutor_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      transaction_type VARCHAR(40) NOT NULL,
-      amount NUMERIC(12,2) NOT NULL,
-      currency VARCHAR(10) NOT NULL DEFAULT 'USD',
-      status VARCHAR(20) NOT NULL DEFAULT 'locked'
-        CHECK (
-          status IN (
-            'locked',
-            'available',
-            'reserved',
-            'completed',
-            'reversed'
-          )
-        ),
-      reference VARCHAR(150) UNIQUE NOT NULL,
-      description TEXT,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+      CREATE INDEX IF NOT EXISTS membership_payments_callback_retry_idx
+        ON membership_payments (callback_next_retry_at, created_at)
+        WHERE status = 'pending'
+          AND callback_payload IS NOT NULL
+          AND callback_processed_at IS NULL;
 
-    CREATE INDEX IF NOT EXISTS wallet_transactions_tutor_idx
-      ON wallet_transactions (tutor_id, created_at DESC);
+      -- =================================================
+      -- WITHDRAWAL REQUESTS
+      -- =================================================
 
-    CREATE UNIQUE INDEX IF NOT EXISTS one_membership_reward_per_teacher
-      ON wallet_transactions (tutor_id)
-      WHERE transaction_type = 'membership_reward';
+      CREATE TABLE IF NOT EXISTS withdrawal_requests (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        amount NUMERIC(12,2) NOT NULL
+          CHECK (amount > 0),
+        currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+        method VARCHAR(40) NOT NULL,
+        account_details JSONB NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending'
+          CHECK (
+            status IN (
+              'pending',
+              'approved',
+              'paid',
+              'rejected',
+              'cancelled'
+            )
+          ),
+        reference VARCHAR(150) UNIQUE NOT NULL,
+        admin_note TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
 
-    -- =================================================
-    -- PACKAGE PAYMENT RECORDS
-    -- =================================================
+      CREATE INDEX IF NOT EXISTS withdrawal_requests_tutor_idx
+        ON withdrawal_requests (tutor_id, created_at DESC);
+    `);
 
-    CREATE TABLE IF NOT EXISTS membership_payments (
-      id SERIAL PRIMARY KEY,
-      tutor_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      package_name VARCHAR(20) NOT NULL
-        CHECK (package_name IN ('Basic', 'Plus', 'Premium')),
-      amount_kes INTEGER NOT NULL,
-      phone VARCHAR(20) NOT NULL,
-      merchant_request_id TEXT,
-      checkout_request_id TEXT UNIQUE,
-      mpesa_receipt_number VARCHAR(100),
-      status VARCHAR(20) NOT NULL DEFAULT 'pending'
-        CHECK (status IN ('pending', 'success', 'failed')),
-      membership_id INTEGER
-        REFERENCES tutor_memberships(id),
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      verified_at TIMESTAMPTZ
-    );
+    /*
+      TEACH & EARN LANGUAGE PRACTICE PROFILES
 
-    CREATE INDEX IF NOT EXISTS membership_payments_tutor_idx
-      ON membership_payments (tutor_id, created_at DESC);
+      32 fictional practice profiles.
+      Genuine learner requests remain separate.
+    */
 
-    -- =================================================
-    -- WITHDRAWAL REQUESTS
-    -- =================================================
+    const languageLearners = [
+      {
+        slug: "europe-switzerland-swahili",
+        name: "Olivia Bennett",
+        country: "Switzerland",
+        language: "Swahili",
+        budget: 25,
+        schedule: "Weekdays, evenings",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/women/44.jpg"
+      },
+      {
+        slug: "europe-germany-swahili-practice-2",
+        name: "Clara Hoffmann",
+        country: "Germany",
+        language: "Swahili",
+        budget: 27,
+        schedule: "Weekdays, evenings",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/83.jpg"
+      },
+      {
+        slug: "europe-france-swahili-practice-3",
+        name: "Louis Moreau",
+        country: "France",
+        language: "Swahili",
+        budget: 30,
+        schedule: "Weekends",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/81.jpg"
+      },
+      {
+        slug: "europe-sweden-luganda",
+        name: "Elias Andersson",
+        country: "Sweden",
+        language: "Luganda",
+        budget: 24,
+        schedule: "Weekends",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/men/75.jpg"
+      },
+      {
+        slug: "europe-spain-luganda-practice-2",
+        name: "Elena Martin",
+        country: "Spain",
+        language: "Luganda",
+        budget: 24,
+        schedule: "Afternoons",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/76.jpg"
+      },
+      {
+        slug: "europe-uk-luganda-practice-3",
+        name: "Oliver Clarke",
+        country: "United Kingdom",
+        language: "Luganda",
+        budget: 29,
+        schedule: "Weekdays",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/85.jpg"
+      },
+      {
+        slug: "europe-belgium-yoruba",
+        name: "Mila Peeters",
+        country: "Belgium",
+        language: "Yoruba",
+        budget: 27,
+        schedule: "Afternoons",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/23.jpg"
+      },
+      {
+        slug: "europe-netherlands-yoruba-practice-2",
+        name: "Lotte Visser",
+        country: "Netherlands",
+        language: "Yoruba",
+        budget: 26,
+        schedule: "Evenings",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/79.jpg"
+      },
+      {
+        slug: "europe-italy-yoruba-practice-3",
+        name: "Matteo Greco",
+        country: "Italy",
+        language: "Yoruba",
+        budget: 28,
+        schedule: "Weekends",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/86.jpg"
+      },
+      {
+        slug: "europe-netherlands-zulu",
+        name: "Sophie de Vries",
+        country: "Netherlands",
+        language: "Zulu",
+        budget: 30,
+        schedule: "Afternoons",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/women/65.jpg"
+      },
+      {
+        slug: "europe-belgium-zulu-practice-2",
+        name: "Amelie Dubois",
+        country: "Belgium",
+        language: "Zulu",
+        budget: 25,
+        schedule: "Mornings",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/88.jpg"
+      },
+      {
+        slug: "europe-denmark-zulu-practice-3",
+        name: "Mikkel Jensen",
+        country: "Denmark",
+        language: "Zulu",
+        budget: 31,
+        schedule: "Evenings",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/82.jpg"
+      },
+      {
+        slug: "europe-italy-kalenjin",
+        name: "Luca Romano",
+        country: "Italy",
+        language: "Kalenjin",
+        budget: 28,
+        schedule: "Evenings",
+        availability: "Available next week",
+        photo: "https://randomuser.me/api/portraits/men/46.jpg"
+      },
+      {
+        slug: "europe-portugal-kalenjin-practice-2",
+        name: "Beatriz Ferreira",
+        country: "Portugal",
+        language: "Kalenjin",
+        budget: 23,
+        schedule: "Weekends",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/90.jpg"
+      },
+      {
+        slug: "europe-sweden-kalenjin-practice-3",
+        name: "Viktor Berg",
+        country: "Sweden",
+        language: "Kalenjin",
+        budget: 30,
+        schedule: "Weekdays, evenings",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/87.jpg"
+      },
+      {
+        slug: "europe-portugal-sheng",
+        name: "Tiago Costa",
+        country: "Portugal",
+        language: "Sheng",
+        budget: 20,
+        schedule: "Weekdays",
+        availability: "Available next week",
+        photo: "https://randomuser.me/api/portraits/men/52.jpg"
+      },
+      {
+        slug: "europe-ireland-sheng-practice-2",
+        name: "Sophie Murphy",
+        country: "Ireland",
+        language: "Sheng",
+        budget: 25,
+        schedule: "Weekday evenings",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/84.jpg"
+      },
+      {
+        slug: "europe-austria-sheng-practice-3",
+        name: "Felix Weber",
+        country: "Austria",
+        language: "Sheng",
+        budget: 28,
+        schedule: "Weekends",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/89.jpg"
+      },
+      {
+        slug: "europe-spain-kikuyu",
+        name: "Emma Wilson",
+        country: "Spain",
+        language: "Kikuyu",
+        budget: 22,
+        schedule: "Weekends",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/women/68.jpg"
+      },
+      {
+        slug: "europe-ireland-igbo",
+        name: "Aoife Murphy",
+        country: "Ireland",
+        language: "Igbo",
+        budget: 26,
+        schedule: "Weekdays, evenings",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/women/12.jpg"
+      },
+      {
+        slug: "europe-germany-chinese",
+        name: "Noah Fischer",
+        country: "Germany",
+        language: "Mandarin Chinese",
+        budget: 32,
+        schedule: "Weekdays",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/men/32.jpg"
+      },
+      {
+        slug: "europe-austria-japanese",
+        name: "Leon Meier",
+        country: "Austria",
+        language: "Japanese",
+        budget: 35,
+        schedule: "Weekdays",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/15.jpg"
+      },
+      {
+        slug: "europe-poland-korean",
+        name: "Anna Gruber",
+        country: "Poland",
+        language: "Korean",
+        budget: 29,
+        schedule: "Evenings",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/54.jpg"
+      },
+      {
+        slug: "europe-norway-hindi",
+        name: "Jakub Nowak",
+        country: "Norway",
+        language: "Hindi",
+        budget: 21,
+        schedule: "Weekends",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/22.jpg"
+      },
+      {
+        slug: "europe-denmark-amharic",
+        name: "Ingrid Hansen",
+        country: "Denmark",
+        language: "Amharic",
+        budget: 31,
+        schedule: "Mornings",
+        availability: "Available next week",
+        photo: "https://randomuser.me/api/portraits/women/11.jpg"
+      },
+      {
+        slug: "europe-finland-somali",
+        name: "Freja Nielsen",
+        country: "Finland",
+        language: "Somali",
+        budget: 23,
+        schedule: "Weekdays",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/25.jpg"
+      },
+      {
+        slug: "europe-greece-hausa",
+        name: "Aino Korhonen",
+        country: "Greece",
+        language: "Hausa",
+        budget: 25,
+        schedule: "Evenings",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/women/34.jpg"
+      },
+      {
+        slug: "europe-czechia-wolof",
+        name: "Eleni Papadopoulos",
+        country: "Czech Republic",
+        language: "Wolof",
+        budget: 19,
+        schedule: "Weekends",
+        availability: "Available next week",
+        photo: "https://randomuser.me/api/portraits/women/48.jpg"
+      },
+      {
+        slug: "europe-romania-cantonese",
+        name: "Tereza Novak",
+        country: "Romania",
+        language: "Cantonese",
+        budget: 33,
+        schedule: "Weekdays",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/49.jpg"
+      },
+      {
+        slug: "europe-hungary-tamil",
+        name: "Andrei Popescu",
+        country: "Hungary",
+        language: "Tamil",
+        budget: 22,
+        schedule: "Afternoons",
+        availability: "Available this week",
+        photo: "https://randomuser.me/api/portraits/men/56.jpg"
+      },
+      {
+        slug: "europe-france-french",
+        name: "Eszter Nagy",
+        country: "France",
+        language: "French",
+        budget: 24,
+        schedule: "Weekdays",
+        availability: "Available immediately",
+        photo: "https://randomuser.me/api/portraits/women/37.jpg"
+      },
+      {
+        slug: "europe-uk-vietnamese",
+        name: "Maya Laurent",
+        country: "United Kingdom",
+        language: "Vietnamese",
+        budget: 30,
+        schedule: "Evenings",
+        availability: "Available next week",
+        photo: "https://randomuser.me/api/portraits/women/67.jpg"
+      }
+    ];
 
-    CREATE TABLE IF NOT EXISTS withdrawal_requests (
-      id SERIAL PRIMARY KEY,
-      tutor_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
-      amount NUMERIC(12,2) NOT NULL
-        CHECK (amount > 0),
-      currency VARCHAR(10) NOT NULL DEFAULT 'USD',
-      method VARCHAR(40) NOT NULL,
-      account_details JSONB NOT NULL,
-      status VARCHAR(20) NOT NULL DEFAULT 'pending'
-        CHECK (
-          status IN (
-            'pending',
-            'approved',
-            'paid',
-            'rejected',
-            'cancelled'
-          )
-        ),
-      reference VARCHAR(150) UNIQUE NOT NULL,
-      admin_note TEXT,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    );
+    // Seed the 32 practice learners.
+    // Existing real learner requests are not affected.
 
-    CREATE INDEX IF NOT EXISTS withdrawal_requests_tutor_idx
-      ON withdrawal_requests (tutor_id, created_at DESC);
-  `);
-
-  /*
-    TEACH & EARN LANGUAGE PRACTICE PROFILES
-
-    32 fictional practice profiles.
-    Genuine learner requests remain separate.
-  */
-
-  const languageLearners = [
-    {
-      slug: "europe-switzerland-swahili",
-      name: "Olivia Bennett",
-      country: "Switzerland",
-      language: "Swahili",
-      budget: 25,
-      schedule: "Weekdays, evenings",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/women/44.jpg"
-    },
-    {
-      slug: "europe-germany-swahili-practice-2",
-      name: "Clara Hoffmann",
-      country: "Germany",
-      language: "Swahili",
-      budget: 27,
-      schedule: "Weekdays, evenings",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/83.jpg"
-    },
-    {
-      slug: "europe-france-swahili-practice-3",
-      name: "Louis Moreau",
-      country: "France",
-      language: "Swahili",
-      budget: 30,
-      schedule: "Weekends",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/81.jpg"
-    },
-    {
-      slug: "europe-sweden-luganda",
-      name: "Elias Andersson",
-      country: "Sweden",
-      language: "Luganda",
-      budget: 24,
-      schedule: "Weekends",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/men/75.jpg"
-    },
-    {
-      slug: "europe-spain-luganda-practice-2",
-      name: "Elena Martin",
-      country: "Spain",
-      language: "Luganda",
-      budget: 24,
-      schedule: "Afternoons",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/76.jpg"
-    },
-    {
-      slug: "europe-uk-luganda-practice-3",
-      name: "Oliver Clarke",
-      country: "United Kingdom",
-      language: "Luganda",
-      budget: 29,
-      schedule: "Weekdays",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/85.jpg"
-    },
-    {
-      slug: "europe-belgium-yoruba",
-      name: "Mila Peeters",
-      country: "Belgium",
-      language: "Yoruba",
-      budget: 27,
-      schedule: "Afternoons",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/23.jpg"
-    },
-    {
-      slug: "europe-netherlands-yoruba-practice-2",
-      name: "Lotte Visser",
-      country: "Netherlands",
-      language: "Yoruba",
-      budget: 26,
-      schedule: "Evenings",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/79.jpg"
-    },
-    {
-      slug: "europe-italy-yoruba-practice-3",
-      name: "Matteo Greco",
-      country: "Italy",
-      language: "Yoruba",
-      budget: 28,
-      schedule: "Weekends",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/86.jpg"
-    },
-    {
-      slug: "europe-netherlands-zulu",
-      name: "Sophie de Vries",
-      country: "Netherlands",
-      language: "Zulu",
-      budget: 30,
-      schedule: "Afternoons",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/women/65.jpg"
-    },
-    {
-      slug: "europe-belgium-zulu-practice-2",
-      name: "Amelie Dubois",
-      country: "Belgium",
-      language: "Zulu",
-      budget: 25,
-      schedule: "Mornings",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/88.jpg"
-    },
-    {
-      slug: "europe-denmark-zulu-practice-3",
-      name: "Mikkel Jensen",
-      country: "Denmark",
-      language: "Zulu",
-      budget: 31,
-      schedule: "Evenings",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/82.jpg"
-    },
-    {
-      slug: "europe-italy-kalenjin",
-      name: "Luca Romano",
-      country: "Italy",
-      language: "Kalenjin",
-      budget: 28,
-      schedule: "Evenings",
-      availability: "Available next week",
-      photo: "https://randomuser.me/api/portraits/men/46.jpg"
-    },
-    {
-      slug: "europe-portugal-kalenjin-practice-2",
-      name: "Beatriz Ferreira",
-      country: "Portugal",
-      language: "Kalenjin",
-      budget: 23,
-      schedule: "Weekends",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/90.jpg"
-    },
-    {
-      slug: "europe-sweden-kalenjin-practice-3",
-      name: "Viktor Berg",
-      country: "Sweden",
-      language: "Kalenjin",
-      budget: 30,
-      schedule: "Weekdays, evenings",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/87.jpg"
-    },
-    {
-      slug: "europe-portugal-sheng",
-      name: "Tiago Costa",
-      country: "Portugal",
-      language: "Sheng",
-      budget: 20,
-      schedule: "Weekdays",
-      availability: "Available next week",
-      photo: "https://randomuser.me/api/portraits/men/52.jpg"
-    },
-    {
-      slug: "europe-ireland-sheng-practice-2",
-      name: "Sophie Murphy",
-      country: "Ireland",
-      language: "Sheng",
-      budget: 25,
-      schedule: "Weekday evenings",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/84.jpg"
-    },
-    {
-      slug: "europe-austria-sheng-practice-3",
-      name: "Felix Weber",
-      country: "Austria",
-      language: "Sheng",
-      budget: 28,
-      schedule: "Weekends",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/89.jpg"
-    },
-    {
-      slug: "europe-spain-kikuyu",
-      name: "Emma Wilson",
-      country: "Spain",
-      language: "Kikuyu",
-      budget: 22,
-      schedule: "Weekends",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/women/68.jpg"
-    },
-    {
-      slug: "europe-ireland-igbo",
-      name: "Aoife Murphy",
-      country: "Ireland",
-      language: "Igbo",
-      budget: 26,
-      schedule: "Weekdays, evenings",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/women/12.jpg"
-    },
-    {
-      slug: "europe-germany-chinese",
-      name: "Noah Fischer",
-      country: "Germany",
-      language: "Mandarin Chinese",
-      budget: 32,
-      schedule: "Weekdays",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/men/32.jpg"
-    },
-    {
-      slug: "europe-austria-japanese",
-      name: "Leon Meier",
-      country: "Austria",
-      language: "Japanese",
-      budget: 35,
-      schedule: "Weekdays",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/15.jpg"
-    },
-    {
-      slug: "europe-poland-korean",
-      name: "Anna Gruber",
-      country: "Poland",
-      language: "Korean",
-      budget: 29,
-      schedule: "Evenings",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/54.jpg"
-    },
-    {
-      slug: "europe-norway-hindi",
-      name: "Jakub Nowak",
-      country: "Norway",
-      language: "Hindi",
-      budget: 21,
-      schedule: "Weekends",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/22.jpg"
-    },
-    {
-      slug: "europe-denmark-amharic",
-      name: "Ingrid Hansen",
-      country: "Denmark",
-      language: "Amharic",
-      budget: 31,
-      schedule: "Mornings",
-      availability: "Available next week",
-      photo: "https://randomuser.me/api/portraits/women/11.jpg"
-    },
-    {
-      slug: "europe-finland-somali",
-      name: "Freja Nielsen",
-      country: "Finland",
-      language: "Somali",
-      budget: 23,
-      schedule: "Weekdays",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/25.jpg"
-    },
-    {
-      slug: "europe-greece-hausa",
-      name: "Aino Korhonen",
-      country: "Greece",
-      language: "Hausa",
-      budget: 25,
-      schedule: "Evenings",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/women/34.jpg"
-    },
-    {
-      slug: "europe-czechia-wolof",
-      name: "Eleni Papadopoulos",
-      country: "Czech Republic",
-      language: "Wolof",
-      budget: 19,
-      schedule: "Weekends",
-      availability: "Available next week",
-      photo: "https://randomuser.me/api/portraits/women/48.jpg"
-    },
-    {
-      slug: "europe-romania-cantonese",
-      name: "Tereza Novak",
-      country: "Romania",
-      language: "Cantonese",
-      budget: 33,
-      schedule: "Weekdays",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/49.jpg"
-    },
-    {
-      slug: "europe-hungary-tamil",
-      name: "Andrei Popescu",
-      country: "Hungary",
-      language: "Tamil",
-      budget: 22,
-      schedule: "Afternoons",
-      availability: "Available this week",
-      photo: "https://randomuser.me/api/portraits/men/56.jpg"
-    },
-    {
-      slug: "europe-france-french",
-      name: "Eszter Nagy",
-      country: "France",
-      language: "French",
-      budget: 24,
-      schedule: "Weekdays",
-      availability: "Available immediately",
-      photo: "https://randomuser.me/api/portraits/women/37.jpg"
-    },
-    {
-      slug: "europe-uk-vietnamese",
-      name: "Maya Laurent",
-      country: "United Kingdom",
-      language: "Vietnamese",
-      budget: 30,
-      schedule: "Evenings",
-      availability: "Available next week",
-      photo: "https://randomuser.me/api/portraits/women/67.jpg"
+    for (const learner of languageLearners) {
+      await client.query(
+        `INSERT INTO demo_learner_requests
+         (
+           slug,
+           full_name,
+           country,
+           subject,
+           budget,
+           currency,
+           availability,
+           preferred_schedule,
+           description,
+           photo_url,
+           is_sample,
+           active
+         )
+         VALUES (
+           $1, $2, $3, $4, $5, 'USD', $6, $7, $8, $9, TRUE, TRUE
+         )
+         ON CONFLICT (slug) DO UPDATE SET
+           full_name = EXCLUDED.full_name,
+           country = EXCLUDED.country,
+           subject = EXCLUDED.subject,
+           budget = EXCLUDED.budget,
+           currency = EXCLUDED.currency,
+           availability = EXCLUDED.availability,
+           preferred_schedule = EXCLUDED.preferred_schedule,
+           description = EXCLUDED.description,
+           photo_url = EXCLUDED.photo_url,
+           is_sample = TRUE,
+           active = TRUE`,
+        [
+          learner.slug,
+          learner.name,
+          learner.country,
+          learner.language,
+          learner.budget,
+          learner.availability,
+          learner.schedule,
+          "Fictional language-learning practice profile for marketplace demonstration. This is not a genuine learner request.",
+          learner.photo
+        ]
+      );
     }
-  ];
 
-  // Seed the 32 practice learners.
-  // Existing real learner requests are not affected.
+    // Hide old practice profiles that are not in the current list.
+    // This affects only the demonstration profiles table.
 
-  for (const learner of languageLearners) {
-    await pool.query(
-      `INSERT INTO demo_learner_requests
-       (
-         slug,
-         full_name,
-         country,
-         subject,
-         budget,
-         currency,
-         availability,
-         preferred_schedule,
-         description,
-         photo_url,
-         is_sample,
-         active
-       )
-       VALUES (
-         $1, $2, $3, $4, $5, 'USD', $6, $7, $8, $9, TRUE, TRUE
-       )
-       ON CONFLICT (slug) DO UPDATE SET
-         full_name = EXCLUDED.full_name,
-         country = EXCLUDED.country,
-         subject = EXCLUDED.subject,
-         budget = EXCLUDED.budget,
-         currency = EXCLUDED.currency,
-         availability = EXCLUDED.availability,
-         preferred_schedule = EXCLUDED.preferred_schedule,
-         description = EXCLUDED.description,
-         photo_url = EXCLUDED.photo_url,
-         is_sample = TRUE,
-         active = TRUE`,
-      [
-        learner.slug,
-        learner.name,
-        learner.country,
-        learner.language,
-        learner.budget,
-        learner.availability,
-        learner.schedule,
-        "Fictional language-learning practice profile for marketplace demonstration. This is not a genuine learner request.",
-        learner.photo
-      ]
+    const activeSlugs = languageLearners.map(
+      learner => learner.slug
     );
+
+    await client.query(
+      `UPDATE demo_learner_requests
+       SET active = FALSE
+       WHERE NOT (slug = ANY($1::text[]))`,
+      [activeSlugs]
+    );
+
+    await client.query("COMMIT");
+
+    console.log(
+      "Teach & Earn database initialized successfully."
+    );
+
+    console.log(
+      "32 practice profiles, lesson requests, wallet, rewards, memberships, M-Pesa callback tracking and withdrawals are ready."
+    );
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    console.error("Database initialization failed:", error);
+
+    throw error;
+  } finally {
+    client.release();
   }
-
-  // Hide old practice profiles that are not in the current list.
-
-  const activeSlugs = languageLearners.map(
-    learner => learner.slug
-  );
-
-  await pool.query(
-    `UPDATE demo_learner_requests
-     SET active = FALSE
-     WHERE NOT (slug = ANY($1::text[]))`,
-    [activeSlugs]
-  );
-
-  console.log(
-    "Teach & Earn database initialized with 32 practice profiles, direct lesson requests, wallet, rewards, payments and withdrawals."
-  );
 }
 
 module.exports = { pool, initDb };
