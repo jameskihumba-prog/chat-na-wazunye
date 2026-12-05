@@ -1805,6 +1805,10 @@ function openLearnerRequestModal(request){
   addRequestDetail(details,"Learner",request.learner_name||"Learner");
   addRequestDetail(details,"Country",request.learner_country||"Not provided");
   addRequestDetail(details,"Wants to learn",request.language);
+  const learnerBudget = request.budget_usd !== null && request.budget_usd !== undefined && request.budget_usd !== ""
+    ? "$" + Number(request.budget_usd).toFixed(2) + " USD"
+    : "Not provided";
+  addRequestDetail(details,"Learner budget (USD)",learnerBudget);
   addRequestDetail(details,"Learning goals and needs",request.learning_goals);
   addRequestDetail(details,"Preferred schedule",request.preferred_schedule);
   addRequestDetail(details,"Availability options",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
@@ -1854,6 +1858,9 @@ async function loadLearnerLessonRequests(){
       const card=document.createElement("article");card.className="learner-request-card";
       appendRequestText(card,"h3",request.teacher_name||"Teacher");
       appendRequestText(card,"p","Language: "+(request.language||"Not specified"));
+      if(request.budget_usd !== null && request.budget_usd !== undefined && request.budget_usd !== "") {
+        appendRequestText(card,"p","Your budget: $"+Number(request.budget_usd).toFixed(2)+" USD");
+      }
       if(request.teacher_country)appendRequestText(card,"p","Country: "+request.teacher_country);
       if(request.learning_goals)appendRequestText(card,"p","Goals: "+request.learning_goals);
       if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);
