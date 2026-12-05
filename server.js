@@ -64,8 +64,6 @@ app.use(session({
   }
 }));
 
-app.use("/api/admin", adminRoutes);
-
 app.get("/admin.html", adminRoutes.requireAdmin, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "admin.html"));
 });
@@ -613,6 +611,8 @@ app.post("/api/admin/recover-password", async (req, res) => {
     client.release();
   }
 });
+
+app.use("/api/admin", adminRoutes);
 
 // =====================================================
 // CURRENT SESSION AND LOGOUT
