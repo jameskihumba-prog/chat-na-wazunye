@@ -1200,6 +1200,14 @@ app.patch(
 
 app.get("/api/tutors", async (req, res) => {
   try {
+    // Teachers must not browse or retrieve other teachers' profiles.
+    if (req.session.user?.role === "tutor") {
+      res.set("Cache-Control", "no-store");
+      return res.status(403).json({
+        error: "The tutor directory is available to learners only."
+      });
+    }
+
     const language = cleanText(req.query.language, 100);
     const country = cleanText(req.query.country, 100);
     const search = cleanText(req.query.search, 100);
