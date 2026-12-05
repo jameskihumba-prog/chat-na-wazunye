@@ -1415,6 +1415,7 @@ app.patch("/api/notifications/:id/read", requireLogin, async (req, res) => {
 // =====================================================
 
 app.get("/api/matches", requireActiveTutor, async (req, res) => {
+  const usageClient = await pool.connect();
   try {
     const tutorResult = await pool.query(
       `SELECT hourly_rate
@@ -1422,46 +1423,28 @@ app.get("/api/matches", requireActiveTutor, async (req, res) => {
        WHERE user_id = $1`,
       [req.session.user.id]
     );
-
     const tutorRate = tutorResult.rows.length
       ? Number(tutorResult.rows[0].hourly_rate)
       : null;
 
     const realMatches = await pool.query(
-      `SELECT
-         lr.id,
-                  u.full_name,
-         lr.subject,
-         COALESCE(lr.country,u.country) AS country,
-         lr.budget,
-         lr.currency,
-         lr.availability,
-         lr.preferred_schedule,
-         'real' AS profile_type
+      `SELECT lr.id, u.full_name, lr.subject,
+              COALESCE(lr.country,u.country) AS country,
+              lr.budget, lr.currency, lr.availability,
+              lr.preferred_schedule, 'real' AS profile_type
        FROM learner_requests lr
        JOIN users u ON u.id = lr.learner_id
        WHERE lr.active = TRUE
-         AND ($1::numeric IS NULL
-              OR lr.budget IS NULL
-              OR lr.budget >= $1)
+         AND ($1::numeric IS NULL OR lr.budget IS NULL OR lr.budget >= $1)
        ORDER BY lr.created_at DESC
        LIMIT 50`,
       [tutorRate]
     );
 
     const practiceMatches = await pool.query(
-      `SELECT
-         id,
-         full_name,
-         subject,
-         country,
-         budget,
-         currency,
-         availability,
-         preferred_schedule,
-         photo_url,
-         'sample' AS profile_type,
-         TRUE AS is_sample
+      `SELECT id, full_name, subject, country, budget, currency,
+              availability, preferred_schedule, photo_url,
+              'sample' AS profile_type, TRUE AS is_sample
        FROM demo_learner_requests
        WHERE active = TRUE
          AND ($1::numeric IS NULL OR budget >= $1)
@@ -1470,74 +1453,84 @@ app.get("/api/matches", requireActiveTutor, async (req, res) => {
       [tutorRate]
     );
 
-    const allMatches = [
-      ...realMatches.rows,
-      ...practiceMatches.rows
-    ];
+    const allMatches = [...realMatches.rows, ...practiceMatches.rows];
     const dailyLimit = Math.max(0, Number(req.membership.daily_limit) || 0);
-    const usageClient = await pool.connect();
-    let usedToday = 0;
-    let remainingToday = 0;
-    let selectedMatches = [];
+    const tutorId = req.session.user.id;
+    const todaySql = "(NOW() AT TIME ZONE 'Africa/Nairobi')::date";
 
-    try {
-      await usageClient.query("BEGIN");
+    await usageClient.query("BEGIN");
+    await usageClient.query(
+      `INSERT INTO tutor_daily_usage (tutor_id, usage_date, matches_used)
+       VALUES ($1, ${todaySql}, 0)
+       ON CONFLICT (tutor_id, usage_date) DO NOTHING`,
+      [tutorId]
+    );
+
+    const usageResult = await usageClient.query(
+      `SELECT matches_used FROM tutor_daily_usage
+       WHERE tutor_id = $1 AND usage_date = ${todaySql}
+       FOR UPDATE`,
+      [tutorId]
+    );
+    const usedToday = Number(usageResult.rows[0].matches_used || 0);
+    const remainingToday = Math.max(0, dailyLimit - usedToday);
+
+    const seenResult = await usageClient.query(
+      `SELECT request_type, request_id
+       FROM tutor_daily_match_views
+       WHERE tutor_id = $1 AND usage_date = ${todaySql}`,
+      [tutorId]
+    );
+    const seen = new Set(
+      seenResult.rows.map(row => row.request_type + ":" + row.request_id)
+    );
+    const unseen = allMatches.filter(
+      match => !seen.has(match.profile_type + ":" + match.id)
+    );
+    const newlySelected = unseen.slice(0, remainingToday);
+    const newlySelectedKeys = new Set(
+      newlySelected.map(match => match.profile_type + ":" + match.id)
+    );
+    const selectedMatches = allMatches.filter(match =>
+      seen.has(match.profile_type + ":" + match.id) ||
+      newlySelectedKeys.has(match.profile_type + ":" + match.id)
+    );
+
+    for (const match of newlySelected) {
       await usageClient.query(
-        `INSERT INTO tutor_daily_usage (tutor_id, usage_date, matches_used)
-         VALUES ($1, (NOW() AT TIME ZONE 'Africa/Nairobi')::date, 0)
-         ON CONFLICT (tutor_id, usage_date) DO NOTHING`,
-        [req.session.user.id]
+        `INSERT INTO tutor_daily_match_views
+         (tutor_id, usage_date, request_type, request_id)
+         VALUES ($1, ${todaySql}, $2, $3)
+         ON CONFLICT DO NOTHING`,
+        [tutorId, match.profile_type, match.id]
       );
-
-      const usageResult = await usageClient.query(
-        `SELECT matches_used
-         FROM tutor_daily_usage
-         WHERE tutor_id = $1
-           AND usage_date = (NOW() AT TIME ZONE 'Africa/Nairobi')::date
-         FOR UPDATE`,
-        [req.session.user.id]
-      );
-
-      usedToday = Number(usageResult.rows[0].matches_used || 0);
-      remainingToday = Math.max(0, dailyLimit - usedToday);
-      selectedMatches = allMatches.slice(0, remainingToday);
-
-      if (selectedMatches.length) {
-        await usageClient.query(
-          `UPDATE tutor_daily_usage
-           SET matches_used = matches_used + $3,
-               updated_at = NOW()
-           WHERE tutor_id = $1
-             AND usage_date = (NOW() AT TIME ZONE 'Africa/Nairobi')::date`,
-          [req.session.user.id, null, selectedMatches.length]
-        );
-        usedToday += selectedMatches.length;
-        remainingToday = Math.max(0, dailyLimit - usedToday);
-      }
-
-      await usageClient.query("COMMIT");
-    } catch (usageError) {
-      await usageClient.query("ROLLBACK").catch(() => {});
-      throw usageError;
-    } finally {
-      usageClient.release();
     }
 
-    res.json({
+    if (newlySelected.length) {
+      await usageClient.query(
+        `UPDATE tutor_daily_usage
+         SET matches_used = matches_used + $2, updated_at = NOW()
+         WHERE tutor_id = $1 AND usage_date = ${todaySql}`,
+        [tutorId, newlySelected.length]
+      );
+    }
+
+    await usageClient.query("COMMIT");
+    const finalUsed = usedToday + newlySelected.length;
+    return res.json({
       realMatches: selectedMatches.filter(match => match.profile_type === "real"),
       practiceMatches: selectedMatches.filter(match => match.profile_type === "sample"),
       dailyLimit,
-      usedToday,
-      remainingToday,
-      matchingRule: "Learner budget is compared with the teacher's hourly rate. Daily matches are limited by the active package."
+      usedToday: finalUsed,
+      remainingToday: Math.max(0, dailyLimit - finalUsed),
+      matchingRule: "The daily limit counts each learner profile once per Nairobi calendar day. Refreshing the page does not use another match."
     });
-
   } catch (error) {
+    await usageClient.query("ROLLBACK").catch(() => {});
     console.error("Matching error:", error.message);
-
-    res.status(500).json({
-      error: "Unable to find matches."
-    });
+    return res.status(500).json({ error: "Unable to find matches." });
+  } finally {
+    usageClient.release();
   }
 });
 
