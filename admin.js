@@ -1,0 +1,163 @@
+const express = require("express");
+const { pool } = require("./db");
+const router = express.Router();
+
+function requireAdmin(req, res, next) {
+  const allowed = String(process.env.ADMIN_EMAILS || "")
+    .split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (!allowed.length) return res.status(503).json({ error: "Admin access is not configured. Set ADMIN_EMAILS in Render." });
+  if (!req.session || !req.session.user) return res.status(401).json({ error: "Please log in first.", redirectTo: "/login.html" });
+  const email = String(req.session.user.email || "").trim().toLowerCase();
+  if (!allowed.includes(email)) return res.status(403).json({ error: "You are not authorized to access the admin area." });
+  next();
+}
+router.use(requireAdmin);
+
+router.get("/overview", async (req, res) => {
+  try {
+    const sql = {
+      users: "SELECT COUNT(*)::int AS n FROM users",
+      tutors: "SELECT COUNT(*)::int AS n FROM users WHERE role='tutor'",
+      learners: "SELECT COUNT(*)::int AS n FROM users WHERE role='learner'",
+      newUsers30d: "SELECT COUNT(*)::int AS n FROM users WHERE created_at >= NOW()-INTERVAL '30 days'",
+      activeTutorMemberships: "SELECT COUNT(*)::int AS n FROM tutor_memberships WHERE status='active' AND expires_at>NOW()",
+      directLessonRequests: "SELECT COUNT(*)::int AS n FROM tutor_lesson_requests",
+      pendingLessonRequests: "SELECT COUNT(*)::int AS n FROM tutor_lesson_requests WHERE status='pending'",
+      learnerMarketplaceRequests: "SELECT COUNT(*)::int AS n FROM learner_requests WHERE active=TRUE",
+      lessons: "SELECT COUNT(*)::int AS n FROM lessons",
+      generalPayments: "SELECT COUNT(*)::int AS n FROM payments",
+      successfulMembershipPayments: "SELECT COUNT(*)::int AS n FROM membership_payments WHERE status='success'",
+      pendingMembershipPayments: "SELECT COUNT(*)::int AS n FROM membership_payments WHERE status='pending'",
+      withdrawalsPending: "SELECT COUNT(*)::int AS n FROM withdrawal_requests WHERE status='pending'"
+    };
+    const entries = await Promise.all(Object.entries(sql).map(async ([key, query]) => [key, (await pool.query(query)).rows[0].n]));
+    res.json({ overview: Object.fromEntries(entries) });
+  } catch (error) {
+    console.error("Admin overview:", error.message);
+    res.status(500).json({ error: "Unable to load platform overview." });
+  }
+});
+
+router.get("/analytics", async (req, res) => {
+  try {
+    const [registrations, requests, revenue, countries, languages] = await Promise.all([
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(u.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN users u ON u.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(r.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN tutor_lesson_requests r ON r.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+      pool.query("SELECT COALESCE(SUM(amount_kes),0)::numeric AS total_kes, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending FROM membership_payments"),
+      pool.query("SELECT COALESCE(country,'Not provided') AS label, COUNT(*)::int AS count FROM users GROUP BY country ORDER BY count DESC LIMIT 8"),
+      pool.query("SELECT language AS label, COUNT(*)::int AS count FROM tutor_lesson_requests GROUP BY language ORDER BY count DESC LIMIT 8")
+    ]);
+    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows });
+  } catch (error) {
+    console.error("Admin analytics:", error.message);
+    res.status(500).json({ error: "Unable to load analytics." });
+  }
+});
+
+router.get("/users", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim().slice(0, 120);
+    const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
+    const result = await pool.query(
+      "SELECT id,full_name,email,phone,country,role,created_at FROM users WHERE ($1::text IS NULL OR role=$1) AND ($2::text IS NULL OR full_name ILIKE '%'||$2||'%' OR email ILIKE '%'||$2||'%' OR phone ILIKE '%'||$2||'%') ORDER BY created_at DESC LIMIT 500",
+      [role, q || null]
+    );
+    res.json({ users: result.rows });
+  } catch (error) {
+    console.error("Admin users:", error.message);
+    res.status(500).json({ error: "Unable to load users." });
+  }
+});
+
+router.delete("/users/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid user account." });
+  const adminEmails = String(process.env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query("SELECT id,full_name,email,role,created_at FROM users WHERE id=$1 FOR UPDATE", [id]);
+    if (!found.rows.length) { await client.query("ROLLBACK"); return res.status(404).json({ error: "User account not found." }); }
+    const target = found.rows[0];
+    if (adminEmails.includes(String(target.email).toLowerCase()) || Number(target.id) === Number(req.session.user.id)) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Admin accounts cannot be deleted from this portal." });
+    }
+    await client.query("CREATE TABLE IF NOT EXISTS admin_audit_logs (id BIGSERIAL PRIMARY KEY, admin_email TEXT NOT NULL, action TEXT NOT NULL, target_user_id INTEGER, target_email TEXT, target_snapshot JSONB, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    const [wallet, memberships, membershipPayments, withdrawals, lessonPayments] = await Promise.all([
+      client.query("SELECT * FROM wallet_transactions WHERE tutor_id=$1", [id]),
+      client.query("SELECT * FROM tutor_memberships WHERE tutor_id=$1", [id]),
+      client.query("SELECT * FROM membership_payments WHERE tutor_id=$1", [id]),
+      client.query("SELECT * FROM withdrawal_requests WHERE tutor_id=$1", [id]),
+      client.query("SELECT * FROM payments WHERE payer_id=$1 OR tutor_id=$1", [id])
+    ]);
+    const snapshot = {
+      user: target,
+      wallet_transactions: wallet.rows,
+      memberships: memberships.rows,
+      membership_payments: membershipPayments.rows,
+      withdrawal_requests: withdrawals.rows,
+      lesson_payments: lessonPayments.rows
+    };
+    await client.query(
+      "INSERT INTO admin_audit_logs(admin_email,action,target_user_id,target_email,target_snapshot) VALUES($1,'delete_user',$2,$3,$4)",
+      [req.session.user.email, id, target.email, JSON.stringify(snapshot)]
+    );
+    await client.query("UPDATE payments SET payer_id=NULL WHERE payer_id=$1", [id]);
+    await client.query("UPDATE payments SET tutor_id=NULL WHERE tutor_id=$1", [id]);
+    await client.query("UPDATE payments SET lesson_id=NULL WHERE lesson_id IN (SELECT id FROM lessons WHERE tutor_id=$1 OR learner_id=$1)", [id]);
+    await client.query("DELETE FROM lessons WHERE tutor_id=$1 OR learner_id=$1", [id]);
+    await client.query("DELETE FROM users WHERE id=$1", [id]);
+    await client.query("COMMIT");
+    res.json({ message: "Account deleted. Related financial records were retained in the administrator deletion archive." });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Admin delete user:", error.message);
+    res.status(500).json({ error: "Account could not be deleted. No changes were saved." });
+  } finally {
+    client.release();
+  }
+});
+
+router.get("/lesson-requests", async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT r.id,r.language,r.learning_goals,r.preferred_schedule,r.availability_options,r.budget_usd,r.message,r.status,r.created_at,r.updated_at,l.full_name AS learner_name,l.email AS learner_email,t.full_name AS tutor_name,t.email AS tutor_email FROM tutor_lesson_requests r JOIN users l ON l.id=r.learner_id JOIN users t ON t.id=r.tutor_id ORDER BY r.created_at DESC LIMIT 500"
+    );
+    res.json({ requests: result.rows });
+  } catch (error) { console.error("Admin lesson requests:", error.message); res.status(500).json({ error: "Unable to load lesson requests." }); }
+});
+
+router.get("/learner-requests", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT r.id,r.subject,r.country,r.budget,r.currency,r.languages,r.availability,r.preferred_schedule,r.description,r.active,r.created_at,u.full_name AS learner_name,u.email AS learner_email FROM learner_requests r JOIN users u ON u.id=r.learner_id ORDER BY r.created_at DESC LIMIT 500");
+    res.json({ requests: result.rows });
+  } catch (error) { console.error("Admin learner requests:", error.message); res.status(500).json({ error: "Unable to load learner listings." }); }
+});
+
+router.get("/payments", async (req, res) => {
+  try {
+    const [lessonPayments, membershipPayments] = await Promise.all([
+      pool.query("SELECT p.id,p.amount,p.currency,p.status,p.payment_reference,p.created_at,l.full_name AS learner_name,t.full_name AS tutor_name FROM payments p LEFT JOIN users l ON l.id=p.payer_id LEFT JOIN users t ON t.id=p.tutor_id ORDER BY p.created_at DESC LIMIT 300"),
+      pool.query("SELECT mp.id,mp.package_name,mp.amount_kes,mp.phone,mp.status,mp.mpesa_receipt_number,mp.created_at,mp.verified_at,u.full_name AS tutor_name,u.email AS tutor_email FROM membership_payments mp LEFT JOIN users u ON u.id=mp.tutor_id ORDER BY mp.created_at DESC LIMIT 300")
+    ]);
+    res.json({ lessonPayments: lessonPayments.rows, membershipPayments: membershipPayments.rows });
+  } catch (error) { console.error("Admin payments:", error.message); res.status(500).json({ error: "Unable to load payment records." }); }
+});
+
+router.get("/memberships", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT m.id,m.package_name,m.amount,m.daily_limit,m.status,m.starts_at,m.expires_at,m.created_at,u.full_name AS tutor_name,u.email AS tutor_email FROM tutor_memberships m LEFT JOIN users u ON u.id=m.tutor_id ORDER BY m.created_at DESC LIMIT 500");
+    res.json({ memberships: result.rows });
+  } catch (error) { console.error("Admin memberships:", error.message); res.status(500).json({ error: "Unable to load memberships." }); }
+});
+
+router.get("/withdrawals", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT w.id,w.amount,w.currency,w.method,w.status,w.reference,w.admin_note,w.created_at,w.updated_at,u.full_name AS tutor_name,u.email AS tutor_email FROM withdrawal_requests w LEFT JOIN users u ON u.id=w.tutor_id ORDER BY w.created_at DESC LIMIT 300");
+    res.json({ withdrawals: result.rows });
+  } catch (error) { console.error("Admin withdrawals:", error.message); res.status(500).json({ error: "Unable to load withdrawals." }); }
+});
+
+module.exports = router;
+module.exports.requireAdmin = requireAdmin;
