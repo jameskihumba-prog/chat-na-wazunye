@@ -138,6 +138,29 @@ function requireLearner(req, res, next) {
   next();
 }
 
+function requireAdmin(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: "Please log in first." });
+  }
+
+  const adminIds = String(process.env.ADMIN_USER_IDS || "")
+    .split(",")
+    .map(value => Number(value.trim()))
+    .filter(value => Number.isInteger(value) && value > 0);
+
+  if (!adminIds.length) {
+    return res.status(503).json({
+      error: "Withdrawal administration is not configured on the server."
+    });
+  }
+
+  if (!adminIds.includes(Number(req.session.user.id))) {
+    return res.status(403).json({ error: "Administrator access is required." });
+  }
+
+  next();
+}
+
 // =====================================================
 // ACTIVE MEMBERSHIP CHECK
 // =====================================================
@@ -413,8 +436,9 @@ app.post("/api/register", async (req, res) => {
 
 app.post("/api/login", async (req, res) => {
   try {
-    const email = cleanText(req.body.email, 255).toLowerCase();
-    const password = req.body.password;
+    const body = req.body || {};
+    const email = cleanText(body.email, 255).toLowerCase();
+    const password = body.password;
 
     if (!email || typeof password !== "string") {
       return res.status(400).json({
@@ -436,27 +460,166 @@ app.post("/api/login", async (req, res) => {
     }
 
     const user = result.rows[0];
-          await client.query("COMMIT");
+    const passwordMatches = await bcrypt.compare(password, user.password_hash);
 
-      res.status(201).json({
+    if (!passwordMatches) {
+      return res.status(401).json({
+        error: "Incorrect email or password."
+      });
+    }
+
+    const sessionUser = {
+      id: user.id,
+      full_name: user.full_name,
+      email: user.email,
+      country: user.country,
+      role: user.role
+    };
+
+    await new Promise((resolve, reject) => {
+      req.session.regenerate(error => {
+        if (error) return reject(error);
+        req.session.user = sessionUser;
+        req.session.save(saveError => {
+          if (saveError) return reject(saveError);
+          resolve();
+        });
+      });
+    });
+
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      message: "Login successful.",
+      user: sessionUser
+    });
+
+  } catch (error) {
+    console.error("Login error:", error.message);
+    return res.status(500).json({
+      error: "Unable to log in right now. Please try again."
+    });
+  }
+});
+
+app.get("/api/me", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    loggedIn: Boolean(req.session && req.session.user),
+    user: req.session && req.session.user ? req.session.user : null
+  });
+});
+
+app.post("/api/logout", (req, res) => {
+  const cookieOptions = {
+    path: "/",
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax"
+  };
+
+  if (!req.session) {
+    res.clearCookie("teachEarn.sid", cookieOptions);
+    return res.json({ message: "Logged out successfully." });
+  }
+
+  req.session.destroy(error => {
+    res.clearCookie("teachEarn.sid", cookieOptions);
+    if (error) {
+      console.error("Logout error:", error.message);
+      return res.status(500).json({
+        error: "Unable to log out. Please try again."
+      });
+    }
+    return res.json({ message: "Logged out successfully." });
+  });
+});
+
+app.post(
+  "/api/learner/lesson-requests",
+  requireLearner,
+  async (req, res) => {
+    const body = req.body || {};
+    const tutorId = validId(body.tutorId || body.teacherId);
+    const language = cleanText(body.language, 100);
+
+    if (!tutorId || !language) {
+      return res.status(400).json({
+        error: "Choose a teacher and enter the language you want to learn."
+      });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const tutorResult = await client.query(
+        "SELECT id FROM users WHERE id = $1 AND role = 'tutor'",
+        [tutorId]
+      );
+
+      if (!tutorResult.rows.length) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Teacher account not found." });
+      }
+
+      if (Number(tutorId) === Number(req.session.user.id)) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({
+          error: "You cannot send a lesson request to your own account."
+        });
+      }
+
+      const result = await client.query(
+        `INSERT INTO tutor_lesson_requests
+         (learner_id, tutor_id, language, learning_goals,
+          preferred_schedule, message)
+         VALUES ($1,$2,$3,$4,$5,$6)
+         RETURNING id, learner_id, tutor_id, language,
+                   learning_goals, preferred_schedule, message,
+                   status, created_at, updated_at`,
+        [
+          req.session.user.id,
+          tutorId,
+          language,
+          cleanText(body.learningGoals || body.learning_goals, 2000),
+          cleanText(body.preferredSchedule || body.preferred_schedule, 500),
+          cleanText(body.message, 2000)
+        ]
+      );
+
+      const lessonRequest = result.rows[0];
+
+      await client.query(
+        `INSERT INTO notifications
+         (user_id, title, message, notification_type, related_id)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [
+          tutorId,
+          "New lesson request",
+          "A learner has requested lessons in " + language + ". Log in to review the request.",
+          "lesson_request",
+          lessonRequest.id
+        ]
+      );
+
+      await client.query("COMMIT");
+      return res.status(201).json({
         message: "Your lesson request has been sent to the teacher.",
-        request
+        request: lessonRequest
       });
 
     } catch (error) {
-      await client.query("ROLLBACK");
-
+      await client.query("ROLLBACK").catch(() => {});
       console.error("Direct lesson request error:", error.message);
-
-      res.status(500).json({
+      return res.status(500).json({
         error: "Unable to send your lesson request."
       });
-
     } finally {
       client.release();
     }
   }
 );
+
 // =====================================================
 // LEARNER VIEWS THEIR OWN DIRECT LESSON REQUESTS
 // =====================================================
@@ -780,27 +943,14 @@ app.get("/api/marketplace", async (req, res) => {
     ];
 
     const realResult = await pool.query(
-      `SELECT
-         lr.id,
-         u.full_name,
-         lr.subject,
-         COALESCE(lr.country, u.country) AS country,
-         lr.budget,
-         lr.currency,
-         lr.languages,
-         lr.availability,
-         lr.preferred_schedule,
-         lr.description,
-         lr.created_at,
-         'real' AS profile_type
+      `SELECT COUNT(*)::integer AS count
        FROM learner_requests lr
        JOIN users u ON u.id = lr.learner_id
        WHERE lr.active = TRUE
          AND ($1::text IS NULL OR lr.subject ILIKE '%' || $1 || '%')
          AND ($2::text IS NULL OR COALESCE(lr.country, u.country) ILIKE '%' || $2 || '%')
          AND ($3::numeric IS NULL OR lr.budget >= $3)
-         AND ($4::numeric IS NULL OR lr.budget <= $4)
-       ORDER BY lr.created_at DESC`,
+         AND ($4::numeric IS NULL OR lr.budget <= $4)`,
       values
     );
 
@@ -831,9 +981,11 @@ app.get("/api/marketplace", async (req, res) => {
     );
 
     res.json({
-      realLearners: realResult.rows,
+      // Genuine learner details are never returned by the public preview endpoint.
+      realLearners: [],
+      realLearnerCount: Number(realResult.rows[0].count || 0),
       practiceProfiles: sampleResult.rows,
-      message: "Real learner requests and practice profiles are kept separate."
+      message: "Genuine learner requests are protected. Public previews contain fictional practice profiles."
     });
 
   } catch (error) {
@@ -1318,10 +1470,66 @@ app.get("/api/matches", requireActiveTutor, async (req, res) => {
       [tutorRate]
     );
 
+    const allMatches = [
+      ...realMatches.rows,
+      ...practiceMatches.rows
+    ];
+    const dailyLimit = Math.max(0, Number(req.membership.daily_limit) || 0);
+    const usageClient = await pool.connect();
+    let usedToday = 0;
+    let remainingToday = 0;
+    let selectedMatches = [];
+
+    try {
+      await usageClient.query("BEGIN");
+      await usageClient.query(
+        `INSERT INTO tutor_daily_usage (tutor_id, usage_date, matches_used)
+         VALUES ($1, (NOW() AT TIME ZONE 'Africa/Nairobi')::date, 0)
+         ON CONFLICT (tutor_id, usage_date) DO NOTHING`,
+        [req.session.user.id]
+      );
+
+      const usageResult = await usageClient.query(
+        `SELECT matches_used
+         FROM tutor_daily_usage
+         WHERE tutor_id = $1
+           AND usage_date = (NOW() AT TIME ZONE 'Africa/Nairobi')::date
+         FOR UPDATE`,
+        [req.session.user.id]
+      );
+
+      usedToday = Number(usageResult.rows[0].matches_used || 0);
+      remainingToday = Math.max(0, dailyLimit - usedToday);
+      selectedMatches = allMatches.slice(0, remainingToday);
+
+      if (selectedMatches.length) {
+        await usageClient.query(
+          `UPDATE tutor_daily_usage
+           SET matches_used = matches_used + $3,
+               updated_at = NOW()
+           WHERE tutor_id = $1
+             AND usage_date = (NOW() AT TIME ZONE 'Africa/Nairobi')::date`,
+          [req.session.user.id, null, selectedMatches.length]
+        );
+        usedToday += selectedMatches.length;
+        remainingToday = Math.max(0, dailyLimit - usedToday);
+      }
+
+      await usageClient.query("COMMIT");
+    } catch (usageError) {
+      await usageClient.query("ROLLBACK").catch(() => {});
+      throw usageError;
+    } finally {
+      usageClient.release();
+    }
+
     res.json({
-      realMatches: realMatches.rows,
-      practiceMatches: practiceMatches.rows,
-      matchingRule: "Learner budget is compared with the teacher's hourly rate."
+      realMatches: selectedMatches.filter(match => match.profile_type === "real"),
+      practiceMatches: selectedMatches.filter(match => match.profile_type === "sample"),
+      dailyLimit,
+      usedToday,
+      remainingToday,
+      matchingRule: "Learner budget is compared with the teacher's hourly rate. Daily matches are limited by the active package."
     });
 
   } catch (error) {
@@ -1438,8 +1646,12 @@ function configCheck() {
   if (!/^https:\/\//i.test(process.env.CALLBACK_URL)) {
     throw new Error("CALLBACK_URL must be a public HTTPS address.");
   }
-  if (DARAJA_ENV === "production" && !process.env.DARAJA_PARTY_B) {
-    throw new Error("DARAJA_PARTY_B must contain your Buy Goods Till number.");
+  const transactionType = process.env.DARAJA_TRANSACTION_TYPE || "CustomerBuyGoodsOnline";
+  if (!["CustomerPayBillOnline", "CustomerBuyGoodsOnline"].includes(transactionType)) {
+    throw new Error("DARAJA_TRANSACTION_TYPE must be CustomerPayBillOnline or CustomerBuyGoodsOnline.");
+  }
+  if (transactionType === "CustomerBuyGoodsOnline" && !process.env.DARAJA_PARTY_B) {
+    throw new Error("DARAJA_PARTY_B must contain your Buy Goods Till number. DARAJA_SHORTCODE must contain the Store/Head Office number.");
   }
 }
 
@@ -1522,7 +1734,8 @@ async function ensureMpesaColumns() {
       ADD COLUMN IF NOT EXISTS callback_attempts INTEGER NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS callback_last_error TEXT,
       ADD COLUMN IF NOT EXISTS callback_processed_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ
+      ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS callback_processing_at TIMESTAMPTZ
   `);
   await pool.query(`
     CREATE INDEX IF NOT EXISTS membership_payments_callback_retry_idx
@@ -1546,27 +1759,64 @@ app.post("/api/membership/checkout", requireTutor, async (req, res) => {
     const phone = normalizePhone(req.body && req.body.phone);
     const tutorId = req.session.user.id;
 
-    const activeMembership = await getMembership(tutorId);
-    if (activeMembership) {
-      return res.status(409).json({ error: "You already have an active membership.", membership: activeMembership });
-    }
+    const paymentClient = await pool.connect();
+    try {
+      await paymentClient.query("BEGIN");
+      await paymentClient.query(
+        "SELECT id FROM users WHERE id = $1 FOR UPDATE",
+        [tutorId]
+      );
 
-    const pendingCheck = await pool.query(
-      `SELECT id FROM membership_payments
-       WHERE tutor_id = $1 AND status = 'pending'
-         AND created_at > NOW() - INTERVAL '20 minutes'
-       LIMIT 1`, [tutorId]
-    );
-    if (pendingCheck.rows.length) {
-            return res.status(409).json({ error: "You already have a pending payment. Check your phone or wait for confirmation before trying again." });
-    }
+      const activeMembershipResult = await paymentClient.query(
+        `SELECT id, package_name, amount, daily_limit, starts_at, expires_at
+         FROM tutor_memberships
+         WHERE tutor_id = $1
+           AND status = 'active'
+           AND expires_at > NOW()
+         ORDER BY expires_at DESC
+         LIMIT 1`,
+        [tutorId]
+      );
 
-    const pending = await pool.query(
-      `INSERT INTO membership_payments (tutor_id, package_name, amount_kes, phone, status)
-       VALUES ($1,$2,$3,$4,'pending') RETURNING id`,
-      [tutorId, packageName, packageInfo.amount, phone]
-    );
-    paymentId = pending.rows[0].id;
+      if (activeMembershipResult.rows.length) {
+        await paymentClient.query("ROLLBACK");
+        return res.status(409).json({
+          error: "You already have an active membership.",
+          membership: activeMembershipResult.rows[0]
+        });
+      }
+
+      const pendingCheck = await paymentClient.query(
+        `SELECT id, created_at
+         FROM membership_payments
+         WHERE tutor_id = $1 AND status = 'pending'
+         LIMIT 1`,
+        [tutorId]
+      );
+
+      if (pendingCheck.rows.length) {
+        await paymentClient.query("ROLLBACK");
+        return res.status(409).json({
+          error: "You already have a payment awaiting confirmation. Check your M-Pesa phone or contact support before starting another payment."
+        });
+      }
+
+      const pending = await paymentClient.query(
+        `INSERT INTO membership_payments
+         (tutor_id, package_name, amount_kes, phone, status)
+         VALUES ($1,$2,$3,$4,'pending')
+         RETURNING id`,
+        [tutorId, packageName, packageInfo.amount, phone]
+      );
+      paymentId = pending.rows[0].id;
+
+      await paymentClient.query("COMMIT");
+    } catch (lockError) {
+      await paymentClient.query("ROLLBACK").catch(() => {});
+      throw lockError;
+    } finally {
+      paymentClient.release();
+    }
 
     const timestamp = darajaTimestamp();
     const payload = {
@@ -1660,7 +1910,8 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
     await client.query(
       `UPDATE membership_payments SET status='success', mpesa_receipt_number=$2,
        membership_id=$3, verified_at=NOW(), callback_last_error=NULL,
-       callback_processed_at=NOW(), callback_next_retry_at=NULL WHERE id=$1`,
+       callback_processed_at=NOW(), callback_next_retry_at=NULL,
+       callback_processing_at=NULL WHERE id=$1`,
       [payment.id, receiptNumber, membershipId]
     );
 
@@ -1705,7 +1956,8 @@ async function processMpesaCallback(body) {
   if (String(callback.ResultCode) !== "0") {
     await pool.query(
       `UPDATE membership_payments SET status='failed', callback_processed_at=NOW(),
-       callback_last_error=$2, callback_next_retry_at=NULL
+       callback_last_error=$2, callback_next_retry_at=NULL,
+       callback_processing_at=NULL
        WHERE checkout_request_id=$1 AND status='pending'`,
       [checkoutRequestId, cleanText(callback.ResultDesc || "Customer did not complete the M-Pesa payment.", 500)]
     );
@@ -1737,22 +1989,52 @@ async function processMpesaCallback(body) {
 }
 
 async function handleStoredCallback(checkoutRequestId, body) {
+  // Atomic claim prevents the live callback and retry worker processing the
+  // same successful payment at the same time.
+  const claim = await pool.query(
+    `UPDATE membership_payments
+     SET callback_processing_at = NOW()
+     WHERE checkout_request_id = $1
+       AND status = 'pending'
+       AND callback_processed_at IS NULL
+       AND (
+         callback_processing_at IS NULL
+         OR callback_processing_at < NOW() - INTERVAL '2 minutes'
+       )
+     RETURNING id`,
+    [checkoutRequestId]
+  );
+
+  if (!claim.rows.length) return false;
+
   try {
     await processMpesaCallback(body);
     await pool.query(
-      `UPDATE membership_payments SET callback_processed_at=NOW(), callback_last_error=NULL,
-       callback_next_retry_at=NULL WHERE checkout_request_id=$1 AND status='pending'`,
+      `UPDATE membership_payments
+       SET callback_processed_at = NOW(),
+           callback_last_error = NULL,
+           callback_next_retry_at = NULL,
+           callback_processing_at = NULL
+       WHERE checkout_request_id = $1 AND status = 'pending'`,
       [checkoutRequestId]
     );
+    return true;
   } catch (error) {
     console.error("M-Pesa callback processing error:", error.message);
     await pool.query(
-      `UPDATE membership_payments SET callback_attempts=callback_attempts+1,
-       callback_last_error=$2,
-       callback_next_retry_at=NOW()+LEAST(POWER(2, LEAST(callback_attempts,6))*15,900)::double precision*INTERVAL '1 second'
-       WHERE checkout_request_id=$1 AND status='pending' AND callback_processed_at IS NULL`,
+      `UPDATE membership_payments
+       SET callback_attempts = callback_attempts + 1,
+           callback_last_error = $2,
+           callback_next_retry_at = NOW()
+             + LEAST(POWER(2, LEAST(callback_attempts, 6)) * 15, 900)::double precision
+               * INTERVAL '1 second',
+           callback_processing_at = NULL
+       WHERE checkout_request_id = $1
+         AND status = 'pending'
+         AND callback_processed_at IS NULL`,
       [checkoutRequestId, cleanText(error.message, 1000)]
     ).catch(dbError => console.error("Could not schedule callback retry:", dbError.message));
+    return false;
   }
 }
 
@@ -1770,7 +2052,8 @@ app.post("/api/mpesa/callback", async (req, res) => {
     const saved = await pool.query(
       `UPDATE membership_payments SET callback_payload=$2::jsonb,
        callback_attempts=0, callback_last_error=NULL,
-       callback_processed_at=NULL, callback_next_retry_at=NOW()
+       callback_processed_at=NULL, callback_next_retry_at=NOW(),
+       callback_processing_at=NULL
        WHERE checkout_request_id=$1 AND status='pending' RETURNING id`,
       [String(checkoutRequestId), JSON.stringify(body)]
     );
@@ -2014,6 +2297,150 @@ app.post(
     }
   }
 );
+
+// =====================================================
+// ADMIN WITHDRAWAL REVIEW
+// ADMIN_USER_IDS is a comma-separated list of trusted user IDs.
+// Mark a request paid only after the real transfer has been made.
+// =====================================================
+
+app.get("/api/admin/withdrawals", requireAdmin, async (req, res) => {
+  try {
+    const requestedStatus = cleanText(req.query.status, 20).toLowerCase();
+    const allowedStatuses = ["pending", "approved", "paid", "rejected", "cancelled"];
+    if (requestedStatus && !allowedStatuses.includes(requestedStatus)) {
+      return res.status(400).json({ error: "Invalid withdrawal status filter." });
+    }
+
+    const result = await pool.query(
+      `SELECT
+         wr.id, wr.tutor_id, u.full_name AS tutor_name, u.email AS tutor_email,
+         wr.amount, wr.currency, wr.method, wr.account_details, wr.status,
+         wr.reference, wr.admin_note, wr.created_at, wr.updated_at
+       FROM withdrawal_requests wr
+       JOIN users u ON u.id = wr.tutor_id
+       WHERE ($1::text IS NULL OR wr.status = $1)
+       ORDER BY wr.created_at ASC
+       LIMIT 200`,
+      [requestedStatus || null]
+    );
+
+    return res.json({ withdrawals: result.rows });
+  } catch (error) {
+    console.error("Admin withdrawal list error:", error.message);
+    return res.status(500).json({ error: "Unable to load withdrawal requests." });
+  }
+});
+
+app.patch("/api/admin/withdrawals/:id", requireAdmin, async (req, res) => {
+  const withdrawalId = validId(req.params.id);
+  const nextStatus = cleanText(req.body && req.body.status, 20).toLowerCase();
+  const adminNote = cleanText(req.body && req.body.adminNote, 1000);
+
+  if (!withdrawalId) {
+    return res.status(400).json({ error: "Invalid withdrawal request." });
+  }
+  if (!["approved", "rejected", "paid"].includes(nextStatus)) {
+    return res.status(400).json({
+      error: "Choose approved, rejected or paid."
+    });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const selected = await client.query(
+      `SELECT id, tutor_id, amount, currency, reference, status
+       FROM withdrawal_requests
+       WHERE id = $1
+       FOR UPDATE`,
+      [withdrawalId]
+    );
+
+    if (!selected.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Withdrawal request not found." });
+    }
+
+    const withdrawal = selected.rows[0];
+    const allowed =
+      (nextStatus === "approved" && withdrawal.status === "pending") ||
+      (nextStatus === "rejected" && ["pending", "approved"].includes(withdrawal.status)) ||
+      (nextStatus === "paid" && withdrawal.status === "approved");
+
+    if (!allowed) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "That withdrawal status change is not allowed."
+      });
+    }
+
+    if (nextStatus === "rejected") {
+      await client.query(
+        `INSERT INTO wallet_transactions
+         (tutor_id, transaction_type, amount, currency,
+          status, reference, description)
+         VALUES ($1, 'withdrawal_refund', $2, $3,
+                 'available', $4, $5)
+         ON CONFLICT (reference) DO NOTHING`,
+        [
+          withdrawal.tutor_id,
+          withdrawal.amount,
+          withdrawal.currency,
+          withdrawal.reference + "-REFUND",
+          "Refund of rejected withdrawal request " + withdrawal.reference
+        ]
+      );
+    }
+
+    const updated = await client.query(
+      `UPDATE withdrawal_requests
+       SET status = $1,
+           admin_note = CASE WHEN $2 = '' THEN admin_note ELSE $2 END,
+           updated_at = NOW()
+       WHERE id = $3
+       RETURNING id, tutor_id, amount, currency, method,
+                 status, reference, admin_note, updated_at`,
+      [nextStatus, adminNote, withdrawalId]
+    );
+
+    const notificationMessage = nextStatus === "rejected"
+      ? "Your withdrawal request was rejected. The reserved wallet amount has been returned to your available balance."
+      : nextStatus === "paid"
+        ? "Your withdrawal request has been marked as paid."
+        : "Your withdrawal request has been approved and is awaiting payment.";
+
+    await client.query(
+      `INSERT INTO notifications
+       (user_id, title, message, notification_type, related_id)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [
+        withdrawal.tutor_id,
+        "Withdrawal request updated",
+        notificationMessage,
+        "withdrawal_update",
+        withdrawalId
+      ]
+    );
+
+    await client.query("COMMIT");
+    return res.json({
+      message: nextStatus === "paid"
+        ? "Withdrawal marked as paid."
+        : nextStatus === "rejected"
+          ? "Withdrawal rejected and wallet funds refunded."
+          : "Withdrawal approved.",
+      withdrawal: updated.rows[0]
+    });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Admin withdrawal update error:", error.message);
+    return res.status(500).json({ error: "Unable to update withdrawal request." });
+  } finally {
+    client.release();
+  }
+});
 
 // =====================================================
 // UNKNOWN API ROUTES
