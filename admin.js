@@ -15,6 +15,7 @@ router.use(requireAdmin);
 
 router.get("/overview", async (req, res) => {
   try {
+    await pool.query("CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     const sql = {
       users: "SELECT COUNT(*)::int AS n FROM users",
       tutors: "SELECT COUNT(*)::int AS n FROM users WHERE role='tutor'",
@@ -40,14 +41,18 @@ router.get("/overview", async (req, res) => {
 
 router.get("/analytics", async (req, res) => {
   try {
-    const [registrations, requests, revenue, countries, languages] = await Promise.all([
+    await pool.query("CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    const [registrations, requests, revenue, countries, languages, visitTotals, visitsByDay, popularPages] = await Promise.all([
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(u.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN users u ON u.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(r.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN tutor_lesson_requests r ON r.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT COALESCE(SUM(amount_kes),0)::numeric AS total_kes, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending FROM membership_payments"),
       pool.query("SELECT COALESCE(country,'Not provided') AS label, COUNT(*)::int AS count FROM users GROUP BY country ORDER BY count DESC LIMIT 8"),
-      pool.query("SELECT language AS label, COUNT(*)::int AS count FROM tutor_lesson_requests GROUP BY language ORDER BY count DESC LIMIT 8")
+      pool.query("SELECT language AS label, COUNT(*)::int AS count FROM tutor_lesson_requests GROUP BY language ORDER BY count DESC LIMIT 8"),
+      pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 FROM website_page_views"),
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(v.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+      pool.query("SELECT path AS label, COUNT(*)::int AS count FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days' GROUP BY path ORDER BY count DESC LIMIT 10")
     ]);
-    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows });
+    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows });
   } catch (error) {
     console.error("Admin analytics:", error.message);
     res.status(500).json({ error: "Unable to load analytics." });
