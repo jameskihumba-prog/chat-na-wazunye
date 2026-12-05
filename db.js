@@ -452,6 +452,12 @@ async function initDb() {
 
       CREATE INDEX IF NOT EXISTS withdrawal_requests_tutor_idx
         ON withdrawal_requests (tutor_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS website_page_views (
+        id BIGSERIAL PRIMARY KEY,
+        path TEXT NOT NULL,
+        viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
     `);
 
     /*
