@@ -153,6 +153,21 @@ button {
   transition: .2s;
 }
 
+
+.language-picker{margin:-7px 0 17px;padding:10px;border:1px solid #dce7df;border-radius:10px;background:#fbfdfb}
+.language-picker input[type="search"]{width:100%;padding:11px;margin:0;border:1px solid #dce7df;border-radius:8px;font:inherit;background:white}
+.language-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:180px;overflow-y:auto;margin-top:8px}
+.language-option{display:flex;align-items:center;gap:6px;min-width:0;padding:6px;border:1px solid #edf1ee;border-radius:7px;background:white;font-size:11px;font-weight:400;cursor:pointer}
+.language-option input{width:auto;margin:0;accent-color:var(--green)}
+.language-option span{overflow-wrap:anywhere}
+.language-option:has(input:checked){background:var(--light);border-color:#b9dfc8}
+.language-selected{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.language-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 8px;border-radius:20px;background:#e6f4eb;color:var(--dark);font-size:11px;overflow-wrap:anywhere}
+.language-chip button{width:auto;padding:0;border:0;background:transparent;color:var(--green);font-size:16px;line-height:1;cursor:pointer}
+.language-empty{grid-column:1/-1;padding:8px;color:var(--muted);font-size:11px}
+.language-picker-note,.language-status{display:block;margin-top:7px;color:var(--muted);font-size:11px}
+.button-secondary{width:auto;margin-top:8px;padding:7px 10px;background:#e8f4ec;color:var(--green);font-size:12px}
+
 button:hover {
   background: var(--dark);
   transform: translateY(-2px);
@@ -241,9 +256,21 @@ a {
       </div>
     </div>
 
-    <label for="languages">Languages you know or want to learn</label>
-    <input id="languages" name="languages" type="text"
-      placeholder="e.g. English, Swahili, French">
+    <label>Languages you teach or want to learn</label>
+    <div class="language-picker" id="registrationLanguagesPicker" data-language-picker>
+      <input type="search" data-language-search
+        placeholder="🔎 Search languages..." autocomplete="off"
+        aria-label="Search languages">
+      <div class="language-results" data-language-results
+        role="group" aria-label="Available languages"></div>
+      <div class="language-selected" data-language-selected aria-live="polite"></div>
+      <button type="button" class="button-secondary"
+        data-language-add hidden>Add language</button>
+      <span class="language-picker-note">
+        Select as many as you need. To add a language not listed, type its name above and choose Add.
+      </span>
+      <span class="language-status" data-language-status></span>
+    </div>
 
     <div id="rateField" hidden>
       <label for="hourlyRate">Your hourly teaching rate (KES)</label>
@@ -276,6 +303,7 @@ a {
 
 </div>
 
+<script src="/languages.js"></script>
 <script>
 const form = document.getElementById("registerForm");
 const message = document.getElementById("message");
@@ -285,6 +313,9 @@ const hourlyRate = document.getElementById("hourlyRate");
 
 const password = document.getElementById("password");
 const showPassword = document.getElementById("showRegisterPassword");
+const registrationLanguagesPicker = window.TeachEarnLanguagePicker.init(
+  document.getElementById("registrationLanguagesPicker")
+);
 // Preserve the destination selected by JOIN NOW.
 const registrationParams = new URLSearchParams(window.location.search);
 
@@ -357,8 +388,7 @@ form.addEventListener("submit", async function(event) {
     phone: document.getElementById("phone").value.trim(),
     country: document.getElementById("country").value.trim(),
     role: document.querySelector('input[name="role"]:checked').value,
-    languages: document.getElementById("languages").value
-      .split(",").map(item => item.trim()).filter(Boolean),
+    languages: registrationLanguagesPicker.getValues(),
     password: password.value
   };
 

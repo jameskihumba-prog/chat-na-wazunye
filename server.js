@@ -526,6 +526,88 @@ app.post("/api/logout", (req, res) => {
 });
 
 // =====================================================
+// COMMON PROFILE NAME AND LANGUAGE EDITING
+// Learners manage languages they want to learn; teachers manage languages they teach.
+// =====================================================
+
+app.get("/api/profile/basic", requireLogin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT u.id, u.full_name, u.role,
+         CASE WHEN u.role = 'tutor'
+           THEN COALESCE(tp.languages, ARRAY[]::text[])
+           ELSE COALESCE(lp.languages_wanted, ARRAY[]::text[])
+         END AS languages
+       FROM users u
+       LEFT JOIN tutor_profiles tp ON tp.user_id = u.id
+       LEFT JOIN learner_profiles lp ON lp.user_id = u.id
+       WHERE u.id = $1`,
+      [req.session.user.id]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Your profile could not be found." });
+    res.json({ profile: result.rows[0] });
+  } catch (error) {
+    console.error("Basic profile load error:", error.message);
+    res.status(500).json({ error: "Unable to load your profile." });
+  }
+});
+
+app.put("/api/profile/basic", requireLogin, async (req, res) => {
+  const fullName = cleanText(req.body && req.body.fullName, 150);
+  const languages = cleanLanguages(req.body && req.body.languages);
+  if (!fullName) return res.status(400).json({ error: "Enter your full name." });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const userResult = await client.query(
+      `UPDATE users SET full_name = $1
+       WHERE id = $2 RETURNING id, full_name, role`,
+      [fullName, req.session.user.id]
+    );
+    if (!userResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Your account could not be found." });
+    }
+    const user = userResult.rows[0];
+    if (user.role === "tutor") {
+      await client.query(
+        `INSERT INTO tutor_profiles (user_id, languages)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id)
+         DO UPDATE SET languages = EXCLUDED.languages`,
+        [user.id, languages]
+      );
+    } else {
+      await client.query(
+        `INSERT INTO learner_profiles (user_id, languages_wanted)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id)
+         DO UPDATE SET languages_wanted = EXCLUDED.languages_wanted`,
+        [user.id, languages]
+      );
+    }
+    await client.query("COMMIT");
+    req.session.user.full_name = user.full_name;
+    await new Promise((resolve, reject) => {
+      req.session.save(error => error ? reject(error) : resolve());
+    });
+    res.json({
+      message: "Your name and language preferences have been updated.",
+      profile: { full_name: user.full_name, role: user.role, languages }
+    });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {
+      console.error("Basic profile rollback error:", rollbackError.message);
+    }
+    console.error("Basic profile update error:", error.message);
+    res.status(500).json({ error: "Unable to update your profile. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
+// =====================================================
 // LEARNER VIEWS AND EDITS THEIR OWN PROFILE
 // Free feature. A learner can only access their own profile.
 // =====================================================
