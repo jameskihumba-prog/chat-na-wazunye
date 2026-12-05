@@ -205,7 +205,18 @@ async function initDb() {
 
     CREATE INDEX IF NOT EXISTS notifications_user_idx
       ON notifications (user_id, is_read, created_at DESC);
+    -- Safaricom callback storage and retry tracking
+    ALTER TABLE membership_payments
+      ADD COLUMN IF NOT EXISTS callback_payload JSONB;
 
+    ALTER TABLE membership_payments
+      ADD COLUMN IF NOT EXISTS callback_attempts INTEGER NOT NULL DEFAULT 0;
+
+    ALTER TABLE membership_payments
+      ADD COLUMN IF NOT EXISTS callback_last_error TEXT;
+
+    ALTER TABLE membership_payments
+      ADD COLUMN IF NOT EXISTS callback_processed_at TIMESTAMPTZ;
     -- =================================================
     -- DIRECT LEARNER-TO-TEACHER LESSON REQUESTS
     -- =================================================
