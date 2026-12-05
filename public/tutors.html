@@ -31,6 +31,7 @@
     .request-form{display:grid;gap:8px;margin-top:12px;padding:12px;background:#f3f8f5;border:1px solid #dcebe1;border-radius:10px}
     .request-form label{font-size:12px;font-weight:700;color:#06452f}
     .request-form input,.request-form textarea{width:100%;padding:9px;border:1px solid #d5e2d9;border-radius:7px;font:inherit;font-size:13px}
+    .request-field-help{display:block;margin-top:-4px;color:#64748b;font-size:11px;line-height:1.45}
     .request-availability{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:5px}
     .request-availability label{display:flex;align-items:center;gap:7px;padding:7px;background:#fff;border:1px solid #e2eee6;border-radius:7px;font-size:11px}
     .request-availability input,.request-goals input{width:auto;margin:0;accent-color:#176b55}
@@ -146,6 +147,16 @@ function openRequestForm(tutor,card,button){
   languageNotice.className="request-status";
   languageNotice.textContent="Matched language: "+(matchingLanguages[0]||"Your selected learning language");
   form.appendChild(languageNotice);
+  const budgetField=makeField("Your budget (USD) · optional","budgetUsd","e.g. 25.00",false,false);
+  budgetField.type="number";
+  budgetField.min="0.01";
+  budgetField.max="9999999999.99";
+  budgetField.step="0.01";
+  budgetField.inputMode="decimal";
+  const budgetHelp=document.createElement("small");
+  budgetHelp.className="request-field-help";
+  budgetHelp.textContent="Share the amount you have planned for learning. The teacher can review it with your request.";
+  form.appendChild(budgetHelp);
   const goalsLabel=document.createElement("div");goalsLabel.className="request-availability-label";goalsLabel.textContent="What would you like to learn? Select all that apply.";form.appendChild(goalsLabel);
   const goalsBox=document.createElement("div");goalsBox.className="request-goals";form.appendChild(goalsBox);
   const learningGoalOptions=["Improve Speaking & Conversation","Improve Listening & Understanding","Learn Reading & Writing","Improve Grammar & Sentence Building","Build Vocabulary & Learn New Words"];
@@ -173,7 +184,7 @@ function openRequestForm(tutor,card,button){
     try{
       const selectedGoals=Array.from(form.querySelectorAll('input[name="learningGoalsOptions"]:checked')).map(input=>input.value);
       if(!selectedGoals.length){status.textContent="Please select at least one learning goal.";submit.disabled=false;submit.textContent="Send lesson request";return;}
-      const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,learningGoals:selectedGoals.join(" · "),preferredSchedule:"",availabilityOptions:Array.from(form.querySelectorAll('input[name="availabilityOptions"]:checked')).map(input=>input.value),message:defaultTeacherMessage})});
+      const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,learningGoals:selectedGoals.join(" · "),preferredSchedule:"",availabilityOptions:Array.from(form.querySelectorAll('input[name="availabilityOptions"]:checked')).map(input=>input.value),budgetUsd:budgetField.value.trim()||null,message:defaultTeacherMessage})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not send your request.");
       status.textContent=data.message||"Request sent successfully. Taking you to your dashboard...";window.location.href="/dashboard.html";
     }catch(error){status.textContent=error.message;submit.disabled=false;submit.textContent="Send lesson request";}
