@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find Language Tutors | Teach & Earn</title>
+  <style>
+    :root{color-scheme:light;--green:#176b55;--navy:#102a43;--muted:#64748b;--line:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f7fa;color:#172033;font-family:Arial,sans-serif}
+    header{background:var(--navy);color:#fff;padding:15px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    header a{color:#fff;text-decoration:none;font-weight:bold}
+    main{width:min(1100px,94%);margin:26px auto}
+    .hero{background:linear-gradient(135deg,var(--navy),var(--green));color:#fff;padding:26px;border-radius:16px}
+    .hero h1{margin:0 0 8px;font-size:28px}.hero p{margin:0;line-height:1.5}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;background:#fff;padding:15px;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+    input,button{font:inherit;padding:12px;border:1px solid #cbd5e1;border-radius:8px;min-width:0}
+    button{background:var(--green);color:#fff;border:0;font-weight:bold;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    #status{color:var(--muted);margin:12px 2px}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:0 3px 12px #0f172a0a}
+    .card h2{font-size:18px;margin:0 0 8px}.meta{color:var(--muted);font-size:13px;margin:6px 0}
+    .languages{color:var(--green);font-weight:bold;line-height:1.5}
+    .description{line-height:1.5;overflow-wrap:anywhere}
+    .empty{grid-column:1/-1;background:#fff;padding:22px;border-radius:12px;color:var(--muted)}
+    @media(max-width:760px){.filters{grid-template-columns:1fr 1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:480px){main{margin:14px auto}.hero{padding:20px}.hero h1{font-size:23px}.filters,.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header><strong>Teach & Earn</strong><a href="/dashboard.html">My Dashboard</a></header>
+<main>
+  <section class="hero">
+    <h1>Find your language tutor</h1>
+    <p>Explore tutor profiles, compare languages and teaching experience, and find someone who matches your learning goals.</p>
+  </section>
+  <form class="filters" id="filters">
+    <input id="search" type="search" placeholder="Search tutor name or experience" aria-label="Search tutors">
+    <input id="language" type="text" list="languageOptions" placeholder="Language" aria-label="Filter by language">
+    <datalist id="languageOptions">
+      <option>Swahili</option><option>Kikuyu</option><option>Kalenjin</option><option>Sheng</option>
+      <option>Luganda</option><option>Zulu</option><option>Igbo</option><option>Yoruba</option>
+      <option>Mandarin Chinese</option><option>French</option><option>English</option>
+    </datalist>
+    <input id="country" type="text" placeholder="Country" aria-label="Filter by country">
+    <button type="submit" id="searchButton">Search</button>
+  </form>
+  <p id="status" role="status" aria-live="polite">Loading tutors...</p>
+  <section class="grid" id="tutorGrid" aria-label="Available tutors"></section>
+</main>
+<script>
+"use strict";
+const grid=document.getElementById("tutorGrid");
+const statusText=document.getElementById("status");
+const form=document.getElementById("filters");
+function addText(parent,tag,className,value){
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  node.textContent=value||"";
+  parent.appendChild(node);
+  return node;
+}
+function render(tutors){
+  grid.replaceChildren();
+  if(!tutors.length){
+    addText(grid,"div","empty","No tutor profiles match those filters yet. Try another language or search.");
+    return;
+  }
+  tutors.forEach(tutor=>{
+    const card=document.createElement("article");
+    card.className="card";
+    addText(card,"h2","",tutor.full_name);
+    addText(card,"p","meta",tutor.country||"Country not provided");
+    addText(card,"p","languages",Array.isArray(tutor.languages)&&tutor.languages.length?tutor.languages.join(" · "):"Languages not listed");
+    if(tutor.hourly_rate!==null&&tutor.hourly_rate!==undefined){
+      addText(card,"p","meta","Listed rate: "+Number(tutor.hourly_rate).toLocaleString()+" (rate currency to be confirmed)");
+    }
+    if(tutor.profile_description)addText(card,"p","description",tutor.profile_description);
+    if(tutor.teaching_experience)addText(card,"p","meta","Experience: "+tutor.teaching_experience);
+    if(tutor.availability)addText(card,"p","meta","Availability: "+tutor.availability);
+    grid.appendChild(card);
+  });
+}
+async function loadTutors(){
+  const button=document.getElementById("searchButton");
+  button.disabled=true;
+  statusText.textContent="Loading tutor profiles...";
+  const params=new URLSearchParams();
+  [["search","search"],["language","language"],["country","country"]].forEach(([key,id])=>{
+    const value=document.getElementById(id).value.trim();
+    if(value)params.set(key,value);
+  });
+  try{
+    const response=await fetch("/api/tutors?"+params.toString(),{credentials:"same-origin",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Could not load tutors.");
+    render(Array.isArray(data.tutors)?data.tutors:[]);
+    statusText.textContent=(data.tutors||[]).length+" tutor profile(s) found.";
+  }catch(error){
+    grid.replaceChildren();
+    addText(grid,"div","empty",error.message||"Could not load tutors. Please refresh.");
+    statusText.textContent="Tutor directory unavailable.";
+  }finally{button.disabled=false;}
+}
+form.addEventListener("submit",event=>{event.preventDefault();loadTutors();});
+loadTutors();
+</script>
+</body>
+</html>
