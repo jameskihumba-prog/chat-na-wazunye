@@ -772,6 +772,81 @@
     }
 
 
+
+    /* COMPACT PACKAGE CARDS */
+    .packages { gap: 11px; }
+    .packages .card { padding: 15px 14px; border-radius: 13px; }
+    .packages .package-tag { margin-bottom: 7px; padding: 4px 8px; }
+    .packages .package-icon { width: 34px; height: 34px; font-size: 18px; margin-bottom: 6px; border-radius: 10px; }
+    .packages .card h3 { font-size: 19px; margin-bottom: 2px; }
+    .packages .description { min-height: 0; font-size: 11px; line-height: 1.4; }
+    .packages .price { font-size: 27px; margin-top: 8px; }
+    .packages .period { margin: 1px 0 8px; }
+    .packages .match-limit { padding: 7px 10px; margin-bottom: 0; }
+    .packages .match-number { font-size: 18px; }
+    .packages .match-caption { font-size: 9px; }
+    .packages .feature-heading, .packages ul { display: none; }
+    .packages .package-button { margin-top: 10px; padding: 10px; font-size: 12px; }
+    .packages .popular-tag { margin-top: -28px; margin-bottom: 9px; }
+
+    /* PACKAGE DETAILS POP-UP */
+    .details-modal[hidden] { display: none !important; }
+    .details-modal {
+      position: fixed; inset: 0; z-index: 9998; display: flex;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(4, 28, 19, .66);
+    }
+    .details-dialog {
+      position: relative; width: min(100%, 480px); max-height: min(88vh, 760px);
+      overflow-y: auto; padding: 25px 22px 20px; border-radius: 20px;
+      background: #fff; box-shadow: 0 22px 70px rgba(0,0,0,.28);
+    }
+    .details-close {
+      position: absolute; top: 10px; right: 12px; width: 36px; height: 36px;
+      border: 0; border-radius: 50%; background: #edf4ef; color: #405449;
+      font-size: 23px; cursor: pointer;
+    }
+    .details-kicker { color: var(--green); font-size: 10px; font-weight: 900; letter-spacing: 1.4px; }
+    .details-dialog h2 { color: var(--dark); font-size: 25px; margin: 5px 38px 5px 0; }
+    .details-intro { color: var(--muted); font-size: 12px; margin: 0 0 13px; }
+    .details-price-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 14px; margin: 12px 0; border-radius: 12px;
+      background: #edf8f1; border: 1px solid #d5ebdc;
+    }
+    .details-price { color: var(--green); font-size: 23px; font-weight: 900; }
+    .details-period { color: var(--muted); font-size: 11px; }
+    .details-match { color: var(--dark); font-size: 12px; font-weight: 800; text-align: right; }
+    .details-features-title { color: var(--dark); font-size: 12px; font-weight: 900; margin: 14px 0 5px; }
+    .details-features { list-style: none; margin: 0; padding: 0; }
+    .details-features li { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #edf1ed; color: #344d40; font-size: 12px; line-height: 1.45; }
+    .details-features .check { color: var(--green); font-weight: 900; }
+    .details-question {
+      margin-top: 17px; padding: 15px; border-radius: 14px;
+      background: linear-gradient(135deg, #eaf7f0, #f5fbf7); text-align: center;
+    }
+    .details-question h3 { color: var(--dark); font-size: 18px; margin-bottom: 4px; }
+    .details-question p { color: #52665b; font-size: 12px; }
+    .details-actions { display: flex; gap: 9px; margin-top: 12px; }
+    .details-actions button {
+      flex: 1; min-height: 45px; border: 0; border-radius: 10px;
+      font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+    #detailsContinue { background: var(--green); color: white; }
+    #detailsLater { background: #edf2ee; color: #405449; }
+    body.details-modal-open { overflow: hidden; }
+    @media (max-width: 600px) {
+      .packages { gap: 9px; }
+      .packages .card { padding: 13px 14px; }
+      .packages .package-icon { display: none; }
+      .packages .card h3 { font-size: 18px; }
+      .packages .price { font-size: 25px; }
+      .packages .package-button { padding: 10px; }
+      .details-dialog { padding: 23px 17px 17px; }
+      .details-dialog h2 { font-size: 22px; }
+      .details-actions { flex-direction: column-reverse; }
+    }
+
     /* M-PESA CHECKOUT MODAL */
     .mpesa-modal[hidden] { display: none !important; }
     .mpesa-modal {
@@ -895,7 +970,7 @@
         </ul>
 
         <button type="button" class="package-button" onclick="choosePackage('Basic')">
-          Choose Basic
+          Explore plan
         </button>
       </article>
 
@@ -930,7 +1005,7 @@
         </ul>
 
         <button type="button" class="package-button" onclick="choosePackage('Plus')">
-          Choose Plus
+          Explore plan
         </button>
       </article>
 
@@ -966,7 +1041,7 @@
         </ul>
 
         <button type="button" class="package-button" onclick="choosePackage('Premium')">
-          Choose Premium
+          Explore plan
         </button>
       </article>
 
@@ -1140,6 +1215,34 @@
   </main>
 
 
+
+  <!-- PACKAGE DETAILS AND CONFIRMATION POP-UP -->
+  <section class="details-modal" id="packageDetailsModal" hidden aria-hidden="true">
+    <div class="details-dialog" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+      <button type="button" class="details-close" id="detailsClose" aria-label="Close package details">&times;</button>
+      <p class="details-kicker">YOUR PACKAGE, YOUR NEXT MOVE</p>
+      <h2 id="detailsTitle">Explore your package</h2>
+      <p class="details-intro" id="detailsDescription"></p>
+      <div class="details-price-row">
+        <div>
+          <div class="details-price" id="detailsPrice"></div>
+          <div class="details-period" id="detailsPeriod"></div>
+        </div>
+        <div class="details-match" id="detailsMatches"></div>
+      </div>
+      <p class="details-features-title" id="detailsFeatureHeading">WHAT'S INCLUDED</p>
+      <ul class="details-features" id="detailsFeatures"></ul>
+      <div class="details-question">
+        <h3>Ready to level up?</h3>
+        <p>Want to continue with this package?</p>
+        <div class="details-actions">
+          <button type="button" id="detailsLater">Maybe later</button>
+          <button type="button" id="detailsContinue">Let's go!</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- M-PESA PAYMENT MODAL -->
   <section class="mpesa-modal" id="mpesaModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
@@ -1187,6 +1290,12 @@
       }
 
       document.getElementById("mpesaPay").addEventListener("click", startMpesaPayment);
+      document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
+      document.getElementById("detailsLater").addEventListener("click", closePackageDetails);
+      document.getElementById("detailsClose").addEventListener("click", closePackageDetails);
+      document.getElementById("packageDetailsModal").addEventListener("click", function (event) {
+        if (event.target === this) closePackageDetails();
+      });
       document.getElementById("mpesaCancel").addEventListener("click", closeMpesaModal);
       document.getElementById("mpesaClose").addEventListener("click", closeMpesaModal);
       document.getElementById("mpesaPhone").addEventListener("keydown", function (event) {
@@ -1196,7 +1305,10 @@
         if (event.target === this && !checkoutInProgress) closeMpesaModal();
       });
       document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && !checkoutInProgress) closeMpesaModal();
+        if (event.key === "Escape" && !checkoutInProgress) {
+          closeMpesaModal();
+          closePackageDetails();
+        }
       });
 
       // Show the teacher dashboard shortcut only to logged-in teachers.
@@ -1229,8 +1341,41 @@
         return;
       }
       selectedPackage = packageName;
-      document.getElementById("mpesaPackageName").textContent = packageName + " package";
-      document.getElementById("mpesaAmount").textContent = "KES " + packagePrices[packageName].toLocaleString("en-KE");
+      const card = document.querySelector(".card." + packageName.toLowerCase());
+      if (!card) return;
+      document.getElementById("detailsTitle").textContent = packageName + " package";
+      document.getElementById("detailsDescription").textContent = card.querySelector(".description").textContent.trim();
+      document.getElementById("detailsPrice").textContent = card.querySelector(".price").textContent.trim();
+      document.getElementById("detailsPeriod").textContent = card.querySelector(".period").textContent.trim();
+      const matchNumber = card.querySelector(".match-number").textContent.trim();
+      const matchCaption = card.querySelector(".match-caption").textContent.trim();
+      document.getElementById("detailsMatches").textContent = matchNumber + " " + matchCaption;
+      document.getElementById("detailsFeatureHeading").textContent =
+        card.querySelector(".feature-heading").textContent.trim();
+      const features = card.querySelector("ul").cloneNode(true);
+      features.className = "details-features";
+      document.getElementById("detailsFeatures").replaceWith(features);
+      features.id = "detailsFeatures";
+      const modal = document.getElementById("packageDetailsModal");
+      modal.hidden = false;
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("details-modal-open");
+      document.getElementById("detailsLater").focus();
+    }
+
+    function closePackageDetails() {
+      const modal = document.getElementById("packageDetailsModal");
+      if (!modal) return;
+      modal.hidden = true;
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("details-modal-open");
+    }
+
+    function continueToCheckout() {
+      if (!selectedPackage) return;
+      closePackageDetails();
+      document.getElementById("mpesaPackageName").textContent = selectedPackage + " package";
+      document.getElementById("mpesaAmount").textContent = "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
       document.getElementById("mpesaStatus").textContent = "";
       document.getElementById("mpesaStatus").className = "";
       document.getElementById("mpesaPhone").value = "";
