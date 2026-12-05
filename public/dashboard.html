@@ -1095,11 +1095,23 @@ footer {
         </button>
       </div>
     </div>
+
+    <section class="panel" id="learnerRequestsPanel">
+      <h2>📨 My Lesson Requests</h2>
+      <p class="muted">Track the requests you have sent to teachers.</p>
+      <div id="learnerRequestsList" class="empty">Loading your requests...</div>
+    </section>
   </section>
 
   <!-- TEACHER DASHBOARD ONLY -->
 
   <section id="teacherDashboard" hidden>
+
+    <section class="panel" id="teacherRequestsPanel">
+      <h2>📨 Learner Lesson Requests</h2>
+      <p class="muted">Review requests sent directly to you by learners. You can accept or decline each request.</p>
+      <div id="teacherRequestsList" class="empty">Loading learner requests...</div>
+    </section>
 
     <!-- MEMBERSHIP -->
 
@@ -1659,6 +1671,41 @@ function renderTeacherData(data, loggedInUser) {
   renderTransactions(data.transactions || []);
 }
 
+/* DIRECT LESSON REQUESTS */
+function appendRequestText(parent,tag,value){const node=document.createElement(tag);node.textContent=value||"";parent.appendChild(node);return node;}
+async function loadLearnerLessonRequests(){
+  const root=document.getElementById("learnerRequestsList");
+  try{
+    const response=await fetch("/api/learner/lesson-requests",{credentials:"same-origin",cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
+    root.replaceChildren();
+    if(!data.requests||!data.requests.length){root.className="empty";root.textContent="You have not sent any lesson requests yet. Browse tutors to get started.";return;}
+    root.className="";
+    data.requests.forEach(request=>{const card=document.createElement("article");card.className="panel";appendRequestText(card,"h3",request.teacher_name||"Teacher");appendRequestText(card,"p","Language: "+request.language);if(request.learning_goals)appendRequestText(card,"p","Goals: "+request.learning_goals);if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);appendRequestText(card,"p","Status: "+String(request.status||"pending").toUpperCase());root.appendChild(card);});
+  }catch(error){root.className="empty";root.textContent=error.message;}
+}
+async function loadTeacherLessonRequests(){
+  const root=document.getElementById("teacherRequestsList");
+  try{
+    const response=await fetch("/api/tutor/lesson-requests",{credentials:"same-origin",cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
+    root.replaceChildren();
+    if(!data.requests||!data.requests.length){root.className="empty";root.textContent="No learner requests yet. New requests will appear here.";return;}
+    root.className="";
+    data.requests.forEach(request=>{
+      const card=document.createElement("article");card.className="panel";appendRequestText(card,"h3",request.learner_name||"Learner");appendRequestText(card,"p","Language: "+request.language);
+      if(request.learning_goals)appendRequestText(card,"p","Learning goals: "+request.learning_goals);
+      if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);
+      if(request.message)appendRequestText(card,"p","Message: "+request.message);
+      appendRequestText(card,"p","Status: "+String(request.status||"pending").toUpperCase());
+      if(request.status==="pending"){
+        const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";actions.style.marginTop="10px";
+        ["accepted","declined"].forEach(nextStatus=>{const button=document.createElement("button");button.type="button";button.className="button"+(nextStatus==="declined"?" secondary":"");button.textContent=nextStatus==="accepted"?"Accept":"Decline";button.addEventListener("click",async()=>{button.disabled=true;try{const update=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({status:nextStatus})});const result=await update.json();if(!update.ok)throw new Error(result.error||"Could not update request.");await loadTeacherLessonRequests();}catch(error){button.disabled=false;showMessage(error.message,"warning");}});actions.appendChild(button);});
+        card.appendChild(actions);
+      }
+      root.appendChild(card);
+    });
+  }catch(error){root.className="empty";root.textContent=error.message;}
+}
+
 /* LOAD DASHBOARD */
 
 async function loadDashboard() {
@@ -1685,6 +1732,7 @@ async function loadDashboard() {
     if (role === "learner") {
       hideMessage();
       showLearnerDashboard(loggedInUser);
+      await loadLearnerLessonRequests();
       return;
     }
 
@@ -1718,6 +1766,7 @@ async function loadDashboard() {
     }
 
     renderTeacherData(dashboardData, loggedInUser);
+    await loadTeacherLessonRequests();
     hideMessage();
 
   } catch (error) {
