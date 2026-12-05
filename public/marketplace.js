@@ -946,6 +946,14 @@
       document.body.insertBefore(root, document.body.firstChild);
     }
 
+    // Direct links from the teacher dashboard land on the marketplace,
+    // even though this section is created dynamically.
+    if (window.location.hash === "#teach-earn-marketplace") {
+      requestAnimationFrame(function () {
+        root.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
     let timer = null;
 
     function scheduleLoad() {
