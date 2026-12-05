@@ -24,6 +24,14 @@
     .languages{color:var(--green);font-weight:bold;line-height:1.5}
     .description{line-height:1.5;overflow-wrap:anywhere}
     .empty{grid-column:1/-1;background:#fff;padding:22px;border-radius:12px;color:var(--muted)}
+    .request-button{margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:#087b50;color:#fff;font-weight:700;cursor:pointer}
+    .request-form{display:grid;gap:8px;margin-top:12px;padding:12px;background:#f3f8f5;border:1px solid #dcebe1;border-radius:10px}
+    .request-form label{font-size:12px;font-weight:700;color:#06452f}
+    .request-form input,.request-form textarea{width:100%;padding:9px;border:1px solid #d5e2d9;border-radius:7px;font:inherit;font-size:13px}
+    .request-form textarea{min-height:65px;resize:vertical}
+    .request-form button{padding:10px;border:0;border-radius:8px;background:#06452f;color:#fff;font-weight:700;cursor:pointer}
+    .request-form .request-cancel{background:#e4eee8;color:#18372b}
+    .request-status{font-size:12px;line-height:1.4;color:#17633a}
     @media(max-width:760px){.filters{grid-template-columns:1fr 1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:480px){main{margin:14px auto}.hero{padding:20px}.hero h1{font-size:23px}.filters,.grid{grid-template-columns:1fr}}
   </style>
@@ -79,8 +87,48 @@ function render(tutors){
     if(tutor.profile_description)addText(card,"p","description",tutor.profile_description);
     if(tutor.teaching_experience)addText(card,"p","meta","Experience: "+tutor.teaching_experience);
     if(tutor.availability)addText(card,"p","meta","Availability: "+tutor.availability);
+    const requestButton=document.createElement("button");
+    requestButton.type="button";
+    requestButton.className="request-button";
+    requestButton.textContent="Request this teacher";
+    requestButton.addEventListener("click",()=>openRequestForm(tutor,card,requestButton));
+    card.appendChild(requestButton);
     grid.appendChild(card);
   });
+}
+let currentRole=null;
+async function getCurrentRole(){
+  try{const response=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});if(!response.ok)return null;const data=await response.json();return data.loggedIn&&data.user?data.user.role:null;}catch(error){return null;}
+}
+function openRequestForm(tutor,card,button){
+  if(currentRole!=="learner"){
+    window.location.href=currentRole==="tutor"?"/dashboard.html":"/login.html?next="+encodeURIComponent("/tutors.html");
+    return;
+  }
+  if(card.querySelector(".request-form"))return;
+  const form=document.createElement("form");form.className="request-form";
+  const makeField=(labelText,name,placeholder,required,multiline)=>{
+    const label=document.createElement("label");label.textContent=labelText;
+    const field=document.createElement(multiline?"textarea":"input");field.name=name;field.placeholder=placeholder;field.required=!!required;
+    label.appendChild(field);form.appendChild(label);return field;
+  };
+  const language=makeField("Language you want to learn","language","e.g. Swahili",true,false);
+  if(Array.isArray(tutor.languages)&&tutor.languages.length){language.placeholder="Teacher offers: "+tutor.languages.join(", ");language.value=tutor.languages[0];}
+  makeField("Your learning goals","learningGoals","What would you like to achieve?",false,true);
+  makeField("Preferred schedule","preferredSchedule","e.g. Weekdays after 5 pm",false,false);
+  makeField("Message to teacher","message","Introduce yourself or add details",false,true);
+  const status=document.createElement("p");status.className="request-status";status.setAttribute("role","status");form.appendChild(status);
+  const submit=document.createElement("button");submit.type="submit";submit.textContent="Send lesson request";form.appendChild(submit);
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="request-cancel";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{form.remove();button.hidden=false;});form.appendChild(cancel);
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();submit.disabled=true;submit.textContent="Sending...";
+    try{
+      const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,language:language.value,learningGoals:form.elements.learningGoals.value,preferredSchedule:form.elements.preferredSchedule.value,message:form.elements.message.value})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not send your request.");
+      status.textContent=data.message||"Request sent successfully.";submit.remove();cancel.textContent="Close";cancel.className="";cancel.onclick=()=>form.remove();
+    }catch(error){status.textContent=error.message;submit.disabled=false;submit.textContent="Send lesson request";}
+  });
+  button.hidden=true;card.appendChild(form);language.focus();
 }
 async function loadTutors(){
   const button=document.getElementById("searchButton");
@@ -104,7 +152,7 @@ async function loadTutors(){
   }finally{button.disabled=false;}
 }
 form.addEventListener("submit",event=>{event.preventDefault();loadTutors();});
-loadTutors();
+getCurrentRole().then(role=>{currentRole=role;loadTutors();});
 </script>
 </body>
 </html>

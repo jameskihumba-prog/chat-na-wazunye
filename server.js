@@ -701,6 +701,69 @@ app.get(
 );
 
 // =====================================================
+// LEARNER SENDS A DIRECT REQUEST TO A TEACHER
+// Free feature. The selected teacher receives the request.
+// =====================================================
+
+app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
+  const tutorId = validId(req.body && req.body.tutorId);
+  const language = cleanText(req.body && req.body.language, 100);
+  const learningGoals = cleanText(req.body && req.body.learningGoals, 2000);
+  const preferredSchedule = cleanText(req.body && req.body.preferredSchedule, 500);
+  const message = cleanText(req.body && req.body.message, 1500);
+  if (!tutorId) return res.status(400).json({ error: "Choose a valid teacher." });
+  if (!language) return res.status(400).json({ error: "Choose the language you want to learn." });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const teacherResult = await client.query(
+      `SELECT id, full_name FROM users WHERE id = $1 AND role = 'tutor'`,
+      [tutorId]
+    );
+    if (!teacherResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "That teacher could not be found." });
+    }
+    const duplicate = await client.query(
+      `SELECT id FROM tutor_lesson_requests
+       WHERE learner_id = $1 AND tutor_id = $2 AND language = $3 AND status = 'pending'
+       LIMIT 1`,
+      [req.session.user.id, tutorId, language]
+    );
+    if (duplicate.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "You already have a pending request to this teacher for that language." });
+    }
+    const created = await client.query(
+      `INSERT INTO tutor_lesson_requests
+       (learner_id, tutor_id, language, learning_goals, preferred_schedule, message)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, language, status, created_at`,
+      [req.session.user.id, tutorId, language, learningGoals, preferredSchedule, message]
+    );
+    await client.query(
+      `INSERT INTO notifications (user_id, title, message, notification_type, related_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [tutorId, "New lesson request", "A learner has requested lessons in " + language + ". Open your dashboard to review the request.", "lesson_request", created.rows[0].id]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({
+      message: "Your lesson request has been sent to " + teacherResult.rows[0].full_name + ".",
+      request: created.rows[0]
+    });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {
+      console.error("Lesson request rollback error:", rollbackError.message);
+    }
+    console.error("Create direct lesson request error:", error.message);
+    return res.status(500).json({ error: "Unable to send your lesson request. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
+// =====================================================
 // TEACHER VIEWS THEIR OWN PROFILE
 // Free feature.
 // =====================================================
