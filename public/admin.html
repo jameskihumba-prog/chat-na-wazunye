@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach & Earn | Admin</title>
+<style>
+:root{--green:#087b50;--dark:#123d30;--bg:#f3f7f4;--border:#dce7df;--muted:#66756c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#1c2b23}
+header{background:var(--dark);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header strong{font-size:20px}button{border:0;border-radius:8px;padding:10px 14px;background:var(--green);color:white;font-weight:700;cursor:pointer}
+main{max-width:1200px;margin:24px auto;padding:0 16px}.intro{margin-bottom:18px}.intro p{color:var(--muted)}
+#notice{padding:12px;background:#fff3d8;border-radius:8px;margin:12px 0;display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+.card,.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 3px 12px #102a4308}
+.card small{color:var(--muted)}.card b{display:block;font-size:27px;color:var(--green);margin-top:7px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+nav button{background:#e1eee6;color:var(--dark)}nav button.active{background:var(--green);color:white}
+.panel{overflow:hidden}.panel h2{margin-top:0}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:10px;border-bottom:1px solid #edf1ed;font-size:13px;vertical-align:top}th{background:#f1f7f3;color:var(--dark)}.muted{color:var(--muted)}
+@media(max-width:560px){header{padding:14px}header strong{font-size:16px}main{margin:14px auto;padding:0 10px}.card{padding:12px}.card b{font-size:23px}}
+</style>
+</head>
+<body>
+<header><strong>Teach & Earn · Admin</strong><button id="logout">Log Out</button></header>
+<main>
+<section class="intro"><h1>Platform overview</h1><p>Private administration area. Records are visible only to an authorized administrator.</p></section>
+<div id="notice" role="status"></div>
+<section class="cards" id="cards"><div class="card">Loading platform totals…</div></section>
+<nav id="tabs">
+<button class="active" data-view="users">Users</button>
+<button data-view="lesson-requests">Tutor requests</button>
+<button data-view="learner-requests">Learner listings</button>
+<button data-view="payments">Payments</button>
+<button data-view="memberships">Tutor packages</button>
+<button data-view="withdrawals">Withdrawals</button>
+</nav>
+<section class="panel"><h2 id="tableTitle">Users</h2><div class="table-wrap" id="tableArea">Loading…</div></section>
+<p class="muted">This first version is view-only. Approving withdrawals, changing payments, or suspending accounts will be added only with audited, protected actions.</p>
+</main>
+<script>
+const notice=document.getElementById("notice"),cards=document.getElementById("cards"),tableArea=document.getElementById("tableArea"),tableTitle=document.getElementById("tableTitle");
+const labels={users:"Users", "lesson-requests":"Direct tutor requests","learner-requests":"Learner marketplace listings",payments:"Payment records",memberships:"Tutor memberships",withdrawals:"Withdrawal requests"};
+const columns={
+users:["id","full_name","email","phone","country","role","created_at"],
+"lesson-requests":["id","learner_name","learner_email","tutor_name","tutor_email","language","learning_goals","preferred_schedule","message","status","created_at"],
+"learner-requests":["id","learner_name","learner_email","subject","country","budget","currency","languages","availability","preferred_schedule","description","active","created_at"],
+memberships:["id","tutor_name","tutor_email","package_name","amount","daily_limit","status","starts_at","expires_at"],
+withdrawals:["id","tutor_name","tutor_email","amount","currency","method","status","reference","admin_note","created_at"],
+payments:["record_type","id","learner_name","tutor_name","tutor_email","package_name","amount","amount_kes","currency","status","payment_reference","mpesa_receipt_number","created_at","verified_at"]
+};
+function safe(value){if(value===null||value===undefined||value==="")return "—";if(Array.isArray(value))return value.join(", ");if(typeof value==="object")return JSON.stringify(value);return String(value)}
+function cell(value){const td=document.createElement("td");td.textContent=safe(value);return td}
+function renderTable(view,data){
+ tableTitle.textContent=labels[view];tableArea.replaceChildren();
+ let rows=[];
+ if(view==="payments"){rows=[...(data.lessonPayments||[]).map(x=>({...x,record_type:"Lesson payment"})),...(data.membershipPayments||[]).map(x=>({...x,record_type:"Tutor package"}))]}
+ else rows=data[view==="lesson-requests"||view==="learner-requests"?"requests":view]||[];
+ if(!rows.length){tableArea.textContent="No records found.";return}
+ const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
+ columns[view].forEach(key=>{const th=document.createElement("th");th.textContent=key.replace(/_/g," ");hr.appendChild(th)});thead.appendChild(hr);table.appendChild(thead);
+ const tbody=document.createElement("tbody");
+ rows.forEach(row=>{const tr=document.createElement("tr");columns[view].forEach(key=>tr.appendChild(cell(row[key])));tbody.appendChild(tr)});
+ table.appendChild(tbody);tableArea.appendChild(table);
+}
+async function api(path){const r=await fetch("/api/admin/"+path,{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const d=await r.json();if(!r.ok){if(r.status===401)location.href="/login.html";throw new Error(d.error||"Could not load admin data.")}return d}
+async function loadOverview(){const d=await api("overview");const names={users:"All users",tutors:"Tutors",learners:"Learners",activeTutorMemberships:"Active tutor packages",directLessonRequests:"Direct lesson requests",pendingLessonRequests:"Pending requests",learnerMarketplaceRequests:"Learner listings",lessons:"Lessons",generalPayments:"Lesson payments",successfulMembershipPayments:"Successful package payments",pendingMembershipPayments:"Pending package payments",withdrawalsPending:"Pending withdrawals"};cards.replaceChildren();Object.entries(names).forEach(([key,label])=>{const c=document.createElement("div");c.className="card";const s=document.createElement("small");s.textContent=label;const b=document.createElement("b");b.textContent=safe(d.overview[key]);c.append(s,b);cards.appendChild(c)})}
+async function loadView(view){try{tableArea.textContent="Loading…";const d=await api(view);renderTable(view,d);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));notice.style.display="none"}catch(e){notice.textContent=e.message;notice.style.display="block";tableArea.textContent="Unable to load records."}}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)loadView(b.dataset.view)});
+document.getElementById("logout").addEventListener("click",async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});location.href="/login.html"});
+(async()=>{try{await loadOverview();await loadView("users")}catch(e){notice.textContent=e.message;notice.style.display="block"}})();
+</script>
+</body></html>
