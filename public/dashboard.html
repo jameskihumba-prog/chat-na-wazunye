@@ -1766,6 +1766,11 @@ function openLearnerRequestModal(request){
       button.className="button"+(nextStatus==="declined"?" secondary":"");
       button.textContent=nextStatus==="accepted"?"Accept request":"Decline request";
       button.addEventListener("click",async()=>{
+        if(nextStatus==="accepted"&&!teacherMembershipActive){
+          closeLearnerRequestModal();
+          openPackageConfirmModal();
+          return;
+        }
         button.disabled=true;
         try{
           const update=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{
