@@ -20,6 +20,16 @@ const PACKAGES = {
 
 const REWARD_USD = 3;
 
+const AVAILABILITY_OPTIONS = [
+  "Available on Thursdays",
+  "Available on weekends",
+  "Free on the evenings",
+  "Am a morning person",
+  "Free when you are",
+  "I like to have a schedule",
+  "Available next week"
+];
+
 // =====================================================
 // BASIC CONFIGURATION
 // =====================================================
@@ -65,6 +75,13 @@ app.get("/", (req, res) => {
 
 function cleanText(value, maxLength = 500) {
   return String(value || "").trim().slice(0, maxLength);
+}
+
+function cleanAvailabilityOptions(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.map(item => cleanText(item, 80)))].filter(item =>
+    AVAILABILITY_OPTIONS.includes(item)
+  );
 }
 
 function validId(value) {
@@ -538,6 +555,10 @@ app.get("/api/profile/basic", requireLogin, async (req, res) => {
            THEN COALESCE(tp.languages, ARRAY[]::text[])
            ELSE COALESCE(lp.languages_wanted, ARRAY[]::text[])
          END AS languages
+         ,CASE WHEN u.role = 'tutor'
+           THEN COALESCE(tp.availability_options, ARRAY[]::text[])
+           ELSE COALESCE(lp.availability_options, ARRAY[]::text[])
+         END AS availability_options
        FROM users u
        LEFT JOIN tutor_profiles tp ON tp.user_id = u.id
        LEFT JOIN learner_profiles lp ON lp.user_id = u.id
@@ -555,6 +576,7 @@ app.get("/api/profile/basic", requireLogin, async (req, res) => {
 app.put("/api/profile/basic", requireLogin, async (req, res) => {
   const fullName = cleanText(req.body && req.body.fullName, 150);
   const languages = cleanLanguages(req.body && req.body.languages);
+  const availabilityOptions = cleanAvailabilityOptions(req.body && req.body.availabilityOptions);
   if (!fullName) return res.status(400).json({ error: "Enter your full name." });
 
   const client = await pool.connect();
@@ -572,19 +594,21 @@ app.put("/api/profile/basic", requireLogin, async (req, res) => {
     const user = userResult.rows[0];
     if (user.role === "tutor") {
       await client.query(
-        `INSERT INTO tutor_profiles (user_id, languages)
-         VALUES ($1, $2)
+        `INSERT INTO tutor_profiles (user_id, languages, availability_options)
+         VALUES ($1, $2, $3)
          ON CONFLICT (user_id)
-         DO UPDATE SET languages = EXCLUDED.languages`,
-        [user.id, languages]
+         DO UPDATE SET languages = EXCLUDED.languages,
+                       availability_options = EXCLUDED.availability_options`,
+        [user.id, languages, availabilityOptions]
       );
     } else {
       await client.query(
-        `INSERT INTO learner_profiles (user_id, languages_wanted)
-         VALUES ($1, $2)
+        `INSERT INTO learner_profiles (user_id, languages_wanted, availability_options)
+         VALUES ($1, $2, $3)
          ON CONFLICT (user_id)
-         DO UPDATE SET languages_wanted = EXCLUDED.languages_wanted`,
-        [user.id, languages]
+         DO UPDATE SET languages_wanted = EXCLUDED.languages_wanted,
+                       availability_options = EXCLUDED.availability_options`,
+        [user.id, languages, availabilityOptions]
       );
     }
     await client.query("COMMIT");
@@ -594,7 +618,7 @@ app.put("/api/profile/basic", requireLogin, async (req, res) => {
     });
     res.json({
       message: "Your name and language preferences have been updated.",
-      profile: { full_name: user.full_name, role: user.role, languages }
+      profile: { full_name: user.full_name, role: user.role, languages, availability_options: availabilityOptions }
     });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) {
@@ -675,6 +699,7 @@ app.get(
            r.language,
            r.learning_goals,
            r.preferred_schedule,
+           r.availability_options,
            r.message,
            r.status,
            r.created_at,
@@ -710,6 +735,7 @@ app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
   const language = cleanText(req.body && req.body.language, 100);
   const learningGoals = cleanText(req.body && req.body.learningGoals, 2000);
   const preferredSchedule = cleanText(req.body && req.body.preferredSchedule, 500);
+  const availabilityOptions = cleanAvailabilityOptions(req.body && req.body.availabilityOptions);
   const message = cleanText(req.body && req.body.message, 1500);
   if (!tutorId) return res.status(400).json({ error: "Choose a valid teacher." });
   if (!language) return res.status(400).json({ error: "Choose the language you want to learn." });
@@ -737,10 +763,10 @@ app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
     }
     const created = await client.query(
       `INSERT INTO tutor_lesson_requests
-       (learner_id, tutor_id, language, learning_goals, preferred_schedule, message)
-       VALUES ($1, $2, $3, $4, $5, $6)
+       (learner_id, tutor_id, language, learning_goals, preferred_schedule, availability_options, message)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, language, status, created_at`,
-      [req.session.user.id, tutorId, language, learningGoals, preferredSchedule, message]
+      [req.session.user.id, tutorId, language, learningGoals, preferredSchedule, availabilityOptions, message]
     );
     await client.query(
       `INSERT INTO notifications (user_id, title, message, notification_type, related_id)
@@ -888,6 +914,7 @@ app.get(
            r.language,
            r.learning_goals,
            r.preferred_schedule,
+           r.availability_options,
            r.message,
            r.status,
            r.created_at,
@@ -1033,7 +1060,8 @@ app.get("/api/tutors", async (req, res) => {
          tp.hourly_rate,
          tp.profile_description,
          tp.teaching_experience,
-         tp.availability
+         tp.availability,
+         tp.availability_options
        FROM users u
        JOIN tutor_profiles tp ON tp.user_id = u.id
        WHERE u.role = 'tutor'
