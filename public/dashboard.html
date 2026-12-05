@@ -676,6 +676,39 @@ th {
   margin-bottom: 9px;
 }
 
+/* TEACHER REQUEST DETAILS POPUPS */
+.request-list{display:grid;gap:8px}
+.request-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fbfdfb}
+.request-summary-copy{min-width:0}
+.request-summary-copy strong{display:block;color:var(--dark);font-size:13px;overflow-wrap:anywhere}
+.request-summary-copy span{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.request-summary-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.request-status{font-size:10px;font-weight:800;color:#79530d;background:#fff0d1;border-radius:20px;padding:4px 8px}
+.request-status.accepted{color:#17633a;background:#e0f5e8}
+.request-status.declined{color:#8a3434;background:#fdeaea}
+.request-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(7,29,19,.58);display:flex;align-items:center;justify-content:center;padding:16px}
+.request-modal-backdrop[hidden]{display:none!important}
+.request-modal{width:min(100%,460px);max-height:min(86vh,680px);overflow-y:auto;background:#fff;border-radius:16px;padding:19px;box-shadow:0 18px 55px rgba(0,0,0,.24)}
+.request-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.request-modal-head h2{margin:0;font-size:18px}
+.request-modal-close{border:0;background:#edf5ef;color:var(--dark);border-radius:8px;width:32px;height:32px;font-size:20px;cursor:pointer;flex-shrink:0}
+.request-detail{padding:10px 11px;margin:7px 0;border:1px solid var(--border);border-radius:9px;background:#f8fbf9}
+.request-detail small{display:block;color:var(--muted);font-size:10px;font-weight:700;margin-bottom:3px}
+.request-detail p{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+.request-modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.request-package-prompt{margin-top:15px;padding:13px;border:1px solid #f0dfb0;border-radius:11px;background:#fff9e9}
+.request-package-prompt p{font-size:12px;color:#765316;margin-bottom:9px}
+.request-package-prompt .button{min-width:95px}
+.request-confirm-actions{display:flex;gap:9px;margin-top:16px}
+.request-confirm-actions .button{flex:1}
+@media(max-width:520px){
+ .request-summary{align-items:flex-start;padding:10px;gap:8px}
+ .request-summary-actions{flex-direction:column;align-items:stretch}
+ .request-summary-actions .button{padding:8px 9px;font-size:10px}
+ .request-modal{padding:15px;border-radius:13px}
+ .request-modal-head h2{font-size:16px}
+}
+
 /* FOOTER */
 
 footer {
@@ -1251,6 +1284,35 @@ footer {
 
 </main>
 
+<div id="learnerRequestModal" class="request-modal-backdrop" hidden>
+  <section class="request-modal" role="dialog" aria-modal="true" aria-labelledby="requestModalTitle">
+    <div class="request-modal-head">
+      <h2 id="requestModalTitle">Learner request</h2>
+      <button class="request-modal-close" type="button" data-close-request-modal aria-label="Close">×</button>
+    </div>
+    <div id="requestModalDetails"></div>
+    <div id="requestModalActions" class="request-modal-actions"></div>
+    <div id="requestPackagePrompt" class="request-package-prompt" hidden>
+      <p><strong>Want to respond to learners and unlock teacher features?</strong><br>Start by selecting a membership package.</p>
+      <button type="button" class="button gold" id="openPackageConfirm">Start</button>
+    </div>
+  </section>
+</div>
+<div id="packageConfirmModal" class="request-modal-backdrop" hidden>
+  <section class="request-modal" role="dialog" aria-modal="true" aria-labelledby="packageConfirmTitle">
+    <div class="request-modal-head">
+      <h2 id="packageConfirmTitle">Select a package</h2>
+      <button class="request-modal-close" type="button" data-close-package-confirm aria-label="Close">×</button>
+    </div>
+    <p>Do you want to select a package?</p>
+    <div class="request-confirm-actions">
+      <button type="button" class="button" id="confirmSelectPackage">Sure</button>
+      <button type="button" class="button secondary" data-close-package-confirm>Not now</button>
+    </div>
+  </section>
+</div>
+
+
 <footer>
   Teach & Earn — Learn Languages. Connect Globally.
 </footer>
@@ -1566,6 +1628,7 @@ function renderTeacherData(data, loggedInUser) {
 
   const membership = data.membership;
   const active = Boolean(data.membershipActive && membership);
+  teacherMembershipActive = active;
 
   const membershipStatus =
     document.getElementById("membershipStatus");
@@ -1673,38 +1736,102 @@ function renderTeacherData(data, loggedInUser) {
 
 /* DIRECT LESSON REQUESTS */
 function appendRequestText(parent,tag,value){const node=document.createElement(tag);node.textContent=value||"";parent.appendChild(node);return node;}
+let teacherMembershipActive=false;
+let selectedTeacherRequest=null;
+
+function closeLearnerRequestModal(){document.getElementById("learnerRequestModal").hidden=true;selectedTeacherRequest=null;}
+function closePackageConfirmModal(){document.getElementById("packageConfirmModal").hidden=true;}
+function openPackageConfirmModal(){document.getElementById("packageConfirmModal").hidden=false;}
+function addRequestDetail(parent,label,value){
+  const wrap=document.createElement("div");wrap.className="request-detail";
+  appendRequestText(wrap,"small",label);appendRequestText(wrap,"p",value||"Not provided");
+  parent.appendChild(wrap);
+}
+function openLearnerRequestModal(request){
+  selectedTeacherRequest=request;
+  const details=document.getElementById("requestModalDetails");
+  const actions=document.getElementById("requestModalActions");
+  details.replaceChildren();actions.replaceChildren();
+  document.getElementById("requestModalTitle").textContent=request.learner_name||"Learner details";
+  addRequestDetail(details,"Learner",request.learner_name||"Learner");
+  addRequestDetail(details,"Country",request.learner_country||"Not provided");
+  addRequestDetail(details,"Wants to learn",request.language);
+  addRequestDetail(details,"Learning goals and needs",request.learning_goals);
+  addRequestDetail(details,"Preferred schedule",request.preferred_schedule);
+  addRequestDetail(details,"Message from learner",request.message);
+  addRequestDetail(details,"Request status",String(request.status||"pending").toUpperCase());
+  if(request.status==="pending"){
+    ["accepted","declined"].forEach(nextStatus=>{
+      const button=document.createElement("button");button.type="button";
+      button.className="button"+(nextStatus==="declined"?" secondary":"");
+      button.textContent=nextStatus==="accepted"?"Accept request":"Decline request";
+      button.addEventListener("click",async()=>{
+        button.disabled=true;
+        try{
+          const update=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{
+            method:"PATCH",credentials:"same-origin",
+            headers:{"Content-Type":"application/json","Accept":"application/json"},
+            body:JSON.stringify({status:nextStatus})
+          });
+          const result=await update.json();
+          if(!update.ok)throw new Error(result.error||"Could not update request.");
+          closeLearnerRequestModal();await loadTeacherLessonRequests();
+          showMessage("Request "+nextStatus+".","success");
+        }catch(error){button.disabled=false;showMessage(error.message,"warning");}
+      });
+      actions.appendChild(button);
+    });
+  }
+  document.getElementById("requestPackagePrompt").hidden=teacherMembershipActive;
+  document.getElementById("learnerRequestModal").hidden=false;
+}
 async function loadLearnerLessonRequests(){
   const root=document.getElementById("learnerRequestsList");
   try{
-    const response=await fetch("/api/learner/lesson-requests",{credentials:"same-origin",cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
+    const response=await fetch("/api/learner/lesson-requests",{credentials:"same-origin",cache:"no-store"});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
     root.replaceChildren();
     if(!data.requests||!data.requests.length){root.className="empty";root.textContent="You have not sent any lesson requests yet. Browse tutors to get started.";return;}
     root.className="";
-    data.requests.forEach(request=>{const card=document.createElement("article");card.className="panel";appendRequestText(card,"h3",request.teacher_name||"Teacher");appendRequestText(card,"p","Language: "+request.language);if(request.learning_goals)appendRequestText(card,"p","Goals: "+request.learning_goals);if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);appendRequestText(card,"p","Status: "+String(request.status||"pending").toUpperCase());root.appendChild(card);});
+    data.requests.forEach(request=>{
+      const card=document.createElement("article");card.className="panel";
+      appendRequestText(card,"h3",request.teacher_name||"Teacher");
+      appendRequestText(card,"p","Language: "+request.language);
+      if(request.learning_goals)appendRequestText(card,"p","Goals: "+request.learning_goals);
+      if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);
+      appendRequestText(card,"p","Status: "+String(request.status||"pending").toUpperCase());root.appendChild(card);
+    });
   }catch(error){root.className="empty";root.textContent=error.message;}
 }
 async function loadTeacherLessonRequests(){
   const root=document.getElementById("teacherRequestsList");
   try{
-    const response=await fetch("/api/tutor/lesson-requests",{credentials:"same-origin",cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
+    const response=await fetch("/api/tutor/lesson-requests",{credentials:"same-origin",cache:"no-store"});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
     root.replaceChildren();
     if(!data.requests||!data.requests.length){root.className="empty";root.textContent="No learner requests yet. New requests will appear here.";return;}
-    root.className="";
+    root.className="request-list";
     data.requests.forEach(request=>{
-      const card=document.createElement("article");card.className="panel";appendRequestText(card,"h3",request.learner_name||"Learner");appendRequestText(card,"p","Language: "+request.language);
-      if(request.learning_goals)appendRequestText(card,"p","Learning goals: "+request.learning_goals);
-      if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);
-      if(request.message)appendRequestText(card,"p","Message: "+request.message);
-      appendRequestText(card,"p","Status: "+String(request.status||"pending").toUpperCase());
-      if(request.status==="pending"){
-        const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";actions.style.marginTop="10px";
-        ["accepted","declined"].forEach(nextStatus=>{const button=document.createElement("button");button.type="button";button.className="button"+(nextStatus==="declined"?" secondary":"");button.textContent=nextStatus==="accepted"?"Accept":"Decline";button.addEventListener("click",async()=>{button.disabled=true;try{const update=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({status:nextStatus})});const result=await update.json();if(!update.ok)throw new Error(result.error||"Could not update request.");await loadTeacherLessonRequests();}catch(error){button.disabled=false;showMessage(error.message,"warning");}});actions.appendChild(button);});
-        card.appendChild(actions);
-      }
-      root.appendChild(card);
+      const card=document.createElement("article");card.className="request-summary";
+      const copy=document.createElement("div");copy.className="request-summary-copy";
+      appendRequestText(copy,"strong",request.learner_name||"Learner");
+      appendRequestText(copy,"span",(request.language||"Language not specified")+" · "+formatDate(request.created_at));
+      const actions=document.createElement("div");actions.className="request-summary-actions";
+      const status=document.createElement("span");status.className="request-status "+String(request.status||"pending");status.textContent=String(request.status||"pending").toUpperCase();actions.appendChild(status);
+      const view=document.createElement("button");view.type="button";view.className="button secondary";view.textContent="View learner";
+      view.addEventListener("click",()=>openLearnerRequestModal(request));actions.appendChild(view);
+      card.append(copy,actions);root.appendChild(card);
     });
   }catch(error){root.className="empty";root.textContent=error.message;}
 }
+
+document.querySelectorAll("[data-close-request-modal]").forEach(button=>button.addEventListener("click",closeLearnerRequestModal));
+document.getElementById("learnerRequestModal").addEventListener("click",event=>{if(event.target.id==="learnerRequestModal")closeLearnerRequestModal();});
+document.getElementById("openPackageConfirm").addEventListener("click",openPackageConfirmModal);
+document.querySelectorAll("[data-close-package-confirm]").forEach(button=>button.addEventListener("click",closePackageConfirmModal));
+document.getElementById("packageConfirmModal").addEventListener("click",event=>{if(event.target.id==="packageConfirmModal")closePackageConfirmModal();});
+document.getElementById("confirmSelectPackage").addEventListener("click",()=>{window.location.href="/packages.html";});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeLearnerRequestModal();closePackageConfirmModal();}});
 
 /* LOAD DASHBOARD */
 
