@@ -118,8 +118,11 @@ function openRequestForm(tutor,card,button){
     const field=document.createElement(multiline?"textarea":"input");field.name=name;field.placeholder=placeholder;field.required=!!required;
     label.appendChild(field);form.appendChild(label);return field;
   };
-  const language=makeField("Language you want to learn","language","e.g. Swahili",true,false);
-  if(Array.isArray(tutor.languages)&&tutor.languages.length){language.placeholder="Teacher offers: "+tutor.languages.join(", ");language.value=tutor.languages[0];}
+  const matchingLanguages=Array.isArray(tutor.matching_languages)?tutor.matching_languages:[];
+  const languageNotice=document.createElement("div");
+  languageNotice.className="request-status";
+  languageNotice.textContent="Matched language: "+(matchingLanguages[0]||"Your selected learning language");
+  form.appendChild(languageNotice);
   makeField("Your learning goals","learningGoals","What would you like to achieve?",false,true);
   const availabilityLabel=document.createElement("div");availabilityLabel.className="request-availability-label";availabilityLabel.textContent="When are you available? Select all that apply.";form.appendChild(availabilityLabel);
   const availabilityBox=document.createElement("div");availabilityBox.className="request-availability";form.appendChild(availabilityBox);
@@ -137,12 +140,12 @@ function openRequestForm(tutor,card,button){
   form.addEventListener("submit",async event=>{
     event.preventDefault();submit.disabled=true;submit.textContent="Sending...";
     try{
-      const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,language:language.value,learningGoals:form.elements.learningGoals.value,preferredSchedule:"",availabilityOptions:Array.from(form.querySelectorAll('input[name="availabilityOptions"]:checked')).map(input=>input.value),message:form.elements.message.value})});
+      const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,learningGoals:form.elements.learningGoals.value,preferredSchedule:"",availabilityOptions:Array.from(form.querySelectorAll('input[name="availabilityOptions"]:checked')).map(input=>input.value),message:form.elements.message.value})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not send your request.");
       status.textContent=data.message||"Request sent successfully.";submit.remove();cancel.textContent="Close";cancel.className="";cancel.onclick=()=>form.remove();
     }catch(error){status.textContent=error.message;submit.disabled=false;submit.textContent="Send lesson request";}
   });
-  button.hidden=true;card.appendChild(form);language.focus();
+  button.hidden=true;card.appendChild(form);
 }
 async function loadTutors(){
   const button=document.getElementById("searchButton");
