@@ -192,6 +192,13 @@ function openRequestForm(tutor,card,button){
   button.hidden=true;card.appendChild(form);
 }
 async function loadTutors(){
+  if(currentRole==="tutor"){
+    form.hidden=true;
+    grid.replaceChildren();
+    addText(grid,"div","empty","Teacher directory is private. Teacher accounts cannot browse other teachers' profiles. Learners can use this directory to find tutors.");
+    statusText.textContent="Teacher profiles are not available to teacher accounts.";
+    return;
+  }
   const button=document.getElementById("searchButton");
   button.disabled=true;
   statusText.textContent="Loading tutor profiles...";
