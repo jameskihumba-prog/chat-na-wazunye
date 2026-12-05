@@ -28,6 +28,10 @@
     .request-form{display:grid;gap:8px;margin-top:12px;padding:12px;background:#f3f8f5;border:1px solid #dcebe1;border-radius:10px}
     .request-form label{font-size:12px;font-weight:700;color:#06452f}
     .request-form input,.request-form textarea{width:100%;padding:9px;border:1px solid #d5e2d9;border-radius:7px;font:inherit;font-size:13px}
+    .request-availability{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:5px}
+    .request-availability label{display:flex;align-items:center;gap:7px;padding:7px;background:#fff;border:1px solid #e2eee6;border-radius:7px;font-size:11px}
+    .request-availability input{width:auto;margin:0;accent-color:#176b55}
+    @media(max-width:480px){.request-availability{grid-template-columns:1fr}}
     .request-form textarea{min-height:65px;resize:vertical}
     .request-form button{padding:10px;border:0;border-radius:8px;background:#06452f;color:#fff;font-weight:700;cursor:pointer}
     .request-form .request-cancel{background:#e4eee8;color:#18372b}
@@ -87,6 +91,9 @@ function render(tutors){
     if(tutor.profile_description)addText(card,"p","description",tutor.profile_description);
     if(tutor.teaching_experience)addText(card,"p","meta","Experience: "+tutor.teaching_experience);
     if(tutor.availability)addText(card,"p","meta","Availability: "+tutor.availability);
+    if(Array.isArray(tutor.availability_options)&&tutor.availability_options.length){
+      addText(card,"p","meta","Usually available: "+tutor.availability_options.join(" · "));
+    }
     const requestButton=document.createElement("button");
     requestButton.type="button";
     requestButton.className="request-button";
@@ -115,7 +122,15 @@ function openRequestForm(tutor,card,button){
   const language=makeField("Language you want to learn","language","e.g. Swahili",true,false);
   if(Array.isArray(tutor.languages)&&tutor.languages.length){language.placeholder="Teacher offers: "+tutor.languages.join(", ");language.value=tutor.languages[0];}
   makeField("Your learning goals","learningGoals","What would you like to achieve?",false,true);
-  makeField("Preferred schedule","preferredSchedule","e.g. Weekdays after 5 pm",false,false);
+  const availabilityLabel=document.createElement("div");availabilityLabel.className="request-availability-label";availabilityLabel.textContent="When are you available? Select all that apply.";form.appendChild(availabilityLabel);
+  const availabilityBox=document.createElement("div");availabilityBox.className="request-availability";form.appendChild(availabilityBox);
+  const availabilityOptions=["Available on Thursdays","Available on weekends","Free on the evenings","Am a morning person","Free when you are","I like to have a schedule","Available next week"];
+  availabilityOptions.forEach(option=>{
+    const label=document.createElement("label");
+    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.name="availabilityOptions";checkbox.value=option;
+    const text=document.createElement("span");text.textContent=option;label.append(checkbox,text);availabilityBox.appendChild(label);
+  });
+
   makeField("Message to teacher","message","Introduce yourself or add details",false,true);
   const status=document.createElement("p");status.className="request-status";status.setAttribute("role","status");form.appendChild(status);
   const submit=document.createElement("button");submit.type="submit";submit.textContent="Send lesson request";form.appendChild(submit);
@@ -123,7 +138,7 @@ function openRequestForm(tutor,card,button){
   form.addEventListener("submit",async event=>{
     event.preventDefault();submit.disabled=true;submit.textContent="Sending...";
     try{
-      const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,language:language.value,learningGoals:form.elements.learningGoals.value,preferredSchedule:form.elements.preferredSchedule.value,message:form.elements.message.value})});
+      const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,language:language.value,learningGoals:form.elements.learningGoals.value,preferredSchedule:"",availabilityOptions:Array.from(form.querySelectorAll('input[name="availabilityOptions"]:checked')).map(input=>input.value),message:form.elements.message.value})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not send your request.");
       status.textContent=data.message||"Request sent successfully.";submit.remove();cancel.textContent="Close";cancel.className="";cancel.onclick=()=>form.remove();
     }catch(error){status.textContent=error.message;submit.disabled=false;submit.textContent="Send lesson request";}
