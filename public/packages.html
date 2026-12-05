@@ -1142,33 +1142,235 @@
       }
     });
 
-    function choosePackage(packageName) {
-      const message = document.getElementById("message");
+    
+<script>
+  // ==========================================
+  // TEACH & EARN PACKAGE PAYMENT - DARAJA STK
+  // ==========================================
 
-      const prices = {
-        Basic: "KES 100",
-        Plus: "KES 300",
-        Premium: "KES 600"
-      };
+  let paymentCheckTimer = null;
 
-      if (!prices[packageName]) {
-        message.textContent = "Please select a valid package.";
-        message.classList.add("show");
-        return;
+  document.addEventListener("DOMContentLoaded", function () {
+    // Current year
+    const yearElement = document.getElementById("year");
+
+    if (yearElement) {
+      yearElement.textContent = new Date().getFullYear();
+    }
+
+    // Welcome message after registration
+    const welcomeParams = new URLSearchParams(
+      window.location.search
+    );
+
+    if (welcomeParams.get("welcome") === "first-income") {
+      const welcomeMessage = document.getElementById(
+        "firstIncomeWelcome"
+      );
+
+      if (welcomeMessage) {
+        welcomeMessage.hidden = false;
+
+        setTimeout(function () {
+          welcomeMessage.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+        }, 250);
+      }
+    }
+  });
+
+  // ==========================================
+  // START PACKAGE PAYMENT
+  // ==========================================
+
+  async function choosePackage(packageName) {
+    const message = document.getElementById("message");
+
+    const prices = {
+      Basic: 100,
+      Plus: 300,
+      Premium: 600
+    };
+
+    if (!prices[packageName]) {
+      message.textContent = "Please select a valid package.";
+      message.classList.add("show");
+      return;
+    }
+
+    const phone = prompt(
+      "Enter your M-Pesa phone number (e.g. 0712345678):"
+    );
+
+    if (phone === null) return;
+
+    const cleanPhone = phone.replace(/[\s-]/g, "");
+
+    if (!/^(?:0[17]\d{8}|\+?254[17]\d{8})$/.test(cleanPhone)) {
+      message.textContent =
+        "Please enter a valid Kenyan M-Pesa number, e.g. 0712345678.";
+
+      message.classList.add("show");
+      return;
+    }
+
+    if (paymentCheckTimer) {
+      clearInterval(paymentCheckTimer);
+      paymentCheckTimer = null;
+    }
+
+    message.textContent = "Connecting securely to M-Pesa. Please wait...";
+    message.classList.add("show");
+
+    message.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+
+    try {
+      const response = await fetch("/api/membership/checkout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          packageName: packageName,
+          phone: cleanPhone
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Unable to start M-Pesa payment."
+        );
+      }
+
+      if (!data.checkoutRequestId) {
+        throw new Error(
+          "Payment request was received without a checkout reference."
+        );
       }
 
       message.textContent =
-        "You selected " + packageName + " (" + prices[packageName] +
-        " per month). This is currently a preview only. Payment checkout " +
-        "and membership activation are not yet available. You will not be charged.";
+        "M-Pesa request sent for " +
+        packageName +
+        " (KES " +
+        prices[packageName] +
+        "). Check your phone and enter your M-Pesa PIN. " +
+        "Keep this page open while we verify your payment.";
 
+      checkMembershipPayment(data.checkoutRequestId);
+
+    } catch (error) {
+      message.textContent = error.message;
       message.classList.add("show");
-
-      message.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
     }
+  }
+
+  // ==========================================
+  // CHECK PAYMENT STATUS
+  // ==========================================
+
+  function checkMembershipPayment(checkoutRequestId) {
+    let attempts = 0;
+    const maxAttempts = 30;
+
+    paymentCheckTimer = setInterval(async function () {
+      attempts++;
+
+      try {
+        const response = await fetch(
+          "/api/membership/payment-status/" +
+          encodeURIComponent(checkoutRequestId),
+          {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+              "Accept": "application/json"
+            }
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || "Unable to verify payment."
+          );
+        }
+
+        const message = document.getElementById("message");
+
+        // Payment verified and membership activated
+        if (
+          data.payment &&
+          data.payment.status === "success" &&
+          data.membershipActive
+        ) {
+          clearInterval(paymentCheckTimer);
+          paymentCheckTimer = null;
+
+          message.textContent =
+            "Payment confirmed! Your " +
+            data.payment.package_name +
+            " membership is now active. M-Pesa receipt: " +
+            (data.payment.mpesa_receipt_number || "Confirmed") +
+            ". Redirecting to your dashboard...";
+
+          setTimeout(function () {
+            window.location.href = "/dashboard.html";
+          }, 3000);
+
+          return;
+        }
+
+        // Payment failed
+        if (
+          data.payment &&
+          data.payment.status === "failed"
+        ) {
+          clearInterval(paymentCheckTimer);
+          paymentCheckTimer = null;
+
+          message.textContent =
+            "Payment was not completed. No paid membership has been activated. " +
+            "You may try again.";
+
+          return;
+        }
+
+        // Still waiting
+        message.textContent =
+          "Waiting for Safaricom to confirm your payment. " +
+          "Please keep this page open.";
+
+      } catch (error) {
+        console.error(
+          "Payment verification error:",
+          error.message
+        );
+      }
+
+      // Stop automatic checking after 2 minutes
+      if (attempts >= maxAttempts) {
+        clearInterval(paymentCheckTimer);
+        paymentCheckTimer = null;
+
+        document.getElementById("message").textContent =
+          "Payment confirmation is taking longer than expected. " +
+          "Check your M-Pesa messages and teacher dashboard " +
+          "before attempting another payment.";
+      }
+
+    }, 4000);
+  }
 
     // Show the teacher dashboard shortcut to logged-in tutors.
     document.addEventListener("DOMContentLoaded", async function () {
