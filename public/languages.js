@@ -8,7 +8,7 @@
     "Aymara","Cherokee","Cree","Guarani","Haitian Creole","Inuktitut","Mapudungun","Nahuatl","Navajo","Quechua","Arapaho","Greenlandic","Mayan languages","Ojibwe","Papiamento","Sranan Tongo","Tzotzil","Zapotec","American Sign Language","British Sign Language","International Sign"
   ];
   const catalogue = [...new Set(languages)].sort((a,b) => a.localeCompare(b));
-  const clean = value => String(value || "").trim().replace(/\\s+/g," ");
+  const clean = value => String(value || "").trim().replace(/\s+/g," ");
   const key = value => clean(value).toLocaleLowerCase();
 
   function init(root) {
