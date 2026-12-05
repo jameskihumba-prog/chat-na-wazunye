@@ -436,13 +436,13 @@ footer strong { color: white; }
     min-height: 48px;
     width: 100%;
     padding: 8px 2px;
-    border: 1px solid #e0ebe4;
-    border-radius: 11px;
+    border: 1px solid transparent;
+    border-radius: 12px;
     background: #ffffff;
-    color: #164b35;
-    box-shadow: 0 2px 6px rgba(6,69,47,.045);
+    color: #173b31;
+    box-shadow: 0 3px 9px rgba(20,45,35,.07);
     font-size: clamp(10px, 3.1vw, 12px);
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1.15;
     letter-spacing: -.15px;
     text-align: center;
@@ -451,11 +451,60 @@ footer strong { color: white; }
       box-shadow .18s ease, transform .18s ease;
   }
 
+  /* A coordinated colour for each tab makes the navigation easier to scan. */
+  #mainNavigation a[href="#home"] {
+    background: linear-gradient(145deg, #e0f7eb, #c5eed8);
+    border-color: #a9dfc0;
+    color: #075c3b;
+  }
+
+  #mainNavigation a[href="#how"] {
+    background: linear-gradient(145deg, #e5f1ff, #cfe4ff);
+    border-color: #bdd7f5;
+    color: #174b83;
+  }
+
+  #mainNavigation a[href="#about"] {
+    background: linear-gradient(145deg, #f0eaff, #dfd5ff);
+    border-color: #d2c4f4;
+    color: #513b88;
+  }
+
+  #mainNavigation a[href="/tutors.html"] {
+    background: linear-gradient(145deg, #fff0e5, #ffddc8);
+    border-color: #f4c9ad;
+    color: #87431d;
+  }
+
+  #mainNavigation a[href="/packages.html"] {
+    background: linear-gradient(145deg, #fff7d9, #ffebae);
+    border-color: #f0d98b;
+    color: #76540a;
+  }
+
+  #mainNavigation #loginLink {
+    background: linear-gradient(145deg, #edf1f7, #dce4ef);
+    border-color: #cbd6e5;
+    color: #34465f;
+  }
+
+  #mainNavigation .nav-button,
+  #mainNavigation .dashboard-button {
+    border-color: #087b50;
+    background: linear-gradient(135deg, #0b9662, #05613f);
+    color: #ffffff !important;
+    box-shadow: 0 5px 12px rgba(8,123,80,.2);
+  }
+
+  #mainNavigation .dashboard-button {
+    background: linear-gradient(135deg, #176f9e, #124c78);
+    border-color: #124c78;
+  }
+
   nav a:hover {
-    background: #e7f5ec;
-    border-color: #b5d8c2;
-    box-shadow: 0 4px 10px rgba(6,69,47,.09);
-    transform: translateY(-1px);
+    filter: saturate(1.12);
+    box-shadow: 0 5px 12px rgba(20,45,35,.13);
+    transform: translateY(-2px);
   }
 
   nav a:focus-visible {
