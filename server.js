@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const crypto = require("crypto");
@@ -217,7 +216,6 @@ async function getWallet(tutorId) {
 
   return result.rows[0];
 }
-
 async function getMembership(tutorId) {
   const result = await pool.query(
     `SELECT id, package_name, amount, daily_limit,
@@ -438,324 +436,7 @@ app.post("/api/login", async (req, res) => {
     }
 
     const user = result.rows[0];
-
-    const passwordMatches = await bcrypt.compare(
-      password,
-      user.password_hash
-    );
-
-    if (!passwordMatches) {
-      return res.status(401).json({
-        error: "Incorrect email or password."
-      });
-    }
-
-    req.session.regenerate(err => {
-      if (err) {
-        console.error("Session regeneration error:", err);
-
-        return res.status(500).json({
-          error: "Unable to start your session."
-        });
-      }
-
-      req.session.user = {
-        id: user.id,
-        fullName: user.full_name,
-        email: user.email,
-        country: user.country,
-        role: user.role
-      };
-
-      req.session.save(async saveError => {
-        if (saveError) {
-          console.error("Session save error:", saveError);
-
-          return res.status(500).json({
-            error: "Unable to save your login session."
-          });
-        }
-
-        let membership = null;
-        let reward = null;
-
-        if (user.role === "tutor") {
-          try {
-            membership = await getMembership(user.id);
-            reward = await getReward(user.id);
-          } catch (error) {
-            console.error("Login account details error:", error.message);
-          }
-        }
-
-        return res.json({
-          message: "Login successful.",
-          user: req.session.user,
-          membershipActive: Boolean(membership),
-          membership,
-          reward
-        });
-      });
-    });
-
-  } catch (error) {
-    console.error("Login error:", error.message);
-
-    res.status(500).json({
-      error: "Login failed. Please try again."
-    });
-  }
-});
-
-// =====================================================
-// CHECK LOGIN AND MEMBERSHIP
-// =====================================================
-
-app.get("/api/me", async (req, res) => {
-  if (!req.session.user) {
-    return res.json({ loggedIn: false });
-  }
-
-  try {
-    const user = req.session.user;
-
-    if (user.role !== "tutor") {
-      return res.json({
-        loggedIn: true,
-        user,
-        membershipActive: false
-      });
-    }
-
-    const membership = await getMembership(user.id);
-    const reward = await getReward(user.id);
-    const wallet = await getWallet(user.id);
-
-    res.json({
-      loggedIn: true,
-      user,
-      membershipActive: Boolean(membership),
-      membership,
-      reward,
-      wallet
-    });
-
-  } catch (error) {
-    console.error("Account status error:", error.message);
-
-    res.status(500).json({
-      error: "Unable to check account status."
-    });
-  }
-});
-
-// =====================================================
-// LOGOUT
-// =====================================================
-
-app.post("/api/logout", (req, res) => {
-  req.session.destroy(err => {
-    if (err) {
-      console.error("Logout error:", err);
-
-      return res.status(500).json({
-        error: "Could not log out."
-      });
-    }
-
-    res.clearCookie("teachEarn.sid", {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: true,
-      path: "/"
-    });
-
-    res.json({
-      message: "You have logged out successfully."
-    });
-  });
-});
-
-// =====================================================
-// PUBLIC TEACHER DIRECTORY
-// Learners can browse teachers without a package.
-// =====================================================
-
-app.get("/api/teachers", async (req, res) => {
-  try {
-    const language = cleanText(req.query.language, 100);
-    const country = cleanText(req.query.country, 100);
-
-    const result = await pool.query(
-      `SELECT
-         u.id,
-         u.full_name,
-         u.country,
-         tp.languages,
-         tp.hourly_rate,
-         tp.profile_description,
-         tp.teaching_experience,
-         tp.availability
-       FROM users u
-       JOIN tutor_profiles tp ON tp.user_id = u.id
-       WHERE u.role = 'tutor'
-         AND ($1::text IS NULL OR EXISTS (
-           SELECT 1
-           FROM unnest(tp.languages) AS language_name
-           WHERE language_name ILIKE '%' || $1 || '%'
-         ))
-         AND ($2::text IS NULL OR COALESCE(u.country, '') ILIKE '%' || $2 || '%')
-       ORDER BY u.created_at DESC
-       LIMIT 100`,
-      [language || null, country || null]
-    );
-
-    res.json({ teachers: result.rows });
-
-  } catch (error) {
-    console.error("Teacher directory error:", error.message);
-
-    res.status(500).json({
-      error: "Unable to load teachers."
-    });
-  }
-});
-
-// =====================================================
-// VIEW ONE PUBLIC TEACHER PROFILE
-// =====================================================
-
-app.get("/api/teachers/:id", async (req, res) => {
-  const teacherId = validId(req.params.id);
-
-  if (!teacherId) {
-    return res.status(400).json({
-      error: "Invalid teacher profile."
-    });
-  }
-
-  try {
-    const result = await pool.query(
-      `SELECT
-         u.id,
-         u.full_name,
-         u.country,
-         tp.languages,
-         tp.hourly_rate,
-         tp.profile_description,
-         tp.teaching_experience,
-         tp.availability
-       FROM users u
-       JOIN tutor_profiles tp ON tp.user_id = u.id
-       WHERE u.id = $1 AND u.role = 'tutor'`,
-      [teacherId]
-    );
-
-    if (!result.rows.length) {
-      return res.status(404).json({
-        error: "Teacher profile not found."
-      });
-    }
-
-    res.json({ teacher: result.rows[0] });
-
-  } catch (error) {
-    console.error("Teacher profile error:", error.message);
-
-    res.status(500).json({
-      error: "Unable to load teacher profile."
-    });
-  }
-});
-
-// =====================================================
-// LEARNER SENDS DIRECT LESSON REQUEST
-// Free for learners. Does not require teacher membership.
-// =====================================================
-
-app.post(
-  "/api/teachers/:id/requests",
-  requireLearner,
-  async (req, res) => {
-    const teacherId = validId(req.params.id);
-
-    if (!teacherId) {
-      return res.status(400).json({
-        error: "Invalid teacher."
-      });
-    }
-
-    const language = cleanText(req.body.language, 100);
-    const goals = cleanText(req.body.learningGoals, 2000);
-    const schedule = cleanText(req.body.preferredSchedule, 500);
-    const message = cleanText(req.body.message, 2000);
-
-    if (!language) {
-      return res.status(400).json({
-        error: "Choose the language you want to learn."
-      });
-    }
-
-    if (teacherId === Number(req.session.user.id)) {
-      return res.status(400).json({
-        error: "You cannot send a request to yourself."
-      });
-    }
-
-    const client = await pool.connect();
-
-    try {
-      await client.query("BEGIN");
-
-      const teacherResult = await client.query(
-        `SELECT id
-         FROM users
-         WHERE id = $1 AND role = 'tutor'
-         FOR SHARE`,
-        [teacherId]
-      );
-
-      if (!teacherResult.rows.length) {
-        await client.query("ROLLBACK");
-
-        return res.status(404).json({
-          error: "Teacher not found."
-        });
-      }
-
-      const requestResult = await client.query(
-        `INSERT INTO tutor_lesson_requests
-         (learner_id, tutor_id, language, learning_goals,
-          preferred_schedule, message)
-         VALUES ($1,$2,$3,$4,$5,$6)
-         RETURNING id, status, created_at`,
-        [
-          req.session.user.id,
-          teacherId,
-          language,
-          goals,
-          schedule,
-          message
-        ]
-      );
-
-      const request = requestResult.rows[0];
-
-      await client.query(
-        `INSERT INTO notifications
-         (user_id, title, message, notification_type, related_id)
-         VALUES ($1,$2,$3,$4,$5)`,
-        [
-          teacherId,
-          "New lesson request",
-          req.session.user.fullName +
-            " has requested lessons in " + language + ".",
-          "tutor_lesson_request",
-          request.id
-        ]
-      );
-
-      await client.query("COMMIT");
+          await client.query("COMMIT");
 
       res.status(201).json({
         message: "Your lesson request has been sent to the teacher.",
@@ -776,7 +457,6 @@ app.post(
     }
   }
 );
-
 // =====================================================
 // LEARNER VIEWS THEIR OWN DIRECT LESSON REQUESTS
 // =====================================================
@@ -1038,7 +718,7 @@ app.patch(
           title,
           message,
           "lesson_request_response",
-          request.id
+                    request.id
         ]
       );
 
@@ -1318,7 +998,7 @@ app.post(
         `INSERT INTO learner_offers
          (learner_request_id, teacher_id, message)
          VALUES ($1,$2,$3)
-         ON CONFLICT (learner_request_id, teacher_id)
+                  ON CONFLICT (learner_request_id, teacher_id)
          DO UPDATE SET message = EXCLUDED.message,
                        status = 'pending'
          RETURNING id`,
@@ -1598,7 +1278,7 @@ app.get("/api/matches", requireActiveTutor, async (req, res) => {
     const realMatches = await pool.query(
       `SELECT
          lr.id,
-         u.full_name,
+                  u.full_name,
          lr.subject,
          COALESCE(lr.country,u.country) AS country,
          lr.budget,
@@ -1732,17 +1412,12 @@ app.get("/api/tutor/dashboard", requireTutor, async (req, res) => {
 
 // =====================================================
 // M-PESA DARAJA CONFIGURATION
-// EXISTING PAYMENT INTEGRATION RETAINED
 // =====================================================
 
-const DARAJA_ENV = (
-  process.env.DARAJA_ENV || "sandbox"
-).toLowerCase();
-
-const DARAJA_BASE_URL =
-  DARAJA_ENV === "production"
-    ? "https://api.safaricom.co.ke"
-    : "https://sandbox.safaricom.co.ke";
+const DARAJA_ENV = (process.env.DARAJA_ENV || "sandbox").toLowerCase();
+const DARAJA_BASE_URL = DARAJA_ENV === "production"
+  ? "https://api.safaricom.co.ke"
+  : "https://sandbox.safaricom.co.ke";
 
 const requiredPaymentSettings = [
   "DARAJA_CONSUMER_KEY",
@@ -1753,106 +1428,54 @@ const requiredPaymentSettings = [
 ];
 
 function configCheck() {
-  const missing = requiredPaymentSettings.filter(
-    key => !process.env[key]
-  );
-
+  const missing = requiredPaymentSettings.filter(key => !process.env[key]);
   if (missing.length) {
-    throw new Error(
-      "Missing M-Pesa environment variables: " +
-      missing.join(", ")
-    );
+    throw new Error("Missing M-Pesa environment variables: " + missing.join(", "));
   }
-
   if (!["sandbox", "production"].includes(DARAJA_ENV)) {
-    throw new Error(
-      "DARAJA_ENV must be sandbox or production."
-    );
+    throw new Error("DARAJA_ENV must be sandbox or production.");
   }
-
-  if (!process.env.CALLBACK_URL.startsWith("https://")) {
-    throw new Error(
-      "CALLBACK_URL must be a public HTTPS address."
-    );
+  if (!/^https:\/\//i.test(process.env.CALLBACK_URL)) {
+    throw new Error("CALLBACK_URL must be a public HTTPS address.");
+  }
+  if (DARAJA_ENV === "production" && !process.env.DARAJA_PARTY_B) {
+    throw new Error("DARAJA_PARTY_B must contain your Buy Goods Till number.");
   }
 }
 
 function normalizePhone(value) {
-  let phone = String(value || "")
-    .replace(/[\s\-()+]/g, "");
-
-  if (phone.startsWith("0")) {
-    phone = "254" + phone.slice(1);
-  }
-
+  let phone = String(value || "").replace(/[\s\-()+]/g, "");
+  if (phone.startsWith("+")) phone = phone.slice(1);
+  if (phone.startsWith("0")) phone = "254" + phone.slice(1);
   if (!/^254[17]\d{8}$/.test(phone)) {
-    throw new Error(
-      "Enter a valid Kenyan M-Pesa number, e.g. 0712345678."
-    );
+    throw new Error("Enter a valid Kenyan M-Pesa number, e.g. 0712345678.");
   }
-
   return phone;
 }
 
 function darajaTimestamp() {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Nairobi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23"
+    timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", minute: "2-digit",
+    second: "2-digit", hourCycle: "h23"
   }).formatToParts(new Date());
-
   const values = {};
-
-  for (const part of parts) {
-    values[part.type] = part.value;
-  }
-
-  return (
-    values.year +
-    values.month +
-    values.day +
-    values.hour +
-    values.minute +
-    values.second
-  );
+  for (const part of parts) values[part.type] = part.value;
+  return values.year + values.month + values.day + values.hour + values.minute + values.second;
 }
 
 async function darajaRequest(endpoint, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
-
   try {
-    const response = await fetch(
-      DARAJA_BASE_URL + endpoint,
-      {
-        ...options,
-        signal: controller.signal
-      }
-    );
-
+    const response = await fetch(DARAJA_BASE_URL + endpoint, { ...options, signal: controller.signal });
     const data = await response.json().catch(() => ({}));
-
     if (!response.ok) {
-      console.error(
-        "Daraja API error:",
-        response.status,
-        data.errorMessage || data.ResponseDescription || ""
-      );
-
-      throw new Error(
-        data.errorMessage ||
-        data.ResponseDescription ||
-        "Safaricom Daraja request failed."
-      );
+      const error = new Error(data.errorMessage || data.ResponseDescription || "Safaricom Daraja request failed.");
+      error.definitive = true;
+      throw error;
     }
-
     return data;
-
   } finally {
     clearTimeout(timeout);
   }
@@ -1860,615 +1483,328 @@ async function darajaRequest(endpoint, options = {}) {
 
 async function getToken() {
   configCheck();
-
-  const auth = Buffer.from(
-    process.env.DARAJA_CONSUMER_KEY +
-    ":" +
-    process.env.DARAJA_CONSUMER_SECRET
-  ).toString("base64");
-
-  const data = await darajaRequest(
-    "/oauth/v1/generate?grant_type=client_credentials",
-    {
-      headers: {
-        Authorization: "Basic " + auth
-      }
-    }
-  );
-
-  if (!data.access_token) {
-    throw new Error(
-      "Safaricom did not return an access token."
-    );
-  }
-
+  const auth = Buffer.from(process.env.DARAJA_CONSUMER_KEY + ":" + process.env.DARAJA_CONSUMER_SECRET).toString("base64");
+  const data = await darajaRequest("/oauth/v1/generate?grant_type=client_credentials", {
+    headers: { Authorization: "Basic " + auth }
+  });
+  if (!data.access_token) throw new Error("Safaricom did not return an access token.");
   return data.access_token;
 }
 
 function stkPassword(timestamp) {
-  return Buffer.from(
-    process.env.DARAJA_SHORTCODE +
-    process.env.DARAJA_PASSKEY +
-    timestamp
-  ).toString("base64");
+  return Buffer.from(process.env.DARAJA_SHORTCODE + process.env.DARAJA_PASSKEY + timestamp).toString("base64");
 }
 
 async function authorizedDarajaPost(endpoint, payload) {
   const token = await getToken();
-
   return darajaRequest(endpoint, {
     method: "POST",
-    headers: {
-      Authorization: "Bearer " + token,
-      "Content-Type": "application/json"
-    },
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
+}
+
+async function queryStkStatus(checkoutRequestId) {
+  const timestamp = darajaTimestamp();
+  return authorizedDarajaPost("/mpesa/stkpushquery/v1/query", {
+    BusinessShortCode: process.env.DARAJA_SHORTCODE,
+    Password: stkPassword(timestamp),
+    Timestamp: timestamp,
+    CheckoutRequestID: checkoutRequestId
+  });
+}
+
+// Ensure retry columns exist even if an older db.js is deployed.
+async function ensureMpesaColumns() {
+  await pool.query(`
+    ALTER TABLE membership_payments
+      ADD COLUMN IF NOT EXISTS callback_payload JSONB,
+      ADD COLUMN IF NOT EXISTS callback_attempts INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS callback_last_error TEXT,
+      ADD COLUMN IF NOT EXISTS callback_processed_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ
+  `);
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS membership_payments_callback_retry_idx
+    ON membership_payments (callback_next_retry_at, created_at)
+    WHERE status = 'pending' AND callback_payload IS NOT NULL
+      AND callback_processed_at IS NULL
+  `);
 }
 
 // =====================================================
 // PACKAGE CHECKOUT - M-PESA STK PUSH
 // =====================================================
 
-app.post(
-  "/api/membership/checkout",
-  requireTutor,
-  async (req, res) => {
-    let paymentId = null;
-
-    try {
-      configCheck();
-
-      const packageName = cleanText(
-        req.body.packageName,
-        20
-      );
-
-      const packageInfo = PACKAGES[packageName];
-
-      if (!packageInfo) {
-        return res.status(400).json({
-          error: "Choose Basic, Plus or Premium."
-        });
-      }
-
-      const phone = normalizePhone(req.body.phone);
-      const tutorId = req.session.user.id;
-
-      const activeMembership = await getMembership(tutorId);
-
-      if (activeMembership) {
-        return res.status(409).json({
-          error: "You already have an active membership.",
-          membership: activeMembership
-        });
-      }
-
-      const pendingCheck = await pool.query(
-        `SELECT id
-         FROM membership_payments
-         WHERE tutor_id = $1
-           AND status = 'pending'
-           AND created_at > NOW() - INTERVAL '15 minutes'
-         LIMIT 1`,
-        [tutorId]
-      );
-
-      if (pendingCheck.rows.length) {
-        return res.status(409).json({
-          error: "You already have a pending M-Pesa payment. Please wait for its result before trying again."
-        });
-      }
-
-      const pending = await pool.query(
-        `INSERT INTO membership_payments
-         (tutor_id, package_name, amount_kes, phone, status)
-         VALUES ($1,$2,$3,$4,'pending')
-         RETURNING id`,
-        [
-          tutorId,
-          packageName,
-          packageInfo.amount,
-          phone
-        ]
-      );
-
-      paymentId = pending.rows[0].id;
-
-      const timestamp = darajaTimestamp();
-      const shortcode = process.env.DARAJA_SHORTCODE;
-
-      const payload = {
-        BusinessShortCode: shortcode,
-        Password: stkPassword(timestamp),
-        Timestamp: timestamp,
-        TransactionType:
-          process.env.DARAJA_TRANSACTION_TYPE ||
-          "CustomerPayBillOnline",
-        Amount: packageInfo.amount,
-        PartyA: phone,
-        PartyB:
-          process.env.DARAJA_PARTY_B ||
-          shortcode,
-        PhoneNumber: phone,
-        CallBackURL: process.env.CALLBACK_URL,
-        AccountReference: "TeachEarn",
-        TransactionDesc: packageName + " membership"
-      };
-
-      const data = await authorizedDarajaPost(
-        "/mpesa/stkpush/v1/processrequest",
-        payload
-      );
-
-      if (
-        String(data.ResponseCode) !== "0" ||
-        !data.CheckoutRequestID
-      ) {
-        await pool.query(
-          `UPDATE membership_payments
-           SET status = 'failed'
-           WHERE id = $1`,
-          [paymentId]
-        );
-
-        return res.status(400).json({
-          error:
-            data.ResponseDescription ||
-            "Safaricom did not accept the payment request."
-        });
-      }
-
-      await pool.query(
-        `UPDATE membership_payments
-         SET merchant_request_id = $1,
-             checkout_request_id = $2
-         WHERE id = $3`,
-        [
-          data.MerchantRequestID || null,
-          data.CheckoutRequestID,
-          paymentId
-        ]
-      );
-
-      return res.json({
-        message: "M-Pesa payment request sent. Check your phone and enter your PIN.",
-        packageName,
-        amount: packageInfo.amount,
-        currency: "KES",
-        checkoutRequestId: data.CheckoutRequestID,
-        paymentStatus: "pending"
-      });
-
-    } catch (error) {
-      if (paymentId) {
-        await pool.query(
-          `UPDATE membership_payments
-           SET status = 'failed'
-           WHERE id = $1 AND status = 'pending'`,
-          [paymentId]
-        ).catch(() => {});
-      }
-
-      console.error("M-Pesa checkout error:", error.message);
-
-      return res.status(500).json({
-        error: error.message ||
-          "Unable to start M-Pesa payment."
-      });
-    }
-  }
-);
-
-// =====================================================
-// SAFARICOM STK QUERY
-// =====================================================
-
-async function queryStkStatus(checkoutRequestId) {
-  const timestamp = darajaTimestamp();
-  const shortcode = process.env.DARAJA_SHORTCODE;
-
-  const payload = {
-    BusinessShortCode: shortcode,
-    Password: stkPassword(timestamp),
-    Timestamp: timestamp,
-    CheckoutRequestID: checkoutRequestId
-  };
-
-  return authorizedDarajaPost(
-    "/mpesa/stkpushquery/v1/query",
-    payload
-  );
-}
-
-// =====================================================
-// ACTIVATE A VERIFIED MEMBERSHIP
-// =====================================================
-
-async function activateVerifiedPayment(
-  checkoutRequestId,
-  receiptNumber,
-  verifiedAmount
-) {
-  const client = await pool.connect();
-
+app.post("/api/membership/checkout", requireTutor, async (req, res) => {
+  let paymentId = null;
   try {
-    await client.query("BEGIN");
+    configCheck();
+    const packageName = cleanText(req.body && req.body.packageName, 20);
+    const packageInfo = PACKAGES[packageName];
+    if (!packageInfo) return res.status(400).json({ error: "Choose Basic, Plus or Premium." });
+    const phone = normalizePhone(req.body && req.body.phone);
+    const tutorId = req.session.user.id;
 
-    const paymentResult = await client.query(
-      `SELECT *
-       FROM membership_payments
-       WHERE checkout_request_id = $1
-       FOR UPDATE`,
-      [checkoutRequestId]
+    const activeMembership = await getMembership(tutorId);
+    if (activeMembership) {
+      return res.status(409).json({ error: "You already have an active membership.", membership: activeMembership });
+    }
+
+    const pendingCheck = await pool.query(
+      `SELECT id FROM membership_payments
+       WHERE tutor_id = $1 AND status = 'pending'
+         AND created_at > NOW() - INTERVAL '20 minutes'
+       LIMIT 1`, [tutorId]
     );
-
-    if (!paymentResult.rows.length) {
-      await client.query("ROLLBACK");
-      return false;
+    if (pendingCheck.rows.length) {
+            return res.status(409).json({ error: "You already have a pending payment. Check your phone or wait for confirmation before trying again." });
     }
 
-    const payment = paymentResult.rows[0];
-
-    if (
-  
-// =====================================================
-
-// PROCESS M-PESA CALLBACK
-
-const mpesaCallbacksInProgress = new Set();
-let mpesaRetryWorkerRunning = false;
-
-function getMpesaRetryDelay(attempts) {
-  return Math.min(
-    30 * Math.pow(2, Math.max(0, attempts - 1)),
-    900
-  );
-}
-
-async function scheduleMpesaCallbackRetry(
-  checkoutRequestId,
-  errorMessage,
-  attempts
-) {
-  const delaySeconds = getMpesaRetryDelay(attempts || 1);
-
-  await pool.query(
-    `UPDATE membership_payments
-     SET callback_last_error = $2,
-         callback_next_retry_at =
-           NOW() + ($3 * INTERVAL '1 second')
-     WHERE checkout_request_id = $1
-       AND status = 'pending'
-       AND callback_processed_at IS NULL`,
-    [
-      checkoutRequestId,
-      String(errorMessage || "Payment verification pending"),
-      delaySeconds
-    ]
-  );
-}
-
-async function processMpesaCallback(body) {
-  const callback =
-    body &&
-    body.Body &&
-    body.Body.stkCallback;
-
-  if (!callback) {
-    throw new Error("Invalid M-Pesa callback format.");
-  }
-
-  const checkoutRequestId = callback.CheckoutRequestID;
-
-  if (!checkoutRequestId) {
-    throw new Error("M-Pesa callback has no checkout reference.");
-  }
-
-  if (mpesaCallbacksInProgress.has(checkoutRequestId)) {
-    return false;
-  }
-
-  mpesaCallbacksInProgress.add(checkoutRequestId);
-
-  let attempts = 1;
-
-  try {
-    const paymentResult = await pool.query(
-      `SELECT *
-       FROM membership_payments
-       WHERE checkout_request_id = $1`,
-      [checkoutRequestId]
+    const pending = await pool.query(
+      `INSERT INTO membership_payments (tutor_id, package_name, amount_kes, phone, status)
+       VALUES ($1,$2,$3,$4,'pending') RETURNING id`,
+      [tutorId, packageName, packageInfo.amount, phone]
     );
+    paymentId = pending.rows[0].id;
 
-    if (!paymentResult.rows.length) {
-      throw new Error("Payment record not found.");
+    const timestamp = darajaTimestamp();
+    const payload = {
+      BusinessShortCode: process.env.DARAJA_SHORTCODE,
+      Password: stkPassword(timestamp),
+      Timestamp: timestamp,
+      TransactionType: process.env.DARAJA_TRANSACTION_TYPE || "CustomerBuyGoodsOnline",
+      Amount: packageInfo.amount,
+      PartyA: phone,
+      PartyB: process.env.DARAJA_PARTY_B || process.env.DARAJA_SHORTCODE,
+      PhoneNumber: phone,
+      CallBackURL: process.env.CALLBACK_URL,
+      AccountReference: "TeachEarn",
+      TransactionDesc: packageName + " plan"
+    };
+
+    const data = await authorizedDarajaPost("/mpesa/stkpush/v1/processrequest", payload);
+    if (String(data.ResponseCode) !== "0" || !data.CheckoutRequestID) {
+      await pool.query(`UPDATE membership_payments SET status='failed' WHERE id=$1`, [paymentId]);
+      return res.status(400).json({ error: data.ResponseDescription || "Safaricom did not accept the payment request." });
     }
-
-    const payment = paymentResult.rows[0];
-
-    if (
-      payment.status === "success" &&
-      payment.membership_id
-    ) {
-      return true;
-    }
-
-    if (payment.status !== "pending") {
-      return false;
-    }
-
-    const attemptResult = await pool.query(
-      `UPDATE membership_payments
-       SET callback_attempts = callback_attempts + 1
-       WHERE checkout_request_id = $1
-       RETURNING callback_attempts`,
-      [checkoutRequestId]
-    );
-
-    attempts = Number(
-      attemptResult.rows[0].callback_attempts
-    );
-
-    // Safaricom explicitly reported an unsuccessful payment.
-    if (String(callback.ResultCode) !== "0") {
-      await pool.query(
-        `UPDATE membership_payments
-         SET status = 'failed',
-             callback_last_error = $2,
-             callback_processed_at = NOW(),
-             callback_next_retry_at = NULL
-         WHERE checkout_request_id = $1
-           AND status = 'pending'`,
-        [
-          checkoutRequestId,
-          String(
-            callback.ResultDesc ||
-            "M-Pesa payment was unsuccessful."
-          )
-        ]
-      );
-
-      return false;
-    }
-
-    let callbackAmount = null;
-    let receiptNumber = null;
-    let callbackPhone = null;
-
-    const items =
-      callback.CallbackMetadata &&
-      callback.CallbackMetadata.Item;
-
-    if (Array.isArray(items)) {
-      for (const item of items) {
-        if (item.Name === "Amount") {
-          callbackAmount = Number(item.Value);
-        }
-
-        if (item.Name === "MpesaReceiptNumber") {
-          receiptNumber = String(item.Value);
-        }
-
-        if (item.Name === "PhoneNumber") {
-          callbackPhone = String(item.Value);
-        }
-      }
-    }
-
-    if (
-      callbackAmount === null ||
-      !Number.isFinite(callbackAmount) ||
-      callbackAmount !== Number(payment.amount_kes)
-    ) {
-      throw new Error(
-        "Callback amount does not match the package amount."
-      );
-    }
-
-    if (
-      callbackPhone &&
-      callbackPhone !== String(payment.phone)
-    ) {
-      throw new Error(
-        "Callback phone number does not match the payment record."
-      );
-    }
-
-    if (!receiptNumber) {
-      throw new Error(
-        "Callback is missing the M-Pesa receipt number."
-      );
-    }
-
-    // Independently verify the payment with Safaricom.
-    const verification = await queryStkStatus(
-      checkoutRequestId
-    );
-
-    if (
-      String(verification.ResponseCode) !== "0" ||
-      String(verification.ResultCode) !== "0"
-    ) {
-      await scheduleMpesaCallbackRetry(
-        checkoutRequestId,
-        verification.ResultDesc ||
-          "Payment is not yet confirmed by Safaricom.",
-        attempts
-      );
-
-      return false;
-    }
-
-    // Activate only after successful independent verification.
-    await activateVerifiedPayment(
-      checkoutRequestId,
-      receiptNumber,
-      callbackAmount
-    );
 
     await pool.query(
-      `UPDATE membership_payments
-       SET callback_processed_at = NOW(),
-           callback_last_error = NULL,
-           callback_next_retry_at = NULL
-       WHERE checkout_request_id = $1`,
-      [checkoutRequestId]
+      `UPDATE membership_payments SET merchant_request_id=$1, checkout_request_id=$2 WHERE id=$3`,
+      [data.MerchantRequestID || null, data.CheckoutRequestID, paymentId]
     );
 
-    console.log(
-      "M-Pesa payment successfully verified:",
-      checkoutRequestId
-    );
-
-    return true;
-
+    return res.status(202).json({
+      message: "M-Pesa prompt sent. Check your phone and enter your PIN.",
+      packageName, amount: packageInfo.amount, currency: "KES",
+      checkoutRequestId: data.CheckoutRequestID, paymentStatus: "pending"
+    });
   } catch (error) {
-    console.error(
-      "M-Pesa callback processing error:",
-      error.message
-    );
-
-    try {
-      await scheduleMpesaCallbackRetry(
-        checkoutRequestId,
-        error.message,
-        attempts
-      );
-    } catch (retryError) {
-      console.error(
-        "Could not schedule M-Pesa retry:",
-        retryError.message
-      );
+    // A network timeout can happen after Safaricom has accepted the request.
+    // Keep the record pending; never tell the user it failed or permit a duplicate charge.
+    console.error("M-Pesa checkout error:", error.message);
+    if (paymentId && error.definitive) {
+      await pool.query(`UPDATE membership_payments SET status='failed' WHERE id=$1 AND status='pending'`, [paymentId]).catch(() => {});
     }
-
-    throw error;
-
-  } finally {
-    mpesaCallbacksInProgress.delete(checkoutRequestId);
-  }
-}
-
-
-// SAFARICOM CALLBACK ENDPOINT
-
-app.post("/api/mpesa/callback", async (req, res) => {
-  const body = req.body;
-
-  const callback =
-    body &&
-    body.Body &&
-    body.Body.stkCallback;
-
-  const checkoutRequestId =
-    callback && callback.CheckoutRequestID;
-
-  if (!checkoutRequestId) {
-    return res.status(400).json({
-      ResultCode: 1,
-      ResultDesc: "Invalid callback reference."
-    });
-  }
-
-  try {
-    // Save the callback before acknowledging Safaricom.
-    const saved = await pool.query(
-      `UPDATE membership_payments
-       SET callback_payload = $2::jsonb,
-           callback_next_retry_at = NULL
-       WHERE checkout_request_id = $1
-       RETURNING status`,
-      [
-        checkoutRequestId,
-        JSON.stringify(body)
-      ]
-    );
-
-    if (!saved.rows.length) {
-      console.error(
-        "M-Pesa callback payment record not found:",
-        checkoutRequestId
-      );
-
-      return res.status(500).json({
-        ResultCode: 1,
-        ResultDesc: "Payment record not found."
-      });
-    }
-
-    // The callback is now safely stored in our database.
-    res.status(200).json({
-      ResultCode: 0,
-      ResultDesc: "Accepted"
-    });
-
-    // Process after acknowledging the stored callback.
-    processMpesaCallback(body).catch(error => {
-      console.error(
-        "M-Pesa background processing error:",
-        error.message
-      );
-    });
-
-  } catch (error) {
-    console.error(
-      "Could not save M-Pesa callback:",
-      error.message
-    );
-
-    return res.status(500).json({
-      ResultCode: 1,
-      ResultDesc: "Callback could not be saved."
+    return res.status(error.definitive ? 400 : 503).json({
+      error: error.definitive
+        ? (error.message || "Safaricom could not start the payment.")
+        : "We could not confirm whether Safaricom received the request. Check your M-Pesa phone and do not immediately try again. If a prompt arrived, approve it; otherwise wait a few minutes before retrying."
     });
   }
 });
 
+// =====================================================
+// ACTIVATE A VERIFIED MEMBERSHIP (TRANSACTIONAL + IDEMPOTENT)
+// =====================================================
 
-// AUTOMATIC RETRY WORKER
-
-async function retryPendingMpesaCallbacks() {
-  if (mpesaRetryWorkerRunning) {
-    return;
-  }
-
-  mpesaRetryWorkerRunning = true;
-
+async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifiedAmount) {
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
-      `SELECT checkout_request_id, callback_payload
-       FROM membership_payments
-       WHERE status = 'pending'
-         AND callback_payload IS NOT NULL
-         AND callback_processed_at IS NULL
-         AND (
-           callback_next_retry_at IS NULL
-           OR callback_next_retry_at <= NOW()
-         )
-       ORDER BY created_at ASC
-       LIMIT 20`
+    await client.query("BEGIN");
+    const paymentResult = await client.query(
+      `SELECT * FROM membership_payments WHERE checkout_request_id=$1 FOR UPDATE`,
+      [checkoutRequestId]
     );
-
-    for (const row of result.rows) {
-      try {
-        await processMpesaCallback(
-          row.callback_payload
-        );
-      } catch (error) {
-        console.error(
-          "M-Pesa retry error:",
-          error.message
-        );
-      }
+    if (!paymentResult.rows.length) throw new Error("Payment record not found for this Safaricom reference.");
+    const payment = paymentResult.rows[0];
+    if (payment.status === "success" && payment.membership_id) {
+      await client.query("COMMIT");
+      return true;
     }
 
-  } catch (error) {
-    console.error(
-      "M-Pesa retry worker error:",
-      error.message
+    const packageInfo = PACKAGES[payment.package_name];
+    if (!packageInfo || Number(payment.amount_kes) !== packageInfo.amount || Number(verifiedAmount) !== packageInfo.amount) {
+      throw new Error("Verified M-Pesa amount does not match the selected package.");
+    }
+    if (!receiptNumber) throw new Error("Safaricom receipt number is missing.");
+
+    const duplicate = await client.query(
+      `SELECT id FROM membership_payments WHERE mpesa_receipt_number=$1 AND id<>$2 LIMIT 1`,
+      [receiptNumber, payment.id]
+    );
+    if (duplicate.rows.length) throw new Error("This M-Pesa receipt has already been used.");
+
+    // Serialize membership activations for the same teacher.
+    await client.query(`SELECT id FROM users WHERE id=$1 FOR UPDATE`, [payment.tutor_id]);
+    await client.query(`UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active'`, [payment.tutor_id]);
+
+    const membershipResult = await client.query(
+      `INSERT INTO tutor_memberships
+       (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
+       VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
+      [payment.tutor_id, payment.package_name, payment.amount_kes, packageInfo.dailyLimit]
+    );
+    const membershipId = membershipResult.rows[0].id;
+
+    await client.query(
+      `UPDATE membership_payments SET status='success', mpesa_receipt_number=$2,
+       membership_id=$3, verified_at=NOW(), callback_last_error=NULL,
+       callback_processed_at=NOW(), callback_next_retry_at=NULL WHERE id=$1`,
+      [payment.id, receiptNumber, membershipId]
     );
 
+    // This is a one-time registration reward; only a locked reward is unlocked.
+    await client.query(
+      `UPDATE wallet_transactions SET status='available',
+       description='One-time $3 teacher membership reward. Unlocked after first verified package payment.'
+       WHERE tutor_id=$1 AND transaction_type='membership_reward' AND status='locked'`,
+      [payment.tutor_id]
+    );
+
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [payment.tutor_id, "Membership activated",
+       "Your " + payment.package_name + " membership is active. Your $3 membership reward is now available.",
+       "membership_activated", membershipId]
+    );
+    await client.query("COMMIT");
+    return true;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
   } finally {
-    mpesaRetryWorkerRunning = false;
+    client.release();
+  }
+}
+// =====================================================
+// CALLBACK PROCESSING + AUTOMATIC RETRIES
+// =====================================================
+
+async function processMpesaCallback(body) {
+  const callback = body && body.Body && body.Body.stkCallback;
+  if (!callback || !callback.CheckoutRequestID) throw new Error("Invalid M-Pesa callback format.");
+  const checkoutRequestId = String(callback.CheckoutRequestID);
+
+  const result = await pool.query(`SELECT * FROM membership_payments WHERE checkout_request_id=$1`, [checkoutRequestId]);
+  if (!result.rows.length) throw new Error("Payment record not found for callback.");
+  const payment = result.rows[0];
+  if (payment.status === "success" && payment.membership_id) return true;
+
+  if (String(callback.ResultCode) !== "0") {
+    await pool.query(
+      `UPDATE membership_payments SET status='failed', callback_processed_at=NOW(),
+       callback_last_error=$2, callback_next_retry_at=NULL
+       WHERE checkout_request_id=$1 AND status='pending'`,
+      [checkoutRequestId, cleanText(callback.ResultDesc || "Customer did not complete the M-Pesa payment.", 500)]
+    );
+    return true;
+  }
+
+  const items = callback.CallbackMetadata && callback.CallbackMetadata.Item;
+  const metadata = Array.isArray(items) ? items : [];
+  const getValue = name => {
+    const found = metadata.find(item => item && item.Name === name);
+    return found ? found.Value : null;
+  };
+  const amount = Number(getValue("Amount"));
+  const receipt = String(getValue("MpesaReceiptNumber") || "");
+  const phone = getValue("PhoneNumber");
+
+  if (!Number.isFinite(amount) || amount !== Number(payment.amount_kes)) throw new Error("Callback amount does not match the package price.");
+  if (phone && String(phone) !== String(payment.phone)) throw new Error("Callback phone number does not match the payment record.");
+  if (!receipt) throw new Error("Callback does not contain an M-Pesa receipt number.");
+
+  const verification = await queryStkStatus(checkoutRequestId);
+  if (String(verification.ResponseCode) !== "0" || String(verification.ResultCode) !== "0") {
+    throw new Error(verification.ResultDesc || "Safaricom has not confirmed this payment yet.");
+  }
+
+  const activated = await activateVerifiedPayment(checkoutRequestId, receipt, amount);
+  if (!activated) throw new Error("Verified payment could not be activated; it will be retried.");
+  return true;
+}
+
+async function handleStoredCallback(checkoutRequestId, body) {
+  try {
+    await processMpesaCallback(body);
+    await pool.query(
+      `UPDATE membership_payments SET callback_processed_at=NOW(), callback_last_error=NULL,
+       callback_next_retry_at=NULL WHERE checkout_request_id=$1 AND status='pending'`,
+      [checkoutRequestId]
+    );
+  } catch (error) {
+    console.error("M-Pesa callback processing error:", error.message);
+    await pool.query(
+      `UPDATE membership_payments SET callback_attempts=callback_attempts+1,
+       callback_last_error=$2,
+       callback_next_retry_at=NOW()+LEAST(POWER(2, LEAST(callback_attempts,6))*15,900)::double precision*INTERVAL '1 second'
+       WHERE checkout_request_id=$1 AND status='pending' AND callback_processed_at IS NULL`,
+      [checkoutRequestId, cleanText(error.message, 1000)]
+    ).catch(dbError => console.error("Could not schedule callback retry:", dbError.message));
+  }
+}
+
+app.post("/api/mpesa/callback", async (req, res) => {
+  const body = req.body;
+  const callback = body && body.Body && body.Body.stkCallback;
+  const checkoutRequestId = callback && callback.CheckoutRequestID;
+  if (!checkoutRequestId) {
+    // Safaricom expects a quick acknowledgement; malformed payload is logged.
+    console.error("Received M-Pesa callback without CheckoutRequestID.");
+    return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+  }
+
+  try {
+    const saved = await pool.query(
+      `UPDATE membership_payments SET callback_payload=$2::jsonb,
+       callback_attempts=0, callback_last_error=NULL,
+       callback_processed_at=NULL, callback_next_retry_at=NOW()
+       WHERE checkout_request_id=$1 AND status='pending' RETURNING id`,
+      [String(checkoutRequestId), JSON.stringify(body)]
+    );
+    if (!saved.rows.length) {
+      const existing = await pool.query(
+        `SELECT status FROM membership_payments WHERE checkout_request_id=$1`,
+        [String(checkoutRequestId)]
+      );
+      if (!existing.rows.length) console.error("M-Pesa callback reference not found:", checkoutRequestId);
+    }
+    res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+    if (saved.rows.length) handleStoredCallback(String(checkoutRequestId), body);
+  } catch (error) {
+    console.error("Could not store M-Pesa callback:", error.message);
+    // Do not acknowledge a callback that could not be persisted. A non-2xx
+    // response lets the provider or operations team detect the delivery failure.
+    return res.status(500).json({ ResultCode: 1, ResultDesc: "Callback could not be stored." });
+  }
+});
+
+async function retryPendingMpesaCallbacks() {
+  try {
+    const due = await pool.query(
+      `SELECT checkout_request_id, callback_payload FROM membership_payments
+       WHERE status='pending' AND callback_payload IS NOT NULL
+         AND callback_processed_at IS NULL
+         AND (callback_next_retry_at IS NULL OR callback_next_retry_at<=NOW())
+       ORDER BY created_at ASC LIMIT 20`
+    );
+    for (const row of due.rows) {
+      await handleStoredCallback(row.checkout_request_id, row.callback_payload);
+    }
+  } catch (error) {
+    console.error("M-Pesa callback retry worker error:", error.message);
   }
 }
 
@@ -2476,54 +1812,23 @@ async function retryPendingMpesaCallbacks() {
 // PAYMENT STATUS
 // =====================================================
 
-app.get(
-  "/api/membership/payment-status/:checkoutRequestId",
-  requireTutor,
-  async (req, res) => {
-    try {
-      const checkoutRequestId = cleanText(
-        req.params.checkoutRequestId,
-        150
-      );
-
-      const result = await pool.query(
-        `SELECT package_name, amount_kes, status,
-                mpesa_receipt_number, verified_at
-         FROM membership_payments
-         WHERE checkout_request_id = $1
-           AND tutor_id = $2`,
-        [
-          checkoutRequestId,
-          req.session.user.id
-        ]
-      );
-
-      if (!result.rows.length) {
-        return res.status(404).json({
-          error: "Payment record not found."
-        });
-      }
-
-      const payment = result.rows[0];
-      const membership = await getMembership(
-        req.session.user.id
-      );
-
-      res.json({
-        payment,
-        membershipActive: Boolean(membership),
-        membership
-      });
-
-    } catch (error) {
-      console.error("Payment status error:", error.message);
-
-      res.status(500).json({
-        error: "Unable to check payment status."
-      });
-    }
+app.get("/api/membership/payment-status/:checkoutRequestId", requireTutor, async (req, res) => {
+  try {
+    const checkoutRequestId = cleanText(req.params.checkoutRequestId, 150);
+    const result = await pool.query(
+      `SELECT package_name, amount_kes, status, mpesa_receipt_number, verified_at
+       FROM membership_payments WHERE checkout_request_id=$1 AND tutor_id=$2`,
+      [checkoutRequestId, req.session.user.id]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Payment record not found." });
+    const payment = result.rows[0];
+    const membership = await getMembership(req.session.user.id);
+    return res.json({ payment, membershipActive: Boolean(membership), membership });
+  } catch (error) {
+    console.error("Payment status error:", error.message);
+    return res.status(500).json({ error: "Unable to check payment status." });
   }
-);
+});
 
 // =====================================================
 // DISABLE OLD GENERIC STK ENDPOINT
@@ -2534,7 +1839,6 @@ app.post("/api/stkpush", requireLogin, (req, res) => {
     error: "Use the membership checkout and select Basic, Plus or Premium."
   });
 });
-
 // =====================================================
 // WITHDRAWAL HISTORY
 // =====================================================
@@ -2726,11 +2030,11 @@ app.use("/api", (req, res) => {
 // =====================================================
 
 initDb()
-  .then(() => {
-    retryPendingMpesaCallbacks();
-
+  .then(async () => {
+    await ensureMpesaColumns();
+    // Recover callbacks that arrived while the service was restarting.
     setInterval(retryPendingMpesaCallbacks, 30000);
-
+    retryPendingMpesaCallbacks();
     app.listen(port, () => {
       console.log(
         "Teach & Earn running on port " + port
