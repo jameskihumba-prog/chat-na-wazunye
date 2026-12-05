@@ -829,10 +829,6 @@ app.get("/api/tutor/profile", requireTutor, async (req, res) => {
          u.full_name,
          u.country,
          tp.languages,
-         CASE WHEN $4::boolean THEN EXISTS (
-           SELECT 1 FROM tutor_lesson_requests prior_request
-           WHERE prior_request.learner_id = $5 AND prior_request.tutor_id = u.id
-         ) ELSE false END AS has_requested,
          tp.hourly_rate,
          tp.profile_description,
          tp.teaching_experience,
@@ -1101,6 +1097,10 @@ app.get("/api/tutors", async (req, res) => {
                AND lower(trim(wanted.learner_language)) = lower(trim(offered.teacher_language))
            )
          ) ELSE ARRAY[]::text[] END AS matching_languages,
+         CASE WHEN $4::boolean THEN EXISTS (
+           SELECT 1 FROM tutor_lesson_requests prior_request
+           WHERE prior_request.learner_id = $5 AND prior_request.tutor_id = u.id
+         ) ELSE false END AS has_requested,
          tp.hourly_rate,
          tp.profile_description,
          tp.teaching_experience,
