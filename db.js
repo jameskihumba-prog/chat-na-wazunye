@@ -71,6 +71,9 @@ async function initDb() {
         languages_wanted TEXT[] DEFAULT '{}'
       );
 
+      ALTER TABLE learner_profiles
+        ADD COLUMN IF NOT EXISTS bio TEXT;
+
       -- =================================================
       -- LESSONS
       -- =================================================
