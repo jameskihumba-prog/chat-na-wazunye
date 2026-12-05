@@ -217,6 +217,8 @@ async function initDb() {
 
     ALTER TABLE membership_payments
       ADD COLUMN IF NOT EXISTS callback_processed_at TIMESTAMPTZ;
+      ALTER TABLE membership_payments
+  ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ;
     -- =================================================
     -- DIRECT LEARNER-TO-TEACHER LESSON REQUESTS
     -- =================================================
