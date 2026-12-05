@@ -94,6 +94,39 @@ nav a {
 
 nav a:hover { color: var(--green); }
 
+.account-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 11px;
+  border-radius: 20px;
+  background: #f1f4f2;
+  color: #52645a;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.account-status.is-logged-in {
+  background: #e5f5eb;
+  color: #087b50;
+}
+
+.account-status.is-logged-out {
+  background: #fff4df;
+  color: #79530b;
+}
+
+.account-status.is-unavailable {
+  background: #f1f1f1;
+  color: #59615c;
+}
+
+.account-status.is-checking {
+  background: #eef2ef;
+  color: #59615c;
+}
+
 .nav-button {
   background: var(--green);
   color: white !important;
@@ -381,11 +414,42 @@ footer strong { color: white; }
     text-align: left;
   }
 
-  .menu-toggle {
-    display: inline-flex;
+  nav {
+    grid-column: 1 / -1;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
-    gap: 7px;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 9px 2px 11px;
+    border-top: 1px solid #edf1ed;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  nav a {
+    flex: 0 0 auto;
+    width: auto;
+    text-align: center;
+    font-size: 13px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #f1f7f3;
+  }
+
+  nav .nav-button,
+  nav .dashboard-button {
+    padding: 9px 12px;
+  }
+
+  .account-status {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 12px;
   }
 
   nav {
@@ -459,16 +523,16 @@ footer strong { color: white; }
 @media(max-width:380px) {
   .logo { font-size: 21px; }
 
-  .menu-toggle {
-    font-size: 13px;
-    padding: 8px 10px;
-  }
-
-  nav { gap: 4px; }
+  nav { gap: 6px; }
 
   nav a {
-    font-size: 13px;
-    padding: 9px 8px;
+    font-size: 12px;
+    padding: 8px 9px;
+  }
+
+  .account-status {
+    font-size: 11px;
+    padding: 6px 8px;
   }
 
   .hero h1 { font-size: 34px; }
@@ -481,18 +545,6 @@ footer strong { color: white; }
 <header>
   <a href="/" class="logo">Teach <span>&</span> Earn</a>
 
-  <button
-    type="button"
-    class="menu-toggle"
-    id="menuToggle"
-    aria-controls="mainNavigation"
-    aria-expanded="false"
-    aria-label="Open navigation menu"
-  >
-    <span aria-hidden="true">☰</span>
-    <span>Menu</span>
-  </button>
-
   <nav id="mainNavigation" aria-label="Main navigation">
     <a href="#home">Home</a>
     <a href="#how">How it works</a>
@@ -500,15 +552,19 @@ footer strong { color: white; }
     <a href="/tutors.html">Find Tutors</a>
     <a href="/packages.html">Packages</a>
 
+    <span class="account-status is-checking" id="accountStatus" role="status" aria-live="polite">
+      Checking login…
+    </span>
+
     <a href="/login.html" id="loginLink">Login</a>
 
     <a
       href="/dashboard.html"
       class="dashboard-button"
-      id="teacherDashboardLink"
+      id="dashboardLink"
     >
       <span class="dashboard-symbol">▣</span>
-      <span>Teacher Dashboard</span>
+      <span id="dashboardLinkLabel">My Dashboard</span>
     </a>
 
     <a href="/register.html" class="nav-button" id="joinLink">
@@ -708,79 +764,73 @@ footer strong { color: white; }
 document.getElementById("year").textContent =
   new Date().getFullYear();
 
-// Accessible mobile navigation: open/close the menu and close it after selection.
-const menuToggle = document.getElementById("menuToggle");
-const mainNavigation = document.getElementById("mainNavigation");
-
-if (menuToggle && mainNavigation) {
-  menuToggle.addEventListener("click", function () {
-    const isOpen = mainNavigation.classList.toggle("is-open");
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
-    menuToggle.setAttribute(
-      "aria-label",
-      isOpen ? "Close navigation menu" : "Open navigation menu"
-    );
-    menuToggle.querySelector("span").textContent = isOpen ? "✕" : "☰";
-  });
-
-  mainNavigation.addEventListener("click", function (event) {
-    if (event.target.closest("a")) {
-      mainNavigation.classList.remove("is-open");
-      menuToggle.setAttribute("aria-expanded", "false");
-      menuToggle.setAttribute("aria-label", "Open navigation menu");
-      menuToggle.querySelector("span").textContent = "☰";
-    }
-  });
-}
-
 /*
-  Check the logged-in account through the existing /api/me endpoint.
-
-  Only a logged-in teacher sees the Teacher Dashboard button.
-  Learners and visitors retain the normal Login and Join Now links.
+  Show the current account state using the existing /api/me session endpoint.
+  Both tutors and learners use the shared dashboard page.
 */
 
-async function checkTeacherLogin() {
-  const dashboardLink =
-    document.getElementById("teacherDashboardLink");
+async function checkAccountStatus() {
+  const accountStatus = document.getElementById("accountStatus");
+  const dashboardLink = document.getElementById("dashboardLink");
+  const dashboardLinkLabel = document.getElementById("dashboardLinkLabel");
+  const loginLink = document.getElementById("loginLink");
+  const joinLink = document.getElementById("joinLink");
 
-  const loginLink =
-    document.getElementById("loginLink");
-
-  const joinLink =
-    document.getElementById("joinLink");
+  function showLoggedOut() {
+    accountStatus.textContent = "Not logged in";
+    accountStatus.className = "account-status is-logged-out";
+    dashboardLink.style.display = "none";
+    loginLink.style.display = "";
+    joinLink.style.display = "";
+  }
 
   try {
     const response = await fetch("/api/me", {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
-      headers: {
-        "Accept": "application/json"
-      }
+      headers: { "Accept": "application/json" }
     });
 
-    if (!response.ok) return;
+    if (response.status === 401) {
+      showLoggedOut();
+      return;
+    }
+
+    if (!response.ok) {
+      accountStatus.textContent = "Login status unavailable";
+      accountStatus.className = "account-status is-unavailable";
+      return;
+    }
 
     const data = await response.json();
 
-    if (!data || !data.loggedIn || !data.user) return;
-
-    const role = String(data.user.role || "").toLowerCase();
-
-    if (role === "tutor") {
-      dashboardLink.style.display = "inline-flex";
-
-      loginLink.style.display = "none";
-      joinLink.style.display = "none";
+    if (!data || !data.loggedIn || !data.user) {
+      showLoggedOut();
+      return;
     }
 
+    const role = String(data.user.role || "").toLowerCase();
+    const roleLabel = role === "tutor" ? "Teacher" :
+      role === "learner" ? "Learner" : "Member";
+
+    accountStatus.textContent = "Logged in · " + roleLabel;
+    accountStatus.className = "account-status is-logged-in";
+    dashboardLinkLabel.textContent = role === "tutor"
+      ? "Teacher Dashboard"
+      : role === "learner" ? "Learner Dashboard" : "My Dashboard";
+    dashboardLink.style.display = "inline-flex";
+    loginLink.style.display = "none";
+    joinLink.style.display = "none";
+
   } catch (error) {
+    accountStatus.textContent = "Login status unavailable";
+    accountStatus.className = "account-status is-unavailable";
     console.error("Unable to check login status:", error);
   }
 }
 
-checkTeacherLogin();
+checkAccountStatus();
 </script>
 
 <script src="/marketplace.js"></script>
