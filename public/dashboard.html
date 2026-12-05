@@ -1400,7 +1400,12 @@ function renderAccount(user, role) {
     "Not provided";
 
   setText("accountName", name);
-  setText("accountEmail", "Email: " + email);
+
+  // Login email is shown on learner profiles only, never on teacher profiles.
+  const emailDisplay = document.getElementById("accountEmail");
+  emailDisplay.hidden = role !== "learner";
+  emailDisplay.textContent = role === "learner" ? "Email: " + email : "";
+
   setText("accountPhone", "Phone: " + phone);
 
   setText(
