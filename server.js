@@ -819,6 +819,59 @@ app.patch(
 // MARKETPLACE: PUBLIC LEARNER REQUEST BROWSING
 // =====================================================
 
+// =====================================================
+// PUBLIC TUTOR DIRECTORY
+// Returns only public teaching profile fields.
+// =====================================================
+
+app.get("/api/tutors", async (req, res) => {
+  try {
+    const language = cleanText(req.query.language, 100);
+    const country = cleanText(req.query.country, 100);
+    const search = cleanText(req.query.search, 100);
+
+    const result = await pool.query(
+      `SELECT
+         u.id,
+         u.full_name,
+         u.country,
+         tp.languages,
+         tp.hourly_rate,
+         tp.profile_description,
+         tp.teaching_experience,
+         tp.availability
+       FROM users u
+       JOIN tutor_profiles tp ON tp.user_id = u.id
+       WHERE u.role = 'tutor'
+         AND (
+           $1::text IS NULL OR EXISTS (
+             SELECT 1
+             FROM unnest(COALESCE(tp.languages, ARRAY[]::text[])) AS spoken_language
+             WHERE spoken_language ILIKE '%' || $1 || '%'
+           )
+         )
+         AND ($2::text IS NULL OR COALESCE(u.country, '') ILIKE '%' || $2 || '%')
+         AND (
+           $3::text IS NULL OR
+           u.full_name ILIKE '%' || $3 || '%' OR
+           COALESCE(tp.profile_description, '') ILIKE '%' || $3 || '%' OR
+           COALESCE(tp.teaching_experience, '') ILIKE '%' || $3 || '%'
+         )
+       ORDER BY u.created_at DESC
+       LIMIT 100`,
+      [language || null, country || null, search || null]
+    );
+
+    res.set("Cache-Control", "no-store");
+    return res.json({ tutors: result.rows });
+  } catch (error) {
+    console.error("Public tutor directory error:", error.message);
+    return res.status(500).json({
+      error: "Unable to load tutors right now."
+    });
+  }
+});
+
 app.get("/api/marketplace", async (req, res) => {
   try {
     const subject = cleanText(req.query.subject, 150);
