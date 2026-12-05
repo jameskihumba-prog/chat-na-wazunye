@@ -528,6 +528,93 @@ app.post("/api/login", async (req, res) => {
 });
 
 // =====================================================
+// ONE-TIME ADMIN PASSWORD RECOVERY
+// Requires a private Render environment variable and a one-use DB lock.
+// =====================================================
+
+app.post("/api/admin/recover-password", async (req, res) => {
+  const email = cleanText(req.body && req.body.email, 255).toLowerCase();
+  const recoveryCode = typeof (req.body && req.body.recoveryCode) === "string"
+    ? req.body.recoveryCode
+    : "";
+  const newPassword = typeof (req.body && req.body.newPassword) === "string"
+    ? req.body.newPassword
+    : "";
+  const adminEmails = String(process.env.ADMIN_EMAILS || "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  const configuredCode = process.env.ADMIN_RECOVERY_CODE || "";
+
+  if (!configuredCode || Buffer.byteLength(configuredCode, "utf8") < 32) {
+    return res.status(503).json({ error: "Administrator recovery is not enabled. Contact the site owner." });
+  }
+  if (!email || !adminEmails.includes(email)) {
+    return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
+  }
+  if (newPassword.length < 12 || Buffer.byteLength(newPassword, "utf8") > 72) {
+    return res.status(400).json({ error: "Choose a password with at least 12 characters." });
+  }
+
+  const suppliedDigest = crypto.createHash("sha256").update(recoveryCode).digest();
+  const configuredDigest = crypto.createHash("sha256").update(configuredCode).digest();
+  const codeMatches = crypto.timingSafeEqual(suppliedDigest, configuredDigest);
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      "INSERT INTO admin_password_recovery (id) VALUES (1) ON CONFLICT (id) DO NOTHING"
+    );
+    const stateResult = await client.query(
+      "SELECT attempts, locked_until, used_at FROM admin_password_recovery WHERE id=1 FOR UPDATE"
+    );
+    const state = stateResult.rows[0];
+
+    if (state.used_at || (state.locked_until && new Date(state.locked_until) > new Date())) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
+    }
+
+    if (!codeMatches) {
+      await client.query(
+        "UPDATE admin_password_recovery SET attempts=attempts+1, locked_until=CASE WHEN attempts+1 >= 5 THEN NOW()+INTERVAL '30 minutes' ELSE locked_until END WHERE id=1"
+      );
+      await client.query("COMMIT");
+      return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
+    }
+
+    const userResult = await client.query(
+      "SELECT id FROM users WHERE LOWER(email)=$1 FOR UPDATE",
+      [email]
+    );
+    if (!userResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await client.query(
+      "UPDATE users SET password_hash=$1 WHERE id=$2",
+      [passwordHash, userResult.rows[0].id]
+    );
+    await client.query(
+      "UPDATE admin_password_recovery SET used_at=NOW(), attempts=0, locked_until=NULL WHERE id=1"
+    );
+    await client.query(
+      "DELETE FROM user_sessions WHERE sess->'user'->>'email'=$1",
+      [email]
+    );
+    await client.query("COMMIT");
+    return res.json({ message: "Administrator password updated. You can now log in with your new password." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {}
+    console.error("Administrator password recovery error:", error.message);
+    return res.status(500).json({ error: "Password recovery could not be completed. No changes were saved." });
+  } finally {
+    client.release();
+  }
+});
+
+// =====================================================
 // CURRENT SESSION AND LOGOUT
 // =====================================================
 
