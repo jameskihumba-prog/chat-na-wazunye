@@ -168,6 +168,14 @@ button {
 .language-picker-note,.language-status{display:block;margin-top:7px;color:var(--muted);font-size:11px}
 .button-secondary{width:auto;margin-top:8px;padding:7px 10px;background:#e8f4ec;color:var(--green);font-size:12px}
 
+.country-picker{margin:-7px 0 17px;padding:10px;border:1px solid #dce7df;border-radius:10px;background:#fbfdfb}
+.country-picker input[type="search"]{width:100%;padding:11px;margin:0;border:1px solid #dce7df;border-radius:8px;font:inherit;background:white}
+.country-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:180px;overflow-y:auto;margin-top:8px}
+.country-option{width:100%;padding:8px;text-align:left;border:1px solid #edf1ee;border-radius:7px;background:white;color:var(--text);font-size:12px;font-weight:400}
+.country-option[aria-pressed="true"]{background:var(--light);border-color:#b9dfc8;color:var(--dark)}
+.country-empty,.country-status{display:block;padding:7px;color:var(--muted);font-size:11px}
+
+
 button:hover {
   background: var(--dark);
   transform: translateY(-2px);
@@ -236,9 +244,16 @@ a {
     <input id="phone" name="phone" type="tel"
       placeholder="Enter your phone number">
 
-    <label for="country">Country</label>
-    <input id="country" name="country" type="text"
-      placeholder="Your country">
+    <label for="countrySearch">Country</label>
+    <div class="country-picker" id="registrationCountryPicker">
+      <input id="countrySearch" type="search" data-country-search
+        placeholder="🔎 Search and select your country..." autocomplete="off"
+        aria-label="Search countries">
+      <div class="country-results" data-country-results
+        role="group" aria-label="Country options"></div>
+      <input id="country" name="country" type="hidden" data-country-value>
+      <span class="country-status" data-country-status aria-live="polite"></span>
+    </div>
 
     <label>I want to join as:</label>
 
@@ -304,6 +319,7 @@ a {
 </div>
 
 <script src="/languages.js"></script>
+<script src="/countries.js"></script>
 <script>
 const form = document.getElementById("registerForm");
 const message = document.getElementById("message");
@@ -315,6 +331,9 @@ const password = document.getElementById("password");
 const showPassword = document.getElementById("showRegisterPassword");
 const registrationLanguagesPicker = window.TeachEarnLanguagePicker.init(
   document.getElementById("registrationLanguagesPicker")
+);
+const registrationCountryPicker = window.TeachEarnCountryPicker.init(
+  document.getElementById("registrationCountryPicker")
 );
 // Preserve the destination selected by JOIN NOW.
 const registrationParams = new URLSearchParams(window.location.search);
@@ -386,11 +405,19 @@ form.addEventListener("submit", async function(event) {
     fullName: document.getElementById("fullName").value.trim(),
     email: document.getElementById("email").value.trim(),
     phone: document.getElementById("phone").value.trim(),
-    country: document.getElementById("country").value.trim(),
+    country: registrationCountryPicker.getValue(),
     role: document.querySelector('input[name="role"]:checked').value,
     languages: registrationLanguagesPicker.getValues(),
     password: password.value
   };
+
+  if (!data.country) {
+    message.textContent = "Please search for and select your country.";
+    button.disabled = false;
+    button.textContent = "Create My Account →";
+    document.getElementById("countrySearch").focus();
+    return;
+  }
 
   if (data.role === "tutor") {
     data.hourlyRate = hourlyRate.value;
@@ -413,6 +440,7 @@ form.addEventListener("submit", async function(event) {
     message.textContent = "Account created successfully! Taking you to login...";
 localStorage.setItem("registeredEmail", data.email);
     form.reset();
+    registrationCountryPicker.reset();
     updateRoleFields();
 
     setTimeout(() => {
