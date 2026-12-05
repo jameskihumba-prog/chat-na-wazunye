@@ -526,6 +526,59 @@ app.post("/api/logout", (req, res) => {
 });
 
 // =====================================================
+// LEARNER VIEWS AND EDITS THEIR OWN PROFILE
+// Free feature. A learner can only access their own profile.
+// =====================================================
+
+app.get("/api/learner/profile", requireLearner, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT u.id, u.full_name, u.country,
+              lp.languages_wanted, lp.bio
+       FROM users u
+       LEFT JOIN learner_profiles lp ON lp.user_id = u.id
+       WHERE u.id = $1 AND u.role = 'learner'`,
+      [req.session.user.id]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "Learner profile not found." });
+    }
+
+    res.json({ profile: result.rows[0] });
+  } catch (error) {
+    console.error("Learner profile load error:", error.message);
+    res.status(500).json({ error: "Unable to load your learner profile." });
+  }
+});
+
+app.put("/api/learner/profile", requireLearner, async (req, res) => {
+  const bio = cleanText(req.body && req.body.bio, 2000);
+  const languagesWanted = cleanLanguages(req.body && req.body.languagesWanted);
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO learner_profiles (user_id, languages_wanted, bio)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (user_id)
+       DO UPDATE SET
+         languages_wanted = EXCLUDED.languages_wanted,
+         bio = EXCLUDED.bio
+       RETURNING user_id, languages_wanted, bio`,
+      [req.session.user.id, languagesWanted, bio]
+    );
+
+    res.json({
+      message: "Your learner profile has been updated.",
+      profile: result.rows[0]
+    });
+  } catch (error) {
+    console.error("Learner profile update error:", error.message);
+    res.status(500).json({ error: "Unable to update your learner profile." });
+  }
+});
+
+// =====================================================
 // LEARNER VIEWS THEIR OWN DIRECT LESSON REQUESTS
 // =====================================================
 
