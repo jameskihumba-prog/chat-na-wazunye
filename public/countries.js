@@ -25,7 +25,7 @@
     "Yemen",
     "Zambia","Zimbabwe"
   ].sort((a,b) => a.localeCompare(b));
-  const clean = value => String(value || "").trim().replace(/\\s+/g, " ");
+  const clean = value => String(value || "").trim().replace(/\s+/g, " ");
   function init(root) {
     if (!root) throw new Error("Country selector was not found.");
     const search = root.querySelector("[data-country-search]");
