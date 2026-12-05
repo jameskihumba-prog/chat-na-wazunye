@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
+const adminRoutes = require("./admin");
 
 const PgSession = connectPgSimple(session);
 const app = express();
@@ -62,6 +63,29 @@ app.use(session({
     maxAge: SESSION_LIFETIME
   }
 }));
+
+app.use("/api/admin", adminRoutes);
+
+app.get("/admin.html", adminRoutes.requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
+
+
+// Lightweight first-party page-view analytics. Excludes admin paths and common assets.
+app.use((req, res, next) => {
+  const method = req.method;
+  const pathName = String(req.path || "");
+  if (method !== "GET" || pathName.startsWith("/api/") || pathName.startsWith("/admin") ||
+      pathName.includes(".") && !/\.html$/i.test(pathName)) return next();
+  const ignored = new Set(["/favicon.ico", "/robots.txt"]);
+  if (ignored.has(pathName)) return next();
+  res.on("finish", () => {
+    if (res.statusCode < 200 || res.statusCode >= 400) return;
+    pool.query("INSERT INTO website_page_views(path, viewed_at) VALUES($1,NOW())", [pathName])
+      .catch(err => console.error("Website analytics tracking:", err.message));
+  });
+  next();
+});
 
 app.use(express.static(path.join(__dirname, "public")));
 
