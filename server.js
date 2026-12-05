@@ -554,8 +554,8 @@ app.get("/api/profile/basic", requireLogin, async (req, res) => {
          CASE WHEN u.role = 'tutor'
            THEN COALESCE(tp.languages, ARRAY[]::text[])
            ELSE COALESCE(lp.languages_wanted, ARRAY[]::text[])
-         END AS languages
-         ,CASE WHEN u.role = 'tutor'
+         END AS languages,
+         CASE WHEN u.role = 'tutor'
            THEN COALESCE(tp.availability_options, ARRAY[]::text[])
            ELSE COALESCE(lp.availability_options, ARRAY[]::text[])
          END AS availability_options
@@ -805,7 +805,8 @@ app.get("/api/tutor/profile", requireTutor, async (req, res) => {
          tp.hourly_rate,
          tp.profile_description,
          tp.teaching_experience,
-         tp.availability
+         tp.availability,
+         tp.availability_options
        FROM users u
        LEFT JOIN tutor_profiles tp ON tp.user_id = u.id
        WHERE u.id = $1 AND u.role = 'tutor'`,
