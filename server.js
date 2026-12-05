@@ -1805,7 +1805,20 @@ async function processMpesaCallback(body) {
 }
 
 async function handleStoredCallback(checkoutRequestId, body) {
+  // A callback can be picked up by both the immediate handler and retry
+  // worker. A PostgreSQL advisory lock prevents concurrent processing.
+  const lockClient = await pool.connect();
+  let lockAcquired = false;
+
   try {
+    const lockResult = await lockClient.query(
+      "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
+      [String(checkoutRequestId)]
+    );
+
+    lockAcquired = Boolean(lockResult.rows[0] && lockResult.rows[0].locked);
+    if (!lockAcquired) return;
+
     await processMpesaCallback(body);
     await pool.query(
       `UPDATE membership_payments SET callback_processed_at=NOW(), callback_last_error=NULL,
@@ -1821,6 +1834,14 @@ async function handleStoredCallback(checkoutRequestId, body) {
        WHERE checkout_request_id=$1 AND status='pending' AND callback_processed_at IS NULL`,
       [checkoutRequestId, cleanText(error.message, 1000)]
     ).catch(dbError => console.error("Could not schedule callback retry:", dbError.message));
+  } finally {
+    if (lockAcquired) {
+      await lockClient.query(
+        "SELECT pg_advisory_unlock(hashtext($1))",
+        [String(checkoutRequestId)]
+      ).catch(error => console.error("Could not release callback lock:", error.message));
+    }
+    lockClient.release();
   }
 }
 
