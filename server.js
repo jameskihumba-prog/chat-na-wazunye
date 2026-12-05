@@ -742,7 +742,7 @@ app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
   let budgetUsd = null;
   if (budgetInput !== undefined && budgetInput !== null && String(budgetInput).trim() !== "") {
     const budgetText = String(budgetInput).trim();
-    if (!/^\\d{1,10}(?:\\.\\d{1,2})?$/.test(budgetText)) {
+    if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(budgetText)) {
       return res.status(400).json({ error: "Enter a valid budget in USD, using up to two decimal places." });
     }
     budgetUsd = Number(budgetText);
