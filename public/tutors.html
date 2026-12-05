@@ -91,6 +91,9 @@ function render(tutors){
     if(tutor.profile_description)addText(card,"p","description",tutor.profile_description);
     if(tutor.teaching_experience)addText(card,"p","meta","Experience: "+tutor.teaching_experience);
     if(tutor.availability)addText(card,"p","meta","Availability: "+tutor.availability);
+    if(Array.isArray(tutor.availability_options)&&tutor.availability_options.length){
+      addText(card,"p","meta","Usually available: "+tutor.availability_options.join(" · "));
+    }
     const requestButton=document.createElement("button");
     requestButton.type="button";
     requestButton.className="request-button";
