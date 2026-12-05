@@ -65,6 +65,25 @@ nav {
   flex-wrap: wrap;
 }
 
+.menu-toggle {
+  display: none;
+  border: 1px solid #dce9e1;
+  background: white;
+  color: var(--dark);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.menu-toggle:focus-visible,
+nav a:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
 nav a {
   text-decoration: none;
   color: var(--text);
@@ -351,26 +370,46 @@ footer strong { color: white; }
 @media(max-width:600px) {
   header {
     padding: 12px 4%;
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
     gap: 10px;
   }
 
   .logo {
     font-size: 23px;
-    text-align: center;
+    text-align: left;
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
   }
 
   nav {
+    grid-column: 1 / -1;
     width: 100%;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding-top: 8px;
+    border-top: 1px solid #edf1ed;
+  }
+
+  nav.is-open {
     display: flex;
-    justify-content: center;
-    gap: 6px;
   }
 
   nav a {
-    font-size: 12px;
-    padding: 7px 8px;
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 14px;
+    padding: 10px 12px;
   }
 
   nav .nav-button,
@@ -420,16 +459,16 @@ footer strong { color: white; }
 @media(max-width:380px) {
   .logo { font-size: 21px; }
 
+  .menu-toggle {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+
   nav { gap: 4px; }
 
   nav a {
-    font-size: 11px;
-    padding: 7px 5px;
-  }
-
-  nav .nav-button,
-  nav .dashboard-button {
-    padding: 8px 8px;
+    font-size: 13px;
+    padding: 9px 8px;
   }
 
   .hero h1 { font-size: 34px; }
@@ -442,10 +481,24 @@ footer strong { color: white; }
 <header>
   <a href="/" class="logo">Teach <span>&</span> Earn</a>
 
-  <nav>
+  <button
+    type="button"
+    class="menu-toggle"
+    id="menuToggle"
+    aria-controls="mainNavigation"
+    aria-expanded="false"
+    aria-label="Open navigation menu"
+  >
+    <span aria-hidden="true">☰</span>
+    <span>Menu</span>
+  </button>
+
+  <nav id="mainNavigation" aria-label="Main navigation">
     <a href="#home">Home</a>
     <a href="#how">How it works</a>
     <a href="#about">About</a>
+    <a href="/tutors.html">Find Tutors</a>
+    <a href="/packages.html">Packages</a>
 
     <a href="/login.html" id="loginLink">Login</a>
 
@@ -458,7 +511,7 @@ footer strong { color: white; }
       <span>Teacher Dashboard</span>
     </a>
 
-    <a href="/tips.html" class="nav-button" id="joinLink">
+    <a href="/register.html" class="nav-button" id="joinLink">
       Join Now
     </a>
   </nav>
@@ -483,7 +536,7 @@ footer strong { color: white; }
     </p>
 
     <div class="actions">
-      <a href="/tips.html" class="btn btn-gold">Get Started →</a>
+      <a href="/register.html" class="btn btn-gold">Get Started →</a>
       <a href="#how" class="btn btn-outline">Discover More</a>
     </div>
   </div>
@@ -654,6 +707,31 @@ footer strong { color: white; }
 <script>
 document.getElementById("year").textContent =
   new Date().getFullYear();
+
+// Accessible mobile navigation: open/close the menu and close it after selection.
+const menuToggle = document.getElementById("menuToggle");
+const mainNavigation = document.getElementById("mainNavigation");
+
+if (menuToggle && mainNavigation) {
+  menuToggle.addEventListener("click", function () {
+    const isOpen = mainNavigation.classList.toggle("is-open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute(
+      "aria-label",
+      isOpen ? "Close navigation menu" : "Open navigation menu"
+    );
+    menuToggle.querySelector("span").textContent = isOpen ? "✕" : "☰";
+  });
+
+  mainNavigation.addEventListener("click", function (event) {
+    if (event.target.closest("a")) {
+      mainNavigation.classList.remove("is-open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Open navigation menu");
+      menuToggle.querySelector("span").textContent = "☰";
+    }
+  });
+}
 
 /*
   Check the logged-in account through the existing /api/me endpoint.
