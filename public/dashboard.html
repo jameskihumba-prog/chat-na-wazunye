@@ -142,6 +142,26 @@ h2 {
 
 /* ACCOUNT */
 
+.account-tools{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.basic-profile-panel{margin-top:-3px}
+.basic-profile-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:13px}
+.basic-profile-field{min-width:0}
+.basic-profile-field label{display:block;color:var(--dark);font-size:12px;font-weight:700;margin-bottom:5px}
+.basic-profile-field input{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:9px;background:#fbfdfb;color:var(--text);font:inherit;font-size:13px}
+.basic-profile-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+.language-picker{border:1px solid var(--border);border-radius:10px;padding:10px;background:#fbfdfb}
+.language-picker input[type="search"]{width:100%;padding:10px 11px;border:1px solid #dce7df;border-radius:8px;font:inherit;font-size:13px;outline:none}
+.language-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:170px;overflow-y:auto;margin-top:8px}
+.language-option{display:flex;align-items:center;gap:6px;min-width:0;padding:6px 7px;border-radius:7px;background:white;border:1px solid #edf1ee;color:var(--text);font-size:11px;cursor:pointer}
+.language-option input{width:auto;margin:0;accent-color:var(--green)}
+.language-option span{overflow-wrap:anywhere}
+.language-option:has(input:checked){background:var(--light);border-color:#b9dfc8}
+.language-selected{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.language-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 8px;border-radius:20px;background:#e6f4eb;color:var(--dark);font-size:11px;overflow-wrap:anywhere}
+.language-chip button{padding:0;border:0;background:transparent;color:var(--green);font-size:16px;line-height:1;cursor:pointer}
+.language-empty{grid-column:1/-1;padding:8px;color:var(--muted);font-size:11px}
+.language-status{display:block;margin-top:7px;color:var(--muted);font-size:11px}
+
 .account-card {
   background: linear-gradient(115deg,#ffffff,#eaf7f0);
   border: 1px solid #d8ebdf;
@@ -716,6 +736,21 @@ footer {
     gap: 9px;
   }
 
+  .account-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .basic-profile-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .language-results {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    max-height: 145px;
+  }
+
   .account-avatar {
     width: 43px;
     height: 43px;
@@ -933,9 +968,50 @@ footer {
       </div>
     </div>
 
-    <div class="account-status">
-      ✓ <span id="accountStatus">Logged In</span>
+    <div class="account-tools">
+      <div class="account-status">
+        ✓ <span id="accountStatus">Logged In</span>
+      </div>
+      <button class="button secondary" type="button"
+        id="toggleBasicProfile" aria-expanded="false"
+        aria-controls="basicProfilePanel">✏️ Edit Profile</button>
     </div>
+  </section>
+
+  <section class="panel basic-profile-panel" id="basicProfilePanel" hidden>
+    <h2>Edit Your Profile</h2>
+    <p class="muted" style="margin-bottom:12px;">
+      Update your name and choose the languages you teach or want to learn.
+      Search the list or type a language that is not shown.
+    </p>
+    <form id="basicProfileForm">
+      <div class="basic-profile-grid">
+        <div class="basic-profile-field">
+          <label for="profileFullName">Full name</label>
+          <input id="profileFullName" type="text" maxlength="150"
+            autocomplete="name" required placeholder="Your full name">
+        </div>
+        <div class="basic-profile-field">
+          <label id="profileLanguagesLabel">Languages</label>
+          <div class="language-picker" id="profileLanguagesPicker" data-language-picker>
+            <input type="search" data-language-search
+              placeholder="🔎 Search languages..." autocomplete="off"
+              aria-label="Search languages">
+            <div class="language-results" data-language-results
+              role="group" aria-label="Available languages"></div>
+            <div class="language-selected" data-language-selected aria-live="polite"></div>
+            <button type="button" class="button secondary"
+              data-language-add hidden>Add language</button>
+            <span class="language-status" data-language-status></span>
+          </div>
+        </div>
+      </div>
+      <div class="basic-profile-actions">
+        <button class="button" type="submit" id="saveBasicProfile">Save Profile</button>
+        <button class="button secondary" type="button" id="closeBasicProfile">Close</button>
+        <span class="muted" id="basicProfileStatus" role="status" aria-live="polite"></span>
+      </div>
+    </form>
   </section>
 
   <!-- LEARNER DASHBOARD -->
@@ -1163,6 +1239,7 @@ footer {
   Teach & Earn — Learn Languages. Connect Globally.
 </footer>
 
+<script src="/languages.js"></script>
 <script>
 const statusBox = document.getElementById("status");
 
@@ -1249,6 +1326,74 @@ function renderAccount(user, role) {
   document.getElementById("accountCard").hidden = false;
 }
 
+const basicLanguagesPicker = window.TeachEarnLanguagePicker.init(
+  document.getElementById("profileLanguagesPicker")
+);
+
+async function loadBasicProfile(role) {
+  const status = document.getElementById("basicProfileStatus");
+  document.getElementById("profileLanguagesLabel").textContent =
+    role === "tutor" ? "Languages I teach" : "Languages I want to learn";
+  try {
+    const response = await fetch("/api/profile/basic", {
+      credentials: "same-origin", cache: "no-store",
+      headers: { "Accept": "application/json" }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to load your profile.");
+    document.getElementById("profileFullName").value = data.profile.full_name || "";
+    basicLanguagesPicker.setValues(data.profile.languages || []);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+function setBasicProfileEditorOpen(open) {
+  const panel = document.getElementById("basicProfilePanel");
+  const toggle = document.getElementById("toggleBasicProfile");
+  panel.hidden = !open;
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.textContent = open ? "✕ Close Profile" : "✏️ Edit Profile";
+  if (open) document.getElementById("profileFullName").focus();
+}
+
+document.getElementById("toggleBasicProfile").addEventListener("click", () => {
+  setBasicProfileEditorOpen(document.getElementById("basicProfilePanel").hidden);
+});
+document.getElementById("closeBasicProfile").addEventListener("click", () => {
+  setBasicProfileEditorOpen(false);
+});
+
+document.getElementById("basicProfileForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("saveBasicProfile");
+  const status = document.getElementById("basicProfileStatus");
+  button.disabled = true;
+  button.textContent = "Saving...";
+  status.textContent = "";
+  try {
+    const response = await fetch("/api/profile/basic", {
+      method: "PUT", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        fullName: document.getElementById("profileFullName").value,
+        languages: basicLanguagesPicker.getValues()
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to save your profile.");
+    const name = data.profile.full_name;
+    setText("accountName", name);
+    setText("accountAvatar", name.trim().charAt(0).toUpperCase() || "U");
+    status.textContent = "Profile saved successfully.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save Profile";
+  }
+});
+
 async function loadLearnerProfile() {
   const status = document.getElementById("learnerProfileStatus");
   try {
@@ -1325,6 +1470,7 @@ function showLearnerDashboard(user) {
   document.getElementById("teacherDashboard").hidden = true;
 
   renderAccount(user, "learner");
+  loadBasicProfile("learner");
   loadLearnerProfile();
 }
 
@@ -1333,6 +1479,7 @@ function showTeacherDashboard(user) {
   document.getElementById("teacherDashboard").hidden = false;
 
   renderAccount(user, "tutor");
+  loadBasicProfile("tutor");
 }
 
 /* TRANSACTION HISTORY */
