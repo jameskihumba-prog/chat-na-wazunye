@@ -52,7 +52,8 @@ async function initDb() {
         hourly_rate NUMERIC(10,2),
         profile_description TEXT,
         teaching_experience TEXT,
-        availability TEXT
+        availability TEXT,
+        availability_options TEXT[] NOT NULL DEFAULT '{}'
       );
 
       ALTER TABLE tutor_profiles
@@ -60,6 +61,9 @@ async function initDb() {
 
       ALTER TABLE tutor_profiles
         ADD COLUMN IF NOT EXISTS availability TEXT;
+
+      ALTER TABLE tutor_profiles
+        ADD COLUMN IF NOT EXISTS availability_options TEXT[] NOT NULL DEFAULT '{}';
 
       -- =================================================
       -- LEARNER PROFILES
@@ -73,6 +77,9 @@ async function initDb() {
 
       ALTER TABLE learner_profiles
         ADD COLUMN IF NOT EXISTS bio TEXT;
+
+      ALTER TABLE learner_profiles
+        ADD COLUMN IF NOT EXISTS availability_options TEXT[] NOT NULL DEFAULT '{}';
 
       -- =================================================
       -- LESSONS
@@ -306,6 +313,7 @@ async function initDb() {
         language VARCHAR(100) NOT NULL,
         learning_goals TEXT,
         preferred_schedule TEXT,
+        availability_options TEXT[] NOT NULL DEFAULT '{}',
         message TEXT,
         status VARCHAR(20) NOT NULL DEFAULT 'pending'
           CHECK (
@@ -314,6 +322,9 @@ async function initDb() {
         created_at TIMESTAMPTZ DEFAULT NOW(),
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
+
+      ALTER TABLE tutor_lesson_requests
+        ADD COLUMN IF NOT EXISTS availability_options TEXT[] NOT NULL DEFAULT '{}';
 
       CREATE INDEX IF NOT EXISTS tutor_lesson_requests_tutor_idx
         ON tutor_lesson_requests (tutor_id, status, created_at DESC);
