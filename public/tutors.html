@@ -113,8 +113,14 @@ function render(tutors){
     const requestButton=document.createElement("button");
     requestButton.type="button";
     requestButton.className="request-button";
-    requestButton.textContent="Request this teacher";
-    requestButton.addEventListener("click",()=>openRequestForm(tutor,card,requestButton));
+    if(tutor.has_requested){
+      requestButton.textContent="Request already sent";
+      requestButton.disabled=true;
+      requestButton.setAttribute("aria-label","You have already requested this teacher");
+    }else{
+      requestButton.textContent="Request this teacher";
+      requestButton.addEventListener("click",()=>openRequestForm(tutor,card,requestButton));
+    }
     card.appendChild(requestButton);
     grid.appendChild(card);
   });
