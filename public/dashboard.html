@@ -513,29 +513,147 @@ th {
 
 /* LEARNER DASHBOARD */
 
+.learner-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  border: 1px solid #d8ebdf;
+  border-radius: 14px;
+  background: linear-gradient(115deg,#ffffff,#eaf7f0);
+  box-shadow: var(--shadow);
+}
+
+.learner-topbar-copy {
+  min-width: 0;
+}
+
+.learner-eyebrow {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 3px;
+}
+
+.learner-topbar h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  margin: 0 0 3px;
+}
+
+.learner-topbar .muted {
+  max-width: 560px;
+}
+
+.learner-edit-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 40px;
+}
+
+.learner-profile-panel {
+  padding: 15px 17px;
+}
+
+.learner-profile-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.learner-profile-heading h2 {
+  margin: 0 0 3px;
+}
+
+.learner-profile-fields {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(220px,.8fr);
+  gap: 10px 12px;
+}
+
+.learner-profile-field {
+  min-width: 0;
+}
+
+.learner-profile-field.bio-field {
+  grid-column: 1 / -1;
+}
+
+.learner-profile-field label {
+  display: block;
+  color: var(--dark);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.learner-profile-field textarea,
+.learner-profile-field input {
+  display: block;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fbfdfb;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.learner-profile-field textarea {
+  min-height: 78px;
+  resize: vertical;
+}
+
+.learner-profile-field textarea:focus,
+.learner-profile-field input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(8,123,80,.10);
+}
+
+.learner-profile-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 11px;
+}
+
+.learner-profile-status {
+  font-size: 12px;
+}
+
 .learner-grid {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .learner-card {
+  min-width: 0;
   background: white;
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 15px;
+  padding: 14px;
   box-shadow: var(--shadow);
 }
 
 .learner-card h3 {
-  font-size: 15px;
-  margin-bottom: 6px;
+  font-size: 14px;
+  margin-bottom: 5px;
 }
 
 .learner-card p {
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.45;
   color: var(--muted);
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 
 /* FOOTER */
@@ -693,6 +811,68 @@ footer {
     font-size: 20px;
   }
 
+  .learner-topbar {
+    padding: 13px;
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .learner-topbar h2 {
+    font-size: 17px;
+  }
+
+  .learner-edit-button {
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+
+  .learner-profile-panel {
+    padding: 12px;
+  }
+
+  .learner-profile-fields {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .learner-profile-field.bio-field {
+    grid-column: auto;
+  }
+
+  .learner-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+  }
+
+  .learner-card {
+    padding: 11px;
+  }
+
+  .learner-card h3 {
+    font-size: 12px;
+  }
+
+  .learner-card p {
+    font-size: 10px;
+  }
+
+  .learner-card .button {
+    width: 100%;
+    padding: 8px 9px;
+    font-size: 10px;
+  }
+}
+
+@media(max-width:380px) {
+  .learner-topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .learner-edit-button {
+    align-self: flex-start;
+  }
+
   .learner-grid {
     grid-template-columns: 1fr;
   }
@@ -761,28 +941,43 @@ footer {
   <!-- LEARNER DASHBOARD -->
 
   <section id="learnerDashboard" hidden>
-    <div class="panel">
-      <h2>Your Learning Dashboard</h2>
-      <p class="muted">
-        Connect with language tutors and improve your communication skills.
-        Your learner account is FREE.
-      </p>
+    <div class="learner-topbar">
+      <div class="learner-topbar-copy">
+        <p class="learner-eyebrow">YOUR LEARNING SPACE</p>
+        <h2>Your Learning Dashboard</h2>
+        <p class="muted">Find language tutors and build your confidence. Your learner account is free.</p>
+      </div>
+      <button class="button learner-edit-button" type="button"
+        id="toggleLearnerProfile" aria-expanded="false"
+        aria-controls="learnerProfilePanel">✏️ Edit Bio</button>
     </div>
 
-    <section class="panel" id="learnerProfilePanel">
-      <h2>✏️ Edit Your Learner Bio</h2>
-      <p class="muted">Tell tutors a little about yourself and what you want to learn.</p>
+    <section class="panel learner-profile-panel" id="learnerProfilePanel" hidden>
+      <div class="learner-profile-heading">
+        <div>
+          <h2>Edit Your Learner Bio</h2>
+          <p class="muted">Help tutors understand who you are and what you want to learn.</p>
+        </div>
+        <button class="button secondary" type="button" id="closeLearnerProfile">Close</button>
+      </div>
       <form id="learnerProfileForm">
-        <label for="learnerBio">About me</label>
-        <textarea id="learnerBio" maxlength="2000" rows="4"
-          placeholder="Introduce yourself, your goals, and why you want to learn a language."
-          style="width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;margin:6px 0 12px;font:inherit;"></textarea>
-        <label for="learnerLanguages">Languages I want to learn</label>
-        <input id="learnerLanguages" type="text" maxlength="1000"
-          placeholder="e.g. Swahili, Kikuyu, French"
-          style="width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;margin:6px 0 12px;font:inherit;">
-        <button class="button" type="submit" id="saveLearnerProfile">Save Profile</button>
-        <span id="learnerProfileStatus" class="muted" role="status" aria-live="polite"></span>
+        <div class="learner-profile-fields">
+          <div class="learner-profile-field bio-field">
+            <label for="learnerBio">About me</label>
+            <textarea id="learnerBio" maxlength="2000" rows="3"
+              placeholder="Introduce yourself, your goals, and why you want to learn a language."></textarea>
+          </div>
+          <div class="learner-profile-field">
+            <label for="learnerLanguages">Languages I want to learn</label>
+            <input id="learnerLanguages" type="text" maxlength="1000"
+              placeholder="e.g. Swahili, Kikuyu, French">
+          </div>
+        </div>
+        <div class="learner-profile-actions">
+          <button class="button" type="submit" id="saveLearnerProfile">Save Profile</button>
+          <span id="learnerProfileStatus" class="muted learner-profile-status"
+            role="status" aria-live="polite"></span>
+        </div>
       </form>
     </section>
 
@@ -1072,6 +1267,26 @@ async function loadLearnerProfile() {
     status.textContent = error.message;
   }
 }
+
+function setLearnerProfileEditorOpen(open) {
+  const panel = document.getElementById("learnerProfilePanel");
+  const toggle = document.getElementById("toggleLearnerProfile");
+  panel.hidden = !open;
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.textContent = open ? "✕ Close Bio" : "✏️ Edit Bio";
+  if (open) {
+    document.getElementById("learnerBio").focus();
+  }
+}
+
+document.getElementById("toggleLearnerProfile").addEventListener("click", () => {
+  const panel = document.getElementById("learnerProfilePanel");
+  setLearnerProfileEditorOpen(panel.hidden);
+});
+
+document.getElementById("closeLearnerProfile").addEventListener("click", () => {
+  setLearnerProfileEditorOpen(false);
+});
 
 document.getElementById("learnerProfileForm").addEventListener("submit", async event => {
   event.preventDefault();
