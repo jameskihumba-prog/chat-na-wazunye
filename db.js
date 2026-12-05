@@ -452,6 +452,13 @@ async function initDb() {
 
       CREATE INDEX IF NOT EXISTS withdrawal_requests_tutor_idx
         ON withdrawal_requests (tutor_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS admin_password_recovery (
+        id SMALLINT PRIMARY KEY CHECK (id = 1),
+        attempts INTEGER NOT NULL DEFAULT 0,
+        locked_until TIMESTAMPTZ,
+        used_at TIMESTAMPTZ
+      );
+
       CREATE TABLE IF NOT EXISTS website_page_views (
         id BIGSERIAL PRIMARY KEY,
         path TEXT NOT NULL,
