@@ -79,6 +79,17 @@ header {
   cursor: pointer;
 }
 
+.header-actions #teacherMarketplaceLink {
+  background: linear-gradient(135deg, #0b9662, #05613f);
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(5, 97, 63, .2);
+}
+
+.header-actions #teacherMarketplaceLink:hover {
+  background: linear-gradient(135deg, #087b50, #034d33);
+  transform: translateY(-1px);
+}
+
 .header-actions button:disabled {
   opacity: .65;
   cursor: wait;
@@ -987,6 +998,7 @@ footer {
   <div class="brand">Teach <span>&</span> Earn</div>
 
   <div class="header-actions">
+    <a href="/#teach-earn-marketplace" id="teacherMarketplaceLink" hidden>Find Learner</a>
     <a href="/">Home</a>
     <button type="button" id="logoutButton">Log Out</button>
   </div>
@@ -1267,7 +1279,7 @@ footer {
 
     <!-- TEACHER FIND LEARNERS BUTTON -->
 
-    <a href="/index.html" class="marketplace-link" aria-label="Find Learners">
+    <a href="/#teach-earn-marketplace" class="marketplace-link" aria-label="Find Learners">
       <span class="marketplace-icon">🌍</span>
 
       <span class="marketplace-copy">
@@ -1593,6 +1605,7 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 });
 
 function showLearnerDashboard(user) {
+  document.getElementById("teacherMarketplaceLink").hidden = true;
   document.getElementById("learnerDashboard").hidden = false;
   document.getElementById("teacherDashboard").hidden = true;
 
@@ -1602,6 +1615,7 @@ function showLearnerDashboard(user) {
 }
 
 function showTeacherDashboard(user) {
+  document.getElementById("teacherMarketplaceLink").hidden = false;
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherDashboard").hidden = false;
 
