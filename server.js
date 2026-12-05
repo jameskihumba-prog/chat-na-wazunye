@@ -696,6 +696,7 @@ app.get(
       const result = await pool.query(
         `SELECT
            r.id,
+           r.tutor_id,
            r.language,
            r.learning_goals,
            r.preferred_schedule,
@@ -742,6 +743,7 @@ app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [req.session.user.id]);
     const teacherResult = await client.query(
       `SELECT u.id, u.full_name, tp.languages,
               (
@@ -778,13 +780,13 @@ app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
     }
     const duplicate = await client.query(
       `SELECT id FROM tutor_lesson_requests
-       WHERE learner_id = $1 AND tutor_id = $2 AND language = $3 AND status = 'pending'
+       WHERE learner_id = $1 AND tutor_id = $2
        LIMIT 1`,
-      [req.session.user.id, tutorId, language]
+      [req.session.user.id, tutorId]
     );
     if (duplicate.rows.length) {
       await client.query("ROLLBACK");
-      return res.status(409).json({ error: "You already have a pending request to this teacher for that language." });
+      return res.status(409).json({ error: "You have already sent a request to this teacher. You can only request each teacher once." });
     }
     const created = await client.query(
       `INSERT INTO tutor_lesson_requests
@@ -827,6 +829,10 @@ app.get("/api/tutor/profile", requireTutor, async (req, res) => {
          u.full_name,
          u.country,
          tp.languages,
+         CASE WHEN $4::boolean THEN EXISTS (
+           SELECT 1 FROM tutor_lesson_requests prior_request
+           WHERE prior_request.learner_id = $5 AND prior_request.tutor_id = u.id
+         ) ELSE false END AS has_requested,
          tp.hourly_rate,
          tp.profile_description,
          tp.teaching_experience,
