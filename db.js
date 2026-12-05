@@ -352,6 +352,36 @@ async function initDb() {
         WHERE transaction_type = 'membership_reward';
 
       -- =================================================
+      -- DAILY MATCH USAGE
+      -- One row per teacher per Nairobi calendar day.
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS tutor_daily_usage (
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        usage_date DATE NOT NULL,
+        matches_used INTEGER NOT NULL DEFAULT 0
+          CHECK (matches_used >= 0),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (tutor_id, usage_date)
+      );
+
+      CREATE TABLE IF NOT EXISTS tutor_daily_match_views (
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        usage_date DATE NOT NULL,
+        request_type VARCHAR(10) NOT NULL
+          CHECK (request_type IN ('real', 'sample')),
+        request_id INTEGER NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (tutor_id, usage_date, request_type, request_id)
+      );
+
+      CREATE INDEX IF NOT EXISTS tutor_daily_match_views_date_idx
+        ON tutor_daily_match_views (tutor_id, usage_date);
+
+      -- =================================================
       -- PACKAGE PAYMENT RECORDS
       -- =================================================
 
@@ -396,6 +426,9 @@ async function initDb() {
 
       ALTER TABLE membership_payments
         ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ;
+
+      ALTER TABLE membership_payments
+        ADD COLUMN IF NOT EXISTS callback_processing_at TIMESTAMPTZ;
 
       CREATE INDEX IF NOT EXISTS membership_payments_callback_retry_idx
         ON membership_payments (callback_next_retry_at, created_at)
