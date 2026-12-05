@@ -218,7 +218,11 @@ a {
 
   <p class="message" id="message" role="status"></p>
 <script>
-const savedEmail = localStorage.getItem("registeredEmail");
+// Prefer the most recently used successful login email, then fall back
+// to the email saved during registration for existing users.
+const savedEmail =
+  localStorage.getItem("lastLoginEmail") ||
+  localStorage.getItem("registeredEmail");
 
 if (savedEmail) {
   document.getElementById("email").value = savedEmail;
@@ -251,6 +255,13 @@ form.addEventListener("submit", async function(event) {
 
     if (!response.ok) {
       throw new Error(result.error || "Login failed.");
+    }
+
+    // Remember the last email that successfully signed in.
+    try {
+      localStorage.setItem("lastLoginEmail", email);
+    } catch (storageError) {
+      console.warn("Could not save the last login email:", storageError);
     }
 
     message.style.color = "#087b50";
