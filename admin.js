@@ -79,6 +79,10 @@ router.delete("/users/:id", async (req, res) => {
     const found = await client.query("SELECT id,full_name,email,role,created_at FROM users WHERE id=$1 FOR UPDATE", [id]);
     if (!found.rows.length) { await client.query("ROLLBACK"); return res.status(404).json({ error: "User account not found." }); }
     const target = found.rows[0];
+    if (String(req.body && req.body.confirmEmail || "").trim().toLowerCase() !== String(target.email).toLowerCase()) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Confirmation email did not match. Account was not deleted." });
+    }
     if (adminEmails.includes(String(target.email).toLowerCase()) || Number(target.id) === Number(req.session.user.id)) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "Admin accounts cannot be deleted from this portal." });
