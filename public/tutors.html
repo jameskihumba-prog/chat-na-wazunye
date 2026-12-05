@@ -169,7 +169,7 @@ function openRequestForm(tutor,card,button){
       if(!selectedGoals.length){status.textContent="Please select at least one learning goal.";submit.disabled=false;submit.textContent="Send lesson request";return;}
       const response=await fetch("/api/learner/lesson-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({tutorId:tutor.id,learningGoals:selectedGoals.join(" · "),preferredSchedule:"",availabilityOptions:Array.from(form.querySelectorAll('input[name="availabilityOptions"]:checked')).map(input=>input.value),message:defaultTeacherMessage})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not send your request.");
-      status.textContent=data.message||"Request sent successfully.";submit.remove();cancel.textContent="Close";cancel.className="";cancel.onclick=()=>form.remove();
+      status.textContent=data.message||"Request sent successfully. Taking you to your dashboard...";window.location.href="/dashboard.html";
     }catch(error){status.textContent=error.message;submit.disabled=false;submit.textContent="Send lesson request";}
   });
   button.hidden=true;card.appendChild(form);
