@@ -701,6 +701,7 @@ app.get(
            r.learning_goals,
            r.preferred_schedule,
            r.availability_options,
+           r.budget_usd,
            r.message,
            r.status,
            r.created_at,
@@ -737,6 +738,18 @@ app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
   const learningGoals = cleanText(req.body && req.body.learningGoals, 2000);
   const preferredSchedule = cleanText(req.body && req.body.preferredSchedule, 500);
   const availabilityOptions = cleanAvailabilityOptions(req.body && req.body.availabilityOptions);
+  const budgetInput = req.body && req.body.budgetUsd;
+  let budgetUsd = null;
+  if (budgetInput !== undefined && budgetInput !== null && String(budgetInput).trim() !== "") {
+    const budgetText = String(budgetInput).trim();
+    if (!/^\\d{1,10}(?:\\.\\d{1,2})?$/.test(budgetText)) {
+      return res.status(400).json({ error: "Enter a valid budget in USD, using up to two decimal places." });
+    }
+    budgetUsd = Number(budgetText);
+    if (!Number.isFinite(budgetUsd) || budgetUsd <= 0 || budgetUsd > 9999999999.99) {
+      return res.status(400).json({ error: "Your USD budget must be greater than zero and within the allowed amount." });
+    }
+  }
   const message = cleanText(req.body && req.body.message, 1500);
   if (!tutorId) return res.status(400).json({ error: "Choose a valid teacher." });
 
@@ -790,10 +803,10 @@ app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
     }
     const created = await client.query(
       `INSERT INTO tutor_lesson_requests
-       (learner_id, tutor_id, language, learning_goals, preferred_schedule, availability_options, message)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, language, status, created_at`,
-      [req.session.user.id, tutorId, language, learningGoals, preferredSchedule, availabilityOptions, message]
+       (learner_id, tutor_id, language, learning_goals, preferred_schedule, availability_options, budget_usd, message)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, language, budget_usd, status, created_at`,
+      [req.session.user.id, tutorId, language, learningGoals, preferredSchedule, availabilityOptions, budgetUsd, message]
     );
     await client.query(
       `INSERT INTO notifications (user_id, title, message, notification_type, related_id)
@@ -943,6 +956,7 @@ app.get(
            r.learning_goals,
            r.preferred_schedule,
            r.availability_options,
+           r.budget_usd,
            r.message,
            r.status,
            r.created_at,
