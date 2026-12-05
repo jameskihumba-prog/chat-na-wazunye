@@ -495,7 +495,10 @@ app.get("/api/me", (req, res) => {
     return res.status(401).json({ error: "Not logged in." });
   }
 
-  return res.json({ user: req.session.user });
+  return res.json({
+    loggedIn: true,
+    user: req.session.user
+  });
 });
 
 app.post("/api/logout", (req, res) => {
