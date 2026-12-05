@@ -988,6 +988,7 @@ footer {
 
   <div class="header-actions">
     <a href="/">Home</a>
+    <a href="/index.html#teach-earn-marketplace" id="findLearnerTopLink" hidden>Find Learner</a>
     <button type="button" id="logoutButton">Log Out</button>
   </div>
 </header>
@@ -1595,6 +1596,7 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 function showLearnerDashboard(user) {
   document.getElementById("learnerDashboard").hidden = false;
   document.getElementById("teacherDashboard").hidden = true;
+  document.getElementById("findLearnerTopLink").hidden = true;
 
   renderAccount(user, "learner");
   loadBasicProfile("learner");
@@ -1604,6 +1606,7 @@ function showLearnerDashboard(user) {
 function showTeacherDashboard(user) {
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherDashboard").hidden = false;
+  document.getElementById("findLearnerTopLink").hidden = false;
 
   renderAccount(user, "tutor");
   loadBasicProfile("tutor");
