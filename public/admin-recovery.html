@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrator Password Recovery | Teach &amp; Earn</title>
+<style>
+:root{--green:#087b50;--dark:#06452f;--text:#18372b;--muted:#718078}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#06452f,#0b9863);font-family:Arial,sans-serif;color:var(--text)}
+.card{width:100%;max-width:440px;background:#fff;padding:34px 28px;border-radius:18px;box-shadow:0 20px 55px #0003}
+h1{margin:0 0 8px;text-align:center;color:var(--green);font-size:25px}
+p{color:var(--muted);font-size:14px;line-height:1.5}
+label{display:block;margin:17px 0 7px;font-size:13px;font-weight:700}
+input{width:100%;padding:13px;border:1px solid #dce7df;border-radius:9px;font-size:15px}
+button{width:100%;margin-top:22px;padding:14px;border:0;border-radius:9px;background:var(--green);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#message{margin-top:15px;text-align:center;font-weight:600}
+a{display:block;margin-top:20px;text-align:center;color:var(--green);text-decoration:none;font-weight:700;font-size:14px}
+</style>
+</head>
+<body>
+<main class="card">
+<h1>Administrator Recovery</h1>
+<p>Use the one-time recovery code supplied by the site owner. This recovery link works only while the recovery code is enabled and has not already been used.</p>
+<form id="recoveryForm">
+<label for="email">Administrator email</label>
+<input id="email" type="email" autocomplete="username" required value="jameskihumba@gmail.com">
+<label for="code">One-time recovery code</label>
+<input id="code" type="password" autocomplete="off" required>
+<label for="password">New password (at least 12 characters)</label>
+<input id="password" type="password" autocomplete="new-password" minlength="12" required>
+<label for="confirm">Confirm new password</label>
+<input id="confirm" type="password" autocomplete="new-password" minlength="12" required>
+<button id="submit" type="submit">Reset administrator password</button>
+<p id="message" role="status"></p>
+</form>
+<a href="/login.html">Return to login</a>
+</main>
+<script>
+const form=document.getElementById("recoveryForm");
+const message=document.getElementById("message");
+const button=document.getElementById("submit");
+form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  message.textContent="";
+  const newPassword=document.getElementById("password").value;
+  if(newPassword!==document.getElementById("confirm").value){
+    message.style.color="#b42318";message.textContent="The passwords do not match.";return;
+  }
+  button.disabled=true;button.textContent="Recovering account...";
+  try{
+    const response=await fetch("/api/admin/recover-password",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      credentials:"same-origin",
+      body:JSON.stringify({
+        email:document.getElementById("email").value.trim(),
+        recoveryCode:document.getElementById("code").value,
+        newPassword
+      })
+    });
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||"Recovery failed.");
+    form.reset();
+    message.style.color="#087b50";
+    message.textContent=result.message+" Please remove ADMIN_RECOVERY_CODE from Render, then log in.";
+  }catch(error){
+    message.style.color="#b42318";message.textContent=error.message;
+  }finally{
+    button.disabled=false;button.textContent="Reset administrator password";
+  }
+});
+</script>
+</body>
+</html>
