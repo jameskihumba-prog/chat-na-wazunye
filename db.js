@@ -367,6 +367,20 @@ async function initDb() {
         PRIMARY KEY (tutor_id, usage_date)
       );
 
+      CREATE TABLE IF NOT EXISTS tutor_daily_match_views (
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        usage_date DATE NOT NULL,
+        request_type VARCHAR(10) NOT NULL
+          CHECK (request_type IN ('real', 'sample')),
+        request_id INTEGER NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (tutor_id, usage_date, request_type, request_id)
+      );
+
+      CREATE INDEX IF NOT EXISTS tutor_daily_match_views_date_idx
+        ON tutor_daily_match_views (tutor_id, usage_date);
+
       -- =================================================
       -- PACKAGE PAYMENT RECORDS
       -- =================================================
