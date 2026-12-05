@@ -416,7 +416,7 @@ app.post("/api/login", async (req, res) => {
     const email = cleanText(req.body.email, 255).toLowerCase();
     const password = req.body.password;
 
-    if (!email || typeof password !== "string") {
+    if (!email || typeof password !== "string" || !password) {
       return res.status(400).json({
         error: "Enter your email and password."
       });
@@ -436,27 +436,92 @@ app.post("/api/login", async (req, res) => {
     }
 
     const user = result.rows[0];
-          await client.query("COMMIT");
+    const passwordMatches = await bcrypt.compare(
+      password,
+      user.password_hash
+    );
 
-      res.status(201).json({
-        message: "Your lesson request has been sent to the teacher.",
-        request
+    if (!passwordMatches) {
+      return res.status(401).json({
+        error: "Incorrect email or password."
       });
-
-    } catch (error) {
-      await client.query("ROLLBACK");
-
-      console.error("Direct lesson request error:", error.message);
-
-      res.status(500).json({
-        error: "Unable to send your lesson request."
-      });
-
-    } finally {
-      client.release();
     }
+
+    const safeUser = {
+      id: user.id,
+      full_name: user.full_name,
+      email: user.email,
+      country: user.country,
+      role: user.role
+    };
+
+    req.session.regenerate((sessionError) => {
+      if (sessionError) {
+        console.error("Session regeneration error:", sessionError.message);
+        return res.status(500).json({
+          error: "Unable to start your session. Please try again."
+        });
+      }
+
+      req.session.user = safeUser;
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error("Session save error:", saveError.message);
+          return res.status(500).json({
+            error: "Unable to save your session. Please try again."
+          });
+        }
+
+        return res.json({
+          message: "Login successful.",
+          user: safeUser
+        });
+      });
+    });
+  } catch (error) {
+    console.error("Login error:", error.message);
+    return res.status(500).json({
+      error: "Login failed. Please try again."
+    });
   }
-);
+});
+
+// =====================================================
+// CURRENT SESSION AND LOGOUT
+// =====================================================
+
+app.get("/api/me", (req, res) => {
+  if (!req.session.user) {
+    return res.status(401).json({ error: "Not logged in." });
+  }
+
+  return res.json({ user: req.session.user });
+});
+
+app.post("/api/logout", (req, res) => {
+  if (!req.session) {
+    return res.json({ message: "Logged out." });
+  }
+
+  req.session.destroy((error) => {
+    if (error) {
+      console.error("Logout error:", error.message);
+      return res.status(500).json({
+        error: "Unable to log out. Please try again."
+      });
+    }
+
+    res.clearCookie("teachEarn.sid", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/"
+    });
+
+    return res.json({ message: "Logged out successfully." });
+  });
+});
+
 // =====================================================
 // LEARNER VIEWS THEIR OWN DIRECT LESSON REQUESTS
 // =====================================================
