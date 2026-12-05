@@ -732,24 +732,49 @@ app.get(
 
 app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
   const tutorId = validId(req.body && req.body.tutorId);
-  const language = cleanText(req.body && req.body.language, 100);
+  const requestedLanguage = cleanText(req.body && req.body.language, 100);
   const learningGoals = cleanText(req.body && req.body.learningGoals, 2000);
   const preferredSchedule = cleanText(req.body && req.body.preferredSchedule, 500);
   const availabilityOptions = cleanAvailabilityOptions(req.body && req.body.availabilityOptions);
   const message = cleanText(req.body && req.body.message, 1500);
   if (!tutorId) return res.status(400).json({ error: "Choose a valid teacher." });
-  if (!language) return res.status(400).json({ error: "Choose the language you want to learn." });
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const teacherResult = await client.query(
-      `SELECT id, full_name FROM users WHERE id = $1 AND role = 'tutor'`,
-      [tutorId]
+      `SELECT u.id, u.full_name, tp.languages,
+              (
+                SELECT teacher_language
+                FROM unnest(COALESCE(tp.languages, ARRAY[]::text[]))
+                     WITH ORDINALITY AS offered(teacher_language, position)
+                WHERE EXISTS (
+                  SELECT 1
+                  FROM learner_profiles lp,
+                       unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(learner_language)
+                  WHERE lp.user_id = $2
+                    AND lower(trim(wanted.learner_language)) = lower(trim(offered.teacher_language))
+                )
+                ORDER BY position
+                LIMIT 1
+              ) AS matched_language
+       FROM users u
+       JOIN tutor_profiles tp ON tp.user_id = u.id
+       WHERE u.id = $1 AND u.role = 'tutor'`,
+      [tutorId, req.session.user.id]
     );
     if (!teacherResult.rows.length) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "That teacher could not be found." });
+    }
+    const language = teacherResult.rows[0].matched_language;
+    if (!language) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "This teacher does not offer any language listed in your learner profile. Update your learning languages to continue." });
+    }
+    if (requestedLanguage && requestedLanguage.toLowerCase() !== language.toLowerCase()) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The requested language must match a language you want to learn and this teacher offers." });
     }
     const duplicate = await client.query(
       `SELECT id FROM tutor_lesson_requests
@@ -1058,6 +1083,18 @@ app.get("/api/tutors", async (req, res) => {
          u.full_name,
          u.country,
          tp.languages,
+         CASE WHEN $4::boolean THEN (
+           SELECT array_agg(teacher_language ORDER BY position)
+           FROM unnest(COALESCE(tp.languages, ARRAY[]::text[]))
+                WITH ORDINALITY AS offered(teacher_language, position)
+           WHERE EXISTS (
+             SELECT 1
+             FROM learner_profiles lp,
+                  unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(learner_language)
+             WHERE lp.user_id = $5
+               AND lower(trim(wanted.learner_language)) = lower(trim(offered.teacher_language))
+           )
+         ) ELSE COALESCE(tp.languages, ARRAY[]::text[]) END AS matching_languages,
          tp.hourly_rate,
          tp.profile_description,
          tp.teaching_experience,
@@ -1080,9 +1117,18 @@ app.get("/api/tutors", async (req, res) => {
            COALESCE(tp.profile_description, '') ILIKE '%' || $3 || '%' OR
            COALESCE(tp.teaching_experience, '') ILIKE '%' || $3 || '%'
          )
+         AND (
+           $4::boolean = FALSE OR EXISTS (
+             SELECT 1
+             FROM unnest(COALESCE(tp.languages, ARRAY[]::text[])) AS offered(teacher_language)
+             JOIN learner_profiles lp ON lp.user_id = $5
+             CROSS JOIN LATERAL unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(learner_language)
+             WHERE lower(trim(offered.teacher_language)) = lower(trim(wanted.learner_language))
+           )
+         )
        ORDER BY u.created_at DESC
        LIMIT 100`,
-      [language || null, country || null, search || null]
+      [language || null, country || null, search || null, req.session.user?.role === "learner", req.session.user?.id || null]
     );
 
     res.set("Cache-Control", "no-store");
