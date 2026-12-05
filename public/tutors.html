@@ -21,6 +21,9 @@
     .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
     .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:0 3px 12px #0f172a0a}
     .card h2{font-size:18px;margin:0 0 8px}.meta{color:var(--muted);font-size:13px;margin:6px 0}
+    .language-match{display:inline-flex;align-items:center;gap:7px;margin:0 0 10px;padding:6px 10px;border-radius:999px;background:#e8f7ee;color:#12633a;font-size:12px;font-weight:700}
+    .language-match-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px #bbf7d0;flex:none}
+    .language-no-match{display:inline-block;margin:0 0 10px;color:#64748b;font-size:12px}
     .languages{color:var(--green);font-weight:bold;line-height:1.5}
     .description{line-height:1.5;overflow-wrap:anywhere}
     .empty{grid-column:1/-1;background:#fff;padding:22px;border-radius:12px;color:var(--muted)}
@@ -86,6 +89,17 @@ function render(tutors){
     const card=document.createElement("article");
     card.className="card";
     addText(card,"h2","",tutor.full_name);
+    const matchingLanguages=Array.isArray(tutor.matching_languages)?tutor.matching_languages:[];
+    if(matchingLanguages.length){
+      const matchBadge=document.createElement("div");
+      matchBadge.className="language-match";
+      matchBadge.setAttribute("aria-label","Priority match: offers a language you want to learn");
+      const light=document.createElement("span");light.className="language-match-dot";light.setAttribute("aria-hidden","true");
+      matchBadge.append(light,document.createTextNode("Matches your language"));
+      card.appendChild(matchBadge);
+    }else{
+      addText(card,"p","language-no-match","Other teacher");
+    }
     addText(card,"p","meta",tutor.country||"Country not provided");
     addText(card,"p","languages",Array.isArray(tutor.languages)&&tutor.languages.length?tutor.languages.join(" · "):"Languages not listed");
     if(tutor.hourly_rate!==null&&tutor.hourly_rate!==undefined){

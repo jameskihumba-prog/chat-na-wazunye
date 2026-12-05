@@ -1094,7 +1094,7 @@ app.get("/api/tutors", async (req, res) => {
              WHERE lp.user_id = $5
                AND lower(trim(wanted.learner_language)) = lower(trim(offered.teacher_language))
            )
-         ) ELSE COALESCE(tp.languages, ARRAY[]::text[]) END AS matching_languages,
+         ) ELSE ARRAY[]::text[] END AS matching_languages,
          tp.hourly_rate,
          tp.profile_description,
          tp.teaching_experience,
@@ -1117,16 +1117,15 @@ app.get("/api/tutors", async (req, res) => {
            COALESCE(tp.profile_description, '') ILIKE '%' || $3 || '%' OR
            COALESCE(tp.teaching_experience, '') ILIKE '%' || $3 || '%'
          )
-         AND (
-           $4::boolean = FALSE OR EXISTS (
-             SELECT 1
-             FROM unnest(COALESCE(tp.languages, ARRAY[]::text[])) AS offered(teacher_language)
-             JOIN learner_profiles lp ON lp.user_id = $5
-             CROSS JOIN LATERAL unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(learner_language)
-             WHERE lower(trim(offered.teacher_language)) = lower(trim(wanted.learner_language))
-           )
-         )
-       ORDER BY u.created_at DESC
+       ORDER BY
+         CASE WHEN $4::boolean AND EXISTS (
+           SELECT 1
+           FROM unnest(COALESCE(tp.languages, ARRAY[]::text[])) AS offered(teacher_language)
+           JOIN learner_profiles lp ON lp.user_id = $5
+           CROSS JOIN LATERAL unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(learner_language)
+           WHERE lower(trim(offered.teacher_language)) = lower(trim(wanted.learner_language))
+         ) THEN 0 ELSE 1 END,
+         u.created_at DESC
        LIMIT 100`,
       [language || null, country || null, search || null, req.session.user?.role === "learner", req.session.user?.id || null]
     );
