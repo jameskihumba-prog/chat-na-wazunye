@@ -79,7 +79,7 @@ app.get("/api/ads", async (req, res) => {
        ORDER BY updated_at DESC, id DESC LIMIT 8`,
       [placement]
     );
-    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.set("Cache-Control", "no-store");
     return res.json({ ads: result.rows });
   } catch (error) {
     console.error("Public advertisements:", error.message);
