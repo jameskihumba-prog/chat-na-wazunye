@@ -112,10 +112,14 @@ router.put("/ads/:id", async (req, res) => {
   try {
     const ad = cleanAdPayload(req.body);
     const result = await pool.query(
-      `UPDATE website_ads SET title=$2,message=$3,link_url=$4,media_url=$5,icon=$6,placements=$7,speed=$8,background=$9,accent=$10,text_color=$11,is_active=$12,last_displayed_at=NULL,last_displayed_placement=NULL,starts_at=$13,ends_at=$14,updated_at=NOW()
-       WHERE id=$1 RETURNING *`,
-      [id,ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.isActive,ad.startsAt,ad.endsAt]);
-    if (!result.rows.length) return res.status(404).json({ error: "Advertisement not found." });
+      `UPDATE website_ads SET title=$2,message=$3,link_url=$4,media_url=$5,icon=$6,placements=$7,speed=$8,background=$9,accent=$10,text_color=$11,is_active=FALSE,last_displayed_at=NULL,last_displayed_placement=NULL,starts_at=$12,ends_at=$13,updated_at=NOW()
+       WHERE id=$1 AND is_active=FALSE RETURNING *`,
+      [id,ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.startsAt,ad.endsAt]);
+    if (!result.rows.length) {
+      const existing = await pool.query("SELECT is_active FROM website_ads WHERE id=$1", [id]);
+      if (!existing.rows.length) return res.status(404).json({ error: "Advertisement not found." });
+      return res.status(409).json({ error: "Turn this advertisement OFF before editing its settings." });
+    }
     res.json({ ad: result.rows[0] });
   } catch (error) {
     res.status(400).json({ error: error.message || "Unable to update advertisement." });
@@ -125,8 +129,12 @@ router.delete("/ads/:id", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Invalid advertisement." });
   try {
-    const result = await pool.query("DELETE FROM website_ads WHERE id=$1 RETURNING id", [id]);
-    if (!result.rows.length) return res.status(404).json({ error: "Advertisement not found." });
+    const result = await pool.query("DELETE FROM website_ads WHERE id=$1 AND is_active=FALSE RETURNING id", [id]);
+    if (!result.rows.length) {
+      const existing = await pool.query("SELECT is_active FROM website_ads WHERE id=$1", [id]);
+      if (!existing.rows.length) return res.status(404).json({ error: "Advertisement not found." });
+      return res.status(409).json({ error: "Turn this advertisement OFF before deleting it." });
+    }
     res.json({ message: "Advertisement deleted." });
   } catch (error) {
     console.error("Delete advertisement:", error.message);
