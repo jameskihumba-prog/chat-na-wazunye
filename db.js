@@ -386,6 +386,9 @@ async function initDb() {
         ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ,
         ADD COLUMN IF NOT EXISTS review_note TEXT;
 
+      CREATE INDEX IF NOT EXISTS payments_lesson_idx
+        ON payments (lesson_id, created_at DESC);
+
       -- =================================================
       -- TEACHER WALLET
       -- =================================================
