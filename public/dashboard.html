@@ -783,6 +783,18 @@ th {
 .payment-note{margin-top:10px;padding:9px 11px;border-radius:9px;background:#edf7f1;color:#32644a;font-size:10px;line-height:1.5}
 @media(max-width:520px){.payment-heading{align-items:flex-start}.payment-heading h2{font-size:15px}.payment-icon{width:38px;height:38px}.payment-toggle{padding:8px 9px;font-size:10px}.payment-fields,.payment-list{grid-template-columns:1fr}.payment-editor{padding:11px}.payment-field.full{grid-column:auto}}
 
+/* TEACHER QUICK BOTTOM NAV */
+.teacher-bottom-nav{position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;width:min(430px,calc(100% - 24px));padding:7px;border:1px solid #dcebe1;border-radius:18px;background:#ffffffef;backdrop-filter:blur(14px);box-shadow:0 8px 28px #123d2b26}
+.teacher-bottom-nav a{display:flex;flex:1;min-width:0;align-items:center;justify-content:center;gap:5px;padding:10px 8px;border-radius:12px;color:#fff;text-decoration:none;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 3px 9px #102b201a;transition:transform .15s,filter .15s}
+.teacher-bottom-nav a:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.teacher-bottom-nav a:nth-child(1){background:linear-gradient(135deg,#087b50,#20a875)}
+.teacher-bottom-nav a:nth-child(2){background:linear-gradient(135deg,#1769d2,#398cff)}
+.teacher-bottom-nav a:nth-child(3){background:linear-gradient(135deg,#d88a08,#f2b632)}
+.teacher-bottom-nav .nav-icon{font-size:15px;line-height:1}
+body.teacher-nav-active{padding-bottom:88px}
+@media(max-width:520px){.teacher-bottom-nav{bottom:max(8px,env(safe-area-inset-bottom));gap:5px;padding:6px;border-radius:15px}.teacher-bottom-nav a{padding:9px 5px;font-size:10px;gap:4px}.teacher-bottom-nav .nav-icon{font-size:14px}}
+@media(min-width:761px){.teacher-bottom-nav{bottom:18px}}
+
 /* FOOTER */
 
 footer {
@@ -1403,6 +1415,12 @@ footer {
 
 </main>
 
+<nav class="teacher-bottom-nav" id="teacherBottomNav" aria-label="Teacher quick navigation" hidden>
+  <a href="#teacherRequestsPanel" id="bottomRequestsLink"><span class="nav-icon">📨</span><span>Requests</span></a>
+  <a href="/#teach-earn-marketplace" id="bottomFindLearnersLink"><span class="nav-icon">🌍</span><span>Find Learners</span></a>
+  <a href="#paymentMethodsPanel" id="bottomPaymentLink"><span class="nav-icon">💳</span><span>Payment</span></a>
+</nav>
+
 <div id="learnerRequestsModal" class="request-modal-backdrop" hidden>
   <section class="request-modal learner-requests-modal" role="dialog" aria-modal="true" aria-labelledby="learnerRequestsTitle">
     <div class="request-modal-head">
@@ -1690,6 +1708,8 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 
 function showLearnerDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = true;
+  document.getElementById("teacherBottomNav").hidden = true;
+  document.body.classList.remove("teacher-nav-active");
   document.getElementById("learnerDashboard").hidden = false;
   document.getElementById("teacherDashboard").hidden = true;
   document.getElementById("profilePaymentSettings").hidden = true;
@@ -1701,6 +1721,8 @@ function showLearnerDashboard(user) {
 
 function showTeacherDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = false;
+  document.getElementById("teacherBottomNav").hidden = false;
+  document.body.classList.add("teacher-nav-active");
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherDashboard").hidden = false;
   document.getElementById("profilePaymentSettings").hidden = false;
@@ -1710,6 +1732,17 @@ function showTeacherDashboard(user) {
   loadPaymentMethods();
 }
 
+
+// Teacher bottom shortcuts: keep existing sections and actions intact.
+document.getElementById("bottomRequestsLink").addEventListener("click", event => {
+  event.preventDefault();
+  document.getElementById("teacherRequestsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("bottomPaymentLink").addEventListener("click", event => {
+  event.preventDefault();
+  if (document.getElementById("basicProfilePanel").hidden) setBasicProfileEditorOpen(true);
+  window.setTimeout(() => document.getElementById("paymentMethodsPanel").scrollIntoView({behavior:"smooth",block:"start"}), 80);
+});
 
 /* TEACHER PAYMENT METHODS */
 const paymentMethodLabels = {
