@@ -137,6 +137,10 @@ app.get("/admin.html", (req, res, next) => {
   }
 
   return adminRoutes.requireAdmin(req, res, () => {
+    // The owner dashboard changes frequently; never let mobile browsers reuse stale HTML.
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.set("Pragma", "no-cache");
+    res.set("Expires", "0");
     res.sendFile(path.join(__dirname, "public", "admin.html"));
   });
 });
