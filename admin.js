@@ -56,7 +56,7 @@ router.post("/ads", async (req, res) => {
 
     // Serialize saves for the same normalized headline/message pair. This
     // prevents two simultaneous taps/requests from creating duplicate rows.
-    const duplicateKey = `${ad.title.trim().toLowerCase()}\u0000${ad.message.trim().toLowerCase()}`;
+    const duplicateKey = JSON.stringify([ad.title.trim().toLowerCase(), ad.message.trim().toLowerCase()]);
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [duplicateKey]);
 
     const existing = await client.query(
