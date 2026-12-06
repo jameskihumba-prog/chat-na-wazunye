@@ -879,6 +879,82 @@
     body.mpesa-modal-open { overflow: hidden; }
     @media(max-width: 480px) { .mpesa-dialog { padding: 25px 18px; } .mpesa-actions { flex-direction: column-reverse; } }
 
+
+    /* EXTRA-COMPACT, COLOURFUL PACKAGE CARDS */
+    .packages { gap: 9px; }
+    .packages .card {
+      padding: 12px 13px;
+      border-radius: 14px;
+      box-shadow: 0 5px 16px rgba(20, 45, 35, .07);
+    }
+    .packages .card.basic {
+      background: linear-gradient(145deg, #effcf5 0%, #ffffff 78%);
+      border: 1px solid #b9e8ce;
+      border-top: 4px solid #16a765;
+    }
+    .packages .card.plus {
+      background: linear-gradient(145deg, #edf5ff 0%, #ffffff 78%);
+      border: 2px solid #3986e8;
+      border-top: 4px solid #2878dc;
+    }
+    .packages .card.premium {
+      background: linear-gradient(145deg, #f6efff 0%, #ffffff 78%);
+      border: 1px solid #d9c2f5;
+      border-top: 4px solid #8852c7;
+    }
+    .packages .basic .package-tag {
+      color: #087443; background: #d8f6e5;
+    }
+    .packages .plus .package-tag {
+      color: #1557a4; background: #dcecff;
+    }
+    .packages .premium .package-tag {
+      color: #6533a0; background: #eadcff;
+    }
+    .packages .basic .price { color: #07834c; }
+    .packages .plus .price { color: #216fd0; }
+    .packages .premium .price { color: #7841b5; }
+    .packages .basic .match-limit {
+      color: #075c38; background: #ddf7e8;
+    }
+    .packages .plus .match-limit {
+      color: #164f98; background: #e1efff;
+    }
+    .packages .premium .match-limit {
+      color: #613294; background: #f0e6ff;
+    }
+    .packages .basic .package-button {
+      color: #fff; background: #11965a;
+    }
+    .packages .basic .package-button:hover { background: #087443; }
+    .packages .plus .package-button {
+      color: #26364c; background: linear-gradient(90deg, #f5c95d, #ffe08a);
+    }
+    .packages .plus .package-button:hover { background: #edbd45; }
+    .packages .premium .package-button {
+      color: #fff; background: #7841b5;
+    }
+    .packages .premium .package-button:hover { background: #603091; }
+    .packages .popular-tag {
+      color: #49340d;
+      background: linear-gradient(90deg, #f5c95d, #ffe08a);
+      border: 1px solid #e8bd51;
+    }
+    @media (min-width: 601px) {
+      .packages { gap: 9px; }
+      .packages .card { padding: 12px 11px; }
+    }
+    @media (max-width: 600px) {
+      .packages { gap: 8px; }
+      .packages .card,
+      .packages .card.premium { padding: 11px 13px; }
+      .packages .card h3 { font-size: 17px; }
+      .packages .price { font-size: 23px; }
+      .packages .period { font-size: 10px; }
+      .packages .match-number { font-size: 17px; }
+      .packages .package-button { padding: 9px; font-size: 12px; }
+    }
+
   </style>
 </head>
 
