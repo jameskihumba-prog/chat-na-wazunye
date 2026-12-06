@@ -217,6 +217,144 @@ a {
   .container { padding: 27px 20px; }
   body { padding: 15px 10px; }
 }
+
+/* Teach & Earn refreshed registration experience */
+body {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at 10% 12%, rgba(231,182,75,.28), transparent 27%),
+    radial-gradient(circle at 90% 86%, rgba(110,231,183,.24), transparent 30%),
+    linear-gradient(135deg, #043b2a 0%, #087b50 52%, #10a36c 100%);
+  background-size: 140% 140%;
+  animation: authBackground 16s ease-in-out infinite alternate;
+}
+body::before, body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .22;
+  animation: floatOrb 12s ease-in-out infinite alternate;
+}
+body::before {
+  top: 3%;
+  left: -110px;
+  background: #f4c96b;
+}
+body::after {
+  right: -115px;
+  bottom: 2%;
+  width: 290px;
+  height: 290px;
+  background: #b7f7d3;
+  animation-delay: -5s;
+}
+.container {
+  position: relative;
+  z-index: 1;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 30px;
+  box-shadow: 0 28px 75px rgba(0,35,23,.30);
+  animation: authCardIn .75s cubic-bezier(.2,.8,.2,1) both;
+}
+.logo { letter-spacing: -.8px; }
+h2 { letter-spacing: -.5px; }
+input:not([type="checkbox"]), select {
+  min-height: 49px;
+  border-radius: 14px;
+  transition: border-color .22s ease, box-shadow .22s ease, background .22s ease, transform .22s ease;
+}
+input:not([type="checkbox"]):focus, select:focus {
+  background: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 4px rgba(8,123,80,.12);
+}
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--green);
+}
+.role-box { gap: 14px; }
+.role-option {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d5e5da;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff, #f4faf6);
+  box-shadow: 0 5px 13px rgba(6,69,47,.04);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.role-option:hover {
+  transform: translateY(-2px);
+  border-color: #86c6a5;
+}
+.role-option:has(input:checked) {
+  border: 2px solid var(--green);
+  background: linear-gradient(145deg, #eaf7f0, #dff4e8);
+  box-shadow: 0 8px 18px rgba(8,123,80,.10);
+}
+button {
+  min-height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #087b50, #0ca36a);
+  box-shadow: 0 10px 22px rgba(8,123,80,.20);
+  transition: transform .22s ease, box-shadow .22s ease, filter .22s ease;
+}
+button:hover {
+  background: linear-gradient(115deg, #06452f, #087b50);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 26px rgba(8,123,80,.25);
+}
+.button-secondary {
+  min-height: 0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.language-picker, .country-picker {
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fbfdfb, #f4faf6);
+}
+.language-option, .country-option { border-radius: 10px; }
+.login-link {
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: #f4faf6;
+}
+.back { font-weight: 700; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid rgba(231,182,75,.65);
+  outline-offset: 3px;
+}
+@keyframes authBackground {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+@keyframes floatOrb {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to { transform: translate3d(24px,-22px,0) scale(1.08); }
+}
+@keyframes authCardIn {
+  from { opacity: 0; transform: translateY(20px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (max-width: 500px) {
+  .container { border-radius: 24px; }
+  .role-box { gap: 9px; }
+}
+
 </style>
 </head>
 
