@@ -729,6 +729,34 @@ th {
  .request-modal-head h2{font-size:16px}
 }
 
+
+/* PAYMENT METHODS */
+.payment-panel{overflow:hidden;border:1px solid #dcebe1;background:linear-gradient(145deg,#fff 0%,#f5fbf7 100%)}
+.payment-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.payment-heading-copy{display:flex;align-items:center;gap:11px;min-width:0}
+.payment-icon{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;border-radius:13px;background:linear-gradient(135deg,#087b50,#20a875);color:#fff;font-size:20px;box-shadow:0 6px 16px #087b5026}
+.payment-heading h2{margin:0 0 3px;font-size:17px}
+.payment-heading p{margin:0;color:var(--muted);font-size:11px;line-height:1.4}
+.payment-toggle{white-space:nowrap}
+.payment-editor{margin-top:14px;padding:14px;border:1px solid #dcebe1;border-radius:13px;background:#fff}
+.payment-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.payment-field{min-width:0}
+.payment-field label{display:block;margin-bottom:5px;color:var(--dark);font-size:11px;font-weight:750}
+.payment-field input,.payment-field select,.payment-field textarea{width:100%;min-height:41px;padding:10px 11px;border:1px solid var(--border);border-radius:9px;background:#fbfdfb;color:var(--text);font:inherit;font-size:12px;outline:none}
+.payment-field input:focus,.payment-field select:focus,.payment-field textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #087b5014}
+.payment-field.full{grid-column:1/-1}
+.payment-field textarea{min-height:68px;resize:vertical}
+.payment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:12px}
+.payment-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.payment-method-card{min-width:0;padding:12px;border:1px solid #e1ebe5;border-radius:12px;background:#fff;box-shadow:0 3px 12px #153d2810}
+.payment-method-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.payment-method-name{font-size:12px;font-weight:800;color:var(--dark);overflow-wrap:anywhere}
+.payment-method-meta{margin-top:5px;color:var(--muted);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.payment-method-delete{border:0;border-radius:8px;background:#fff0f0;color:#a33;padding:6px 8px;font-size:10px;font-weight:700;cursor:pointer}
+.payment-empty{padding:14px;border:1px dashed #cbded1;border-radius:11px;color:var(--muted);font-size:12px;text-align:center;background:#ffffffa8}
+.payment-note{margin-top:10px;padding:9px 11px;border-radius:9px;background:#edf7f1;color:#32644a;font-size:10px;line-height:1.5}
+@media(max-width:520px){.payment-heading{align-items:flex-start}.payment-heading h2{font-size:15px}.payment-icon{width:38px;height:38px}.payment-toggle{padding:8px 9px;font-size:10px}.payment-fields,.payment-list{grid-template-columns:1fr}.payment-editor{padding:11px}.payment-field.full{grid-column:auto}}
+
 /* FOOTER */
 
 footer {
@@ -1294,6 +1322,34 @@ footer {
       <span class="marketplace-arrow">➜</span>
     </a>
 
+
+    <!-- PAYMENT METHODS -->
+    <section class="panel payment-panel" id="paymentMethodsPanel">
+      <div class="payment-heading">
+        <div class="payment-heading-copy">
+          <div class="payment-icon">🌐</div>
+          <div><h2>Payment Methods</h2><p>Save the ways you want to receive your earnings.</p></div>
+        </div>
+        <button class="button secondary payment-toggle" type="button" id="togglePaymentEditor" aria-expanded="false" aria-controls="paymentEditor">＋ Add method</button>
+      </div>
+      <div class="payment-note">You can save more than one method. None is set as default — choose your preferred method when requesting a withdrawal. Saving details does not send money automatically.</div>
+      <div id="paymentMethodsList" class="payment-list"><div class="payment-empty">Loading your saved payment methods...</div></div>
+      <div class="payment-editor" id="paymentEditor" hidden>
+        <form id="paymentMethodForm">
+          <div class="payment-fields">
+            <div class="payment-field full"><label for="paymentMethodType">Payment method</label><select id="paymentMethodType" required>
+              <option value="">Choose a method</option>
+              <option value="paypal">PayPal</option><option value="wise">Wise</option><option value="payoneer">Payoneer</option><option value="skrill">Skrill</option>
+              <option value="international_bank">International bank transfer</option><option value="international_mobile_money">International mobile money</option><option value="mpesa">M-Pesa</option>
+              <option value="bitcoin">Bitcoin</option><option value="usdt_trc20">USDT (TRC20)</option><option value="usdt_erc20">USDT (ERC20)</option><option value="usdc">USDC</option>
+            </select></div>
+            <div id="paymentDynamicFields" class="payment-fields full"></div>
+          </div>
+          <div class="payment-actions"><button class="button" id="savePaymentMethod" type="submit">Save payment method</button><button class="button secondary" id="cancelPaymentEditor" type="button">Cancel</button><span id="paymentMethodStatus" class="muted" role="status" aria-live="polite"></span></div>
+        </form>
+      </div>
+    </section>
+
     <!-- TRANSACTIONS -->
 
     <section class="panel">
@@ -1621,7 +1677,109 @@ function showTeacherDashboard(user) {
 
   renderAccount(user, "tutor");
   loadBasicProfile("tutor");
+  loadPaymentMethods();
 }
+
+
+/* TEACHER PAYMENT METHODS */
+const paymentMethodLabels = {
+  paypal:"PayPal",wise:"Wise",payoneer:"Payoneer",skrill:"Skrill",
+  international_bank:"International bank transfer",international_mobile_money:"International mobile money",
+  mpesa:"M-Pesa",bitcoin:"Bitcoin",usdt_trc20:"USDT (TRC20)",usdt_erc20:"USDT (ERC20)",usdc:"USDC"
+};
+const paymentFieldSets = {
+  paypal:[["accountEmail","PayPal email","email"],["accountName","Account holder name","text"]],
+  wise:[["accountEmail","Wise email","email"],["accountName","Account holder name","text"]],
+  payoneer:[["accountEmail","Payoneer email","email"],["accountName","Account holder name","text"]],
+  skrill:[["accountEmail","Skrill email","email"],["accountName","Account holder name","text"]],
+  international_bank:[["accountName","Account holder name","text"],["bankName","Bank name","text"],["bankCountry","Bank country","text"],["accountNumber","Account number","text"],["iban","IBAN (if applicable)","text"],["swiftBic","SWIFT / BIC","text"],["routingNumber","Routing number (if applicable)","text"],["branchName","Branch (optional)","text"]],
+  international_mobile_money:[["accountName","Account holder name","text"],["mobileNumber","Mobile money number","tel"],["bankCountry","Country","text"]],
+  mpesa:[["accountName","Account holder name","text"],["mobileNumber","M-Pesa phone number","tel"]],
+  bitcoin:[["walletAddress","Bitcoin wallet address","text"]],
+  usdt_trc20:[["walletAddress","USDT wallet address","text"]],
+  usdt_erc20:[["walletAddress","USDT wallet address","text"]],
+  usdc:[["walletAddress","USDC wallet address","text"],["network","Network (e.g. Ethereum, Solana)","text"]]
+};
+function setPaymentEditorOpen(open){
+  const editor=document.getElementById("paymentEditor"),toggle=document.getElementById("togglePaymentEditor");
+  editor.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+  toggle.textContent=open?"✕ Close":"＋ Add method";
+  if(open)document.getElementById("paymentMethodType").focus();
+}
+function renderPaymentFields(){
+  const root=document.getElementById("paymentDynamicFields");root.replaceChildren();
+  const method=document.getElementById("paymentMethodType").value;
+  (paymentFieldSets[method]||[]).forEach(([name,label,type])=>{
+    const wrap=document.createElement("div");wrap.className="payment-field";
+    const id="paymentField_"+name;const caption=document.createElement("label");caption.htmlFor=id;caption.textContent=label;
+    const input=document.createElement("input");input.id=id;input.name=name;input.type=type;input.maxLength=180;input.autocomplete="off";
+    if(name==="accountEmail")input.placeholder="name@example.com";
+    wrap.append(caption,input);root.appendChild(wrap);
+  });
+  if(method==="international_bank"||method==="international_mobile_money"){
+    const note=document.createElement("div");note.className="payment-field full";
+    const label=document.createElement("label");label.textContent="Additional instructions (optional)";
+    const area=document.createElement("textarea");area.id="paymentField_additionalInfo";area.name="additionalInfo";area.maxLength=250;area.placeholder="Any extra information needed to identify your account";
+    note.append(label,area);root.appendChild(note);
+  }
+}
+function paymentMethodSummary(method,details){
+  const d=details||{};
+  if(d.accountEmail)return d.accountEmail;
+  if(d.walletAddress)return d.walletAddress.length>22?d.walletAddress.slice(0,10)+"…"+d.walletAddress.slice(-8):d.walletAddress;
+  if(d.mobileNumber)return d.mobileNumber;
+  const parts=[d.accountName,d.bankName,d.bankCountry].filter(Boolean);
+  if(d.accountNumber)parts.push("••••"+d.accountNumber.slice(-4));
+  if(d.iban)parts.push("IBAN saved");
+  return parts.join(" · ")||"Details saved";
+}
+async function loadPaymentMethods(){
+  const root=document.getElementById("paymentMethodsList");
+  try{
+    const response=await fetch("/api/tutor/payment-methods",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load payment methods.");
+    root.replaceChildren();
+    const methods=Array.isArray(data.paymentMethods)?data.paymentMethods:[];
+    if(!methods.length){const empty=document.createElement("div");empty.className="payment-empty";empty.textContent="No payment methods saved yet. Add one when you are ready.";root.appendChild(empty);return;}
+    methods.forEach(item=>{
+      const card=document.createElement("article");card.className="payment-method-card";
+      const top=document.createElement("div");top.className="payment-method-top";
+      const name=document.createElement("div");name.className="payment-method-name";name.textContent=paymentMethodLabels[item.method]||item.method;
+      const remove=document.createElement("button");remove.type="button";remove.className="payment-method-delete";remove.textContent="Remove";
+      remove.addEventListener("click",async()=>{
+        if(!window.confirm("Remove this saved payment method?"))return;
+        remove.disabled=true;
+        try{const result=await fetch("/api/tutor/payment-methods/"+encodeURIComponent(item.id),{method:"DELETE",credentials:"same-origin",headers:{"Accept":"application/json"}});
+          const payload=await result.json();if(!result.ok)throw new Error(payload.error||"Unable to remove method.");
+          await loadPaymentMethods();
+        }catch(error){remove.disabled=false;document.getElementById("paymentMethodStatus").textContent=error.message;}
+      });
+      top.append(name,remove);
+      const meta=document.createElement("div");meta.className="payment-method-meta";meta.textContent=paymentMethodSummary(item.method,item.details);
+      card.append(top,meta);root.appendChild(card);
+    });
+  }catch(error){root.replaceChildren();const empty=document.createElement("div");empty.className="payment-empty";empty.textContent=error.message;root.appendChild(empty);}
+}
+document.getElementById("togglePaymentEditor").addEventListener("click",()=>setPaymentEditorOpen(document.getElementById("paymentEditor").hidden));
+document.getElementById("cancelPaymentEditor").addEventListener("click",()=>setPaymentEditorOpen(false));
+document.getElementById("paymentMethodType").addEventListener("change",renderPaymentFields);
+document.getElementById("paymentMethodForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=document.getElementById("savePaymentMethod"),status=document.getElementById("paymentMethodStatus");
+  const method=document.getElementById("paymentMethodType").value;const details={};
+  document.querySelectorAll("#paymentDynamicFields input,#paymentDynamicFields textarea").forEach(input=>{if(input.value.trim())details[input.name]=input.value.trim();});
+  if(!method){status.textContent="Choose a payment method.";return;}
+  if(!Object.keys(details).length){status.textContent="Enter the required payment details.";return;}
+  button.disabled=true;button.textContent="Saving...";status.textContent="";
+  try{
+    const response=await fetch("/api/tutor/payment-methods",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({method,details})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to save payment method.");
+    document.getElementById("paymentMethodForm").reset();renderPaymentFields();setPaymentEditorOpen(false);
+    status.textContent="Payment method saved.";await loadPaymentMethods();
+  }catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;button.textContent="Save payment method";}
+});
+
 
 /* TRANSACTION HISTORY */
 

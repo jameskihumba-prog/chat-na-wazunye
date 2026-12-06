@@ -178,6 +178,124 @@ function requireLearner(req, res, next) {
 }
 
 // =====================================================
+// TEACHER SAVED PAYMENT METHODS
+// Private to the signed-in teacher. No default method.
+// =====================================================
+
+const PAYMENT_METHODS = new Set([
+  "paypal",
+  "wise",
+  "payoneer",
+  "skrill",
+  "international_bank",
+  "international_mobile_money",
+  "mpesa",
+  "bitcoin",
+  "usdt_trc20",
+  "usdt_erc20",
+  "usdc"
+]);
+
+const PAYMENT_DETAIL_FIELDS = new Set([
+  "accountName",
+  "accountEmail",
+  "accountNumber",
+  "bankName",
+  "bankCountry",
+  "swiftBic",
+  "iban",
+  "routingNumber",
+  "branchName",
+  "mobileNumber",
+  "walletAddress",
+  "network",
+  "additionalInfo"
+]);
+
+function cleanPaymentDetails(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+
+  const details = {};
+  for (const [key, rawValue] of Object.entries(value)) {
+    if (!PAYMENT_DETAIL_FIELDS.has(key)) continue;
+    if (typeof rawValue !== "string") continue;
+    const cleaned = rawValue.trim().slice(0, key === "additionalInfo" ? 250 : 180);
+    if (cleaned) details[key] = cleaned;
+  }
+
+  return Object.keys(details).length ? details : null;
+}
+
+app.get("/api/tutor/payment-methods", requireTutor, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, method, details, created_at, updated_at
+       FROM tutor_payment_methods
+       WHERE tutor_id = $1
+       ORDER BY created_at DESC, id DESC`,
+      [req.session.user.id]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ paymentMethods: result.rows });
+  } catch (error) {
+    console.error("Load teacher payment methods error:", error.message);
+    return res.status(500).json({ error: "Unable to load your saved payment methods." });
+  }
+});
+
+app.post("/api/tutor/payment-methods", requireTutor, async (req, res) => {
+  const method = cleanText(req.body && req.body.method, 40).toLowerCase();
+  const details = cleanPaymentDetails(req.body && req.body.details);
+
+  if (!PAYMENT_METHODS.has(method)) {
+    return res.status(400).json({ error: "Choose a supported payment method." });
+  }
+  if (!details) {
+    return res.status(400).json({ error: "Enter the payment details you want to save." });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO tutor_payment_methods (tutor_id, method, details)
+       VALUES ($1, $2, $3)
+       RETURNING id, method, details, created_at, updated_at`,
+      [req.session.user.id, method, JSON.stringify(details)]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.status(201).json({
+      message: "Payment method saved. No default payment method has been selected.",
+      paymentMethod: result.rows[0]
+    });
+  } catch (error) {
+    console.error("Save teacher payment method error:", error.message);
+    return res.status(500).json({ error: "Unable to save this payment method. Please try again." });
+  }
+});
+
+app.delete("/api/tutor/payment-methods/:id", requireTutor, async (req, res) => {
+  const methodId = validId(req.params.id);
+  if (!methodId) {
+    return res.status(400).json({ error: "Choose a valid saved payment method." });
+  }
+
+  try {
+    const result = await pool.query(
+      `DELETE FROM tutor_payment_methods
+       WHERE id = $1 AND tutor_id = $2
+       RETURNING id`,
+      [methodId, req.session.user.id]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "Saved payment method not found." });
+    }
+    return res.json({ message: "Saved payment method deleted." });
+  } catch (error) {
+    console.error("Delete teacher payment method error:", error.message);
+    return res.status(500).json({ error: "Unable to delete this payment method. Please try again." });
+  }
+});
+
+// =====================================================
 // ACTIVE MEMBERSHIP CHECK
 // =====================================================
 
