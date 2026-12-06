@@ -19,36 +19,29 @@
       if (!displayName || document.getElementById("te-userbar")) return;
 
       const style = document.createElement("style");
-      style.textContent = `
-        #te-userbar {
-          box-sizing: border-box;
-          width: 100%;
-          min-height: 36px;
-          padding: 7px clamp(14px, 4vw, 32px);
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 6px;
-          background: #06452f;
-          color: #e8f5ed;
-          font: 600 13px/1.35 Arial, Helvetica, sans-serif;
-          position: relative;
-          z-index: 1000;
-        }
-        #te-userbar strong {
-          color: #ffffff;
-          font-weight: 800;
-          overflow-wrap: anywhere;
-        }
-        @media (max-width: 600px) {
-          #te-userbar {
-            justify-content: center;
-            text-align: center;
-            font-size: 12px;
-            padding: 8px 12px;
-          }
-        }
-      `;
+      style.textContent = `#te-support-widget{position:fixed;right:22px;bottom:22px;z-index:9998;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17382f}
+#te-support-open{border:1px solid #ffffff55;border-radius:30px;background:linear-gradient(120deg,#087b58,#315e9a);color:#fff;padding:14px 20px;font-weight:850;font-size:14px;letter-spacing:.1px;box-shadow:0 10px 30px #0b543c45;cursor:pointer;transition:transform .2s,box-shadow .2s;animation:teSupportPulse 3.8s ease-in-out infinite}
+#te-support-open:hover{transform:translateY(-3px);box-shadow:0 14px 34px #0b543c55}
+@keyframes teSupportPulse{0%,100%{box-shadow:0 10px 30px #0b543c40}50%{box-shadow:0 12px 34px #315e9a55}}
+#te-support-panel{display:none;position:absolute;right:0;bottom:68px;width:min(390px,calc(100vw - 28px));height:min(560px,76vh);min-height:390px;background:#fffffffa;border:1px solid #dcebe3;border-radius:23px;box-shadow:0 22px 70px #102f2940;overflow:hidden;color:#18372b;backdrop-filter:blur(18px)}
+#te-support-panel.open{display:flex;flex-direction:column;animation:teSupportIn .24s ease-out}
+@keyframes teSupportIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+#te-support-head{background:linear-gradient(120deg,#073f32,#087b58 58%,#315e9a);color:#fff;padding:16px 17px;display:flex;justify-content:space-between;align-items:center;font-weight:850;box-shadow:0 5px 18px #0c493322}
+#te-support-head span{display:flex;align-items:center;gap:9px}
+#te-support-head span:before{content:"";width:10px;height:10px;border-radius:50%;background:#71f2b0;box-shadow:0 0 0 4px #71f2b025}
+#te-support-close{background:#ffffff20;color:white;border:1px solid #ffffff35;width:32px;height:32px;border-radius:50%;font-size:21px;line-height:1;cursor:pointer}
+#te-support-messages{padding:16px 13px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;background:radial-gradient(ellipse at 100% 0%,#eeedff 0,transparent 42%),linear-gradient(145deg,#f6fbf8,#f7f8fc);scroll-behavior:smooth}
+.te-support-bubble{max-width:88%;padding:11px 13px;border-radius:16px 16px 16px 5px;background:#fff;border:1px solid #e7efea;box-shadow:0 4px 14px #183b2c0c;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;align-self:flex-start}
+.te-support-bubble.admin{background:linear-gradient(135deg,#d9f8e8,#e8edff);border-color:#d6e9e1;align-self:flex-end;border-radius:16px 16px 5px 16px}
+.te-support-time{display:block;font-size:10px;color:#71827b;margin-top:5px}
+#te-support-form{display:flex;gap:8px;padding:12px;border-top:1px solid #e6eee9;background:#fff;align-items:flex-end}
+#te-support-text{min-width:0;flex:1;resize:none;height:54px;max-height:110px;border:1px solid #d6e3dc;border-radius:13px;padding:10px 12px;font:13px/1.4 Arial,sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+#te-support-text:focus{border-color:#36a77d;box-shadow:0 0 0 4px #2eae7c18}
+#te-support-send{border:0;border-radius:12px;background:linear-gradient(120deg,#07815a,#315e9a);color:#fff;padding:0 15px;height:42px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px #087b5028}
+#te-support-send:disabled{opacity:.55;cursor:wait}
+#te-support-info{padding:14px 15px;font-size:13px;color:#53675b;line-height:1.6;background:#fff;border:1px solid #e7efea;border-radius:14px}
+#te-support-info a{color:#087b58;font-weight:800}
+@media(max-width:480px){#te-support-widget{right:12px;bottom:12px}#te-support-panel{bottom:62px;width:calc(100vw - 24px);height:min(590px,78vh)}}`;
       document.head.appendChild(style);
 
       const bar = document.createElement("div");
