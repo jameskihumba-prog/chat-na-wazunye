@@ -1052,9 +1052,19 @@ app.get(
            r.created_at,
            r.updated_at,
            u.full_name AS teacher_name,
-           u.country AS teacher_country
+           u.country AS teacher_country,
+           lesson.id AS lesson_id,
+           lesson.status AS lesson_status,
+           lesson.tutor_completed_at,
+           lesson.learner_completed_at,
+           payment.status AS payment_status
          FROM tutor_lesson_requests r
          JOIN users u ON u.id = r.tutor_id
+         LEFT JOIN lessons lesson ON lesson.request_id = r.id
+         LEFT JOIN LATERAL (
+           SELECT p.status FROM payments p WHERE p.lesson_id = lesson.id
+           ORDER BY p.created_at DESC,p.id DESC LIMIT 1
+         ) payment ON TRUE
          WHERE r.learner_id = $1
          ORDER BY r.created_at DESC`,
         [req.session.user.id]
@@ -1311,9 +1321,19 @@ app.get(
            r.created_at,
            r.updated_at,
            u.full_name AS learner_name,
-           u.country AS learner_country
+           u.country AS learner_country,
+           lesson.id AS lesson_id,
+           lesson.status AS lesson_status,
+           lesson.tutor_completed_at,
+           lesson.learner_completed_at,
+           payment.status AS payment_status
          FROM tutor_lesson_requests r
          JOIN users u ON u.id = r.learner_id
+         LEFT JOIN lessons lesson ON lesson.request_id = r.id
+         LEFT JOIN LATERAL (
+           SELECT p.status FROM payments p WHERE p.lesson_id = lesson.id
+           ORDER BY p.created_at DESC,p.id DESC LIMIT 1
+         ) payment ON TRUE
          WHERE r.tutor_id = $1
          ORDER BY
            CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END,
