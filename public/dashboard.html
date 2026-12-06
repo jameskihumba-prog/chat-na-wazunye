@@ -1043,6 +1043,37 @@ footer {
     font-size: 11px;
   }
 }
+
+/* Compact tutor profile edit tabs */
+.basic-profile-panel{background:linear-gradient(145deg,#f0fdfa 0%,#eff6ff 52%,#f5f3ff 100%);border:1px solid #dbeafe;border-radius:16px;padding:12px;box-shadow:0 8px 24px rgba(30,64,175,.08)}
+.basic-profile-panel>h2{font-size:15px;color:#173b63;margin:0 0 9px}
+.basic-profile-panel>.muted{display:none}
+.profile-edit-tabs{display:grid;grid-template-columns:1fr;gap:7px}
+.profile-edit-tab{border:1px solid #dbeafe;border-radius:11px;background:rgba(255,255,255,.9);overflow:hidden;box-shadow:0 2px 7px rgba(30,64,175,.045)}
+.profile-edit-tab>summary{display:flex;align-items:center;gap:9px;min-height:42px;padding:7px 11px;list-style:none;cursor:pointer;color:#17436b;font-size:12px;font-weight:700}
+.profile-edit-tab>summary::-webkit-details-marker{display:none}
+.profile-tab-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#e0f2fe;font-size:14px}
+.profile-tab-arrow{margin-left:auto;color:#2563eb;font-size:17px;transition:transform .18s}
+.profile-edit-tab[open]>summary{background:linear-gradient(90deg,#e0f2fe,#eef2ff)}
+.profile-edit-tab[open] .profile-tab-arrow{transform:rotate(45deg)}
+.profile-tab-content{padding:10px 11px 12px;border-top:1px solid #e5efff}
+.profile-tab-content .basic-profile-field{margin:0}
+.profile-tab-content .basic-profile-field label{font-size:11px;color:#31516e}
+.profile-tab-content input,.profile-tab-content select{font-size:12px;min-height:35px;border-radius:8px}
+.profile-tab-content .language-picker{margin-top:3px}
+.profile-tab-content .availability-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.profile-tab-content .availability-option{font-size:10px;padding:7px;border-radius:8px;background:#f1f7ff;border:1px solid #e1ecfb}
+.basic-profile-actions{display:flex;align-items:center;gap:7px;margin-top:10px;flex-wrap:wrap}
+.basic-profile-actions .button{font-size:11px;padding:7px 12px;border-radius:8px}
+.basic-profile-actions #saveBasicProfile{background:linear-gradient(100deg,#2563eb,#0d9488)}
+.profile-payment-settings{margin-top:8px}
+.payment-edit-tab .profile-tab-content{padding:8px}
+.payment-edit-tab .profile-settings-divider{display:none}
+.profile-payment-settings .payment-heading h2{font-size:12px}
+.profile-payment-settings .payment-heading-copy p,.profile-payment-settings .payment-note{display:none}
+.profile-payment-settings .payment-list{margin-top:7px}
+@media(max-width:520px){.basic-profile-panel{padding:9px}.profile-tab-content .availability-options{grid-template-columns:1fr 1fr}.profile-edit-tab>summary{min-height:40px}}
+
 </style>
 </head>
 
@@ -1097,12 +1128,20 @@ footer {
       Search the list or type a language that is not shown.
     </p>
     <form id="basicProfileForm">
-      <div class="basic-profile-grid">
+      <div class="profile-edit-tabs">
+        <details class="profile-edit-tab" open>
+          <summary><span class="profile-tab-icon">👤</span><span>Personal details</span><span class="profile-tab-arrow">＋</span></summary>
+          <div class="profile-tab-content">
         <div class="basic-profile-field">
           <label for="profileFullName">Full name</label>
           <input id="profileFullName" type="text" maxlength="150"
             autocomplete="name" required placeholder="Your full name">
         </div>
+          </div>
+        </details>
+        <details class="profile-edit-tab">
+          <summary><span class="profile-tab-icon">🌍</span><span>Languages</span><span class="profile-tab-arrow">＋</span></summary>
+          <div class="profile-tab-content">
         <div class="basic-profile-field">
           <label id="profileLanguagesLabel">Languages</label>
           <div class="language-picker" id="profileLanguagesPicker" data-language-picker>
@@ -1117,6 +1156,11 @@ footer {
             <span class="language-status" data-language-status></span>
           </div>
         </div>
+          </div>
+        </details>
+        <details class="profile-edit-tab">
+          <summary><span class="profile-tab-icon">🕒</span><span>Availability</span><span class="profile-tab-arrow">＋</span></summary>
+          <div class="profile-tab-content">
         <div class="basic-profile-field">
           <label>My availability</label>
           <div class="availability-picker">
@@ -1132,6 +1176,8 @@ footer {
             <span class="language-status">Select all the times that suit you.</span>
           </div>
         </div>
+          </div>
+        </details>
       </div>
       <div class="basic-profile-actions">
         <button class="button" type="submit" id="saveBasicProfile">Save Profile</button>
@@ -1140,6 +1186,9 @@ footer {
       </div>
     </form>
     <div class="profile-payment-settings" id="profilePaymentSettings" hidden>
+      <details class="profile-edit-tab payment-edit-tab">
+        <summary><span class="profile-tab-icon">💳</span><span>Payment methods</span><span class="profile-tab-arrow">＋</span></summary>
+        <div class="profile-tab-content">
       <div class="profile-settings-divider"></div>
       <section class="payment-panel" id="paymentMethodsPanel">
       <div class="payment-heading">
@@ -1166,6 +1215,8 @@ footer {
         </form>
       </div>
       </section>
+        </div>
+      </details>
     </div>
 
   </section>
