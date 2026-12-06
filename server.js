@@ -40,7 +40,7 @@ if (!process.env.SESSION_SECRET) {
 }
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "4mb" }));
 
 app.use(session({
   name: "teachEarn.sid",
