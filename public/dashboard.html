@@ -2401,6 +2401,9 @@ async function renderLearnerPaymentPanel(card,request){
     appendRequestText(panel,"p","Your payment proof has been submitted and is awaiting administrator verification.");
     card.appendChild(panel);return;
   }
+  if(request.payment_status==="rejected"){
+    appendRequestText(panel,"p","The administrator did not approve the previous proof. "+(request.payment_review_note||"Please review the payment details and submit corrected evidence."));
+  }
   if(request.payment_status==="success"&&["payment_verified","completion_pending"].includes(request.lesson_status)){
     appendRequestText(panel,"p","Payment verified. Both you and the teacher must confirm that the lesson is complete.");
     if(request.learner_completed_at)appendRequestText(panel,"p","You have confirmed completion. Waiting for the teacher.");
