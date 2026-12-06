@@ -1916,7 +1916,16 @@ function renderAccount(user, role) {
     String(name).trim().charAt(0).toUpperCase() || "T"
   );
 
-  setText("accountStatus", "Logged In");
+  const approvalStatus = String(user.approval_status || "pending").toLowerCase();
+  const statusLabel = approvalStatus === "approved"
+    ? "APPROVED"
+    : approvalStatus === "rejected"
+      ? "NOT APPROVED"
+      : "PENDING APPROVAL";
+  setText("accountStatus", statusLabel);
+  const accountStatusElement = document.getElementById("accountStatus");
+  accountStatusElement.classList.toggle("account-status-rejected", approvalStatus === "rejected");
+  accountStatusElement.classList.toggle("account-status-pending", approvalStatus !== "approved" && approvalStatus !== "rejected");
 
   document.getElementById("accountCard").hidden = false;
 }
@@ -2527,7 +2536,9 @@ async function loadDashboard() {
 
     if (role === "learner") {
       showLearnerDashboard(loggedInUser);
-      if (loggedInUser.approval_status !== "approved") {
+      if (loggedInUser.approval_status === "rejected") {
+        showMessage("Your account was not approved. Please contact Teach & Earn support for assistance.", "warning");
+      } else if (loggedInUser.approval_status !== "approved") {
         showMessage("Your account is awaiting administrator approval. You can edit your profile, browse the marketplace and receive notifications, but marketplace actions and Packages are unavailable until approval.", "warning");
       } else {
         hideMessage();
@@ -2542,7 +2553,9 @@ async function loadDashboard() {
     }
 
     showTeacherDashboard(loggedInUser);
-    if (loggedInUser.approval_status !== "approved") {
+    if (loggedInUser.approval_status === "rejected") {
+      showMessage("Your account was not approved. Please contact Teach & Earn support for assistance.", "warning");
+    } else if (loggedInUser.approval_status !== "approved") {
       showMessage("Your account is awaiting administrator approval. You can edit your profile, browse the marketplace and view incoming learner requests, but offers, restricted marketplace actions and Packages are unavailable until approval.", "warning");
     } else {
       hideMessage();
