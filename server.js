@@ -1378,6 +1378,16 @@ app.patch(
     try {
       await client.query("BEGIN");
       if (action === "price_proposed") {
+        const membershipCheck = await client.query(
+          `SELECT id FROM tutor_memberships
+           WHERE tutor_id=$1 AND status='active' AND expires_at>NOW()
+           ORDER BY expires_at DESC LIMIT 1`,
+          [req.session.user.id]
+        );
+        if (!membershipCheck.rows.length) {
+          await client.query("ROLLBACK");
+          return res.status(402).json({ error: "Please purchase an active package before proposing lesson prices.", membershipActive: false, redirectTo: "/packages.html" });
+        }
         const methodCheck = await client.query(
           "SELECT id FROM tutor_payment_methods WHERE tutor_id=$1 LIMIT 1",
           [req.session.user.id]
