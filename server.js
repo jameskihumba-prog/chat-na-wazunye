@@ -251,7 +251,7 @@ function requireLearner(req, res, next) {
 
 // Approval is checked against the database on every protected action so a
 // stale browser session cannot bypass an administrator's decision.
-async async function requireApprovedAccount(req, res, next) {
+async function requireApprovedAccount(req, res, next) {
   if (!req.session.user) {
     return res.status(401).json({ error: "Please log in first." });
   }
