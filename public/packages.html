@@ -1076,6 +1076,207 @@
       .packages .card, .packages .package-button, .payment-celebration { animation: none !important; transition: none !important; }
     }
 
+  
+    /* POLISHED, COLOURFUL PACKAGE AND CHECKOUT POP-UPS */
+    .details-modal, .mpesa-modal {
+      background: rgba(8, 25, 42, .72);
+      -webkit-backdrop-filter: blur(7px);
+      backdrop-filter: blur(7px);
+    }
+    .details-dialog, .mpesa-dialog {
+      overflow-x: hidden;
+      overflow-y: auto;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 24px;
+      box-shadow: 0 28px 90px rgba(5,25,40,.34);
+      animation: popup-arrive .28s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .details-dialog::before, .mpesa-dialog::before {
+      content: "";
+      display: block;
+      height: 8px;
+      margin: -25px -22px 19px;
+      background: linear-gradient(90deg,#17a765 0 33%,#3986e8 33% 66%,#8852c7 66% 100%);
+    }
+    .mpesa-dialog::before { margin: -28px -24px 19px; }
+    .details-kicker {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      background: linear-gradient(90deg,#e2f7e9,#e6f0ff,#f1e8ff);
+      color: #285d91;
+      letter-spacing: 1px;
+    }
+    .details-dialog h2, .mpesa-dialog h2 {
+      letter-spacing: -.45px;
+      line-height: 1.2;
+    }
+    .details-price-row {
+      background: linear-gradient(115deg,#e4f8eb,#e8f1ff 58%,#f3eaff);
+      border: 1px solid #dce9f4;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    .details-price {
+      background: linear-gradient(90deg,#07834c,#2878dc,#7841b5);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .details-match {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,.78);
+    }
+    .details-features-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .details-features-title::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg,#b9e8ce,#c9ddf8,#ddc8f4);
+    }
+    .details-features li {
+      border-bottom-color: #edf1f8;
+    }
+    .details-features .check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #e2f7e9;
+      color: #07834c;
+      font-size: 11px;
+    }
+    .details-question {
+      border: 1px solid #dce9f4;
+      background: linear-gradient(130deg,#e5f8ec,#eaf2ff 58%,#f4ebff);
+    }
+    .details-question h3 { font-size: 19px; }
+    .details-actions button, .mpesa-actions button {
+      min-height: 48px;
+      border-radius: 12px;
+      transition: transform .18s, box-shadow .18s, filter .18s;
+    }
+    .details-actions button:hover, .mpesa-actions button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 16px rgba(20,45,70,.14);
+    }
+    #detailsContinue {
+      background: linear-gradient(100deg,#11965a,#2878dc);
+      color: #fff;
+    }
+    #detailsLater { background: #edf2f8; color: #40546a; }
+    .details-close, .mpesa-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #f0f4fa;
+      color: #43566d;
+      transition: transform .18s, background .18s;
+    }
+    .details-close:hover, .mpesa-close:hover {
+      transform: rotate(90deg);
+      background: #e3ecf8;
+    }
+    .mpesa-dialog {
+      max-height: min(90vh, 780px);
+      overflow-y: auto;
+      background: linear-gradient(180deg,#fff 0%,#fff 76%,#f8fbff 100%);
+    }
+    .checkout-motion {
+      min-height: 104px;
+      margin: 0 auto 15px;
+      padding: 15px;
+      border-radius: 18px;
+      background: linear-gradient(120deg,#e4f8eb,#e8f1ff 58%,#f3eaff);
+      border: 1px solid #e0e9f4;
+    }
+    .motion-card, .motion-phone {
+      box-shadow: 0 8px 20px rgba(35,75,110,.12);
+    }
+    .motion-card { background: linear-gradient(145deg,#fff,#e8f1ff); }
+    .motion-phone { background: linear-gradient(145deg,#11965a,#087443); color: #fff; }
+    .mpesa-summary {
+      background: linear-gradient(110deg,#e2f8e9,#e8f1ff 60%,#f2eaff);
+      border: 1px solid #d9e8f2;
+      padding: 15px 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    .mpesa-summary strong { font-size: 13px; }
+    .mpesa-summary span {
+      background: linear-gradient(90deg,#07834c,#2878dc,#7841b5);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-size: 21px;
+    }
+    .mpesa-field-label { color: #294b70; }
+    #mpesaPhone {
+      min-height: 54px;
+      border: 2px solid #d9e5f0;
+      border-radius: 13px;
+      background: #fbfdff;
+      transition: border-color .18s, box-shadow .18s;
+    }
+    #mpesaPhone:focus {
+      border-color: #3986e8;
+      box-shadow: 0 0 0 4px rgba(57,134,232,.13);
+    }
+    .mpesa-help {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #f0f6fc;
+      color: #60748a !important;
+    }
+    #mpesaCancel { background: #edf2f8; color: #40546a; }
+    #mpesaPay {
+      background: linear-gradient(100deg,#11965a,#2878dc);
+      color: #fff;
+      box-shadow: 0 7px 17px rgba(40,120,220,.2);
+    }
+    #mpesaPay:disabled { filter: saturate(.55); }
+    #mpesaStatus {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #f1f6fb;
+    }
+    #mpesaStatus.error { background: #fff0f0; }
+    #mpesaStatus.success { background: #e5f8eb; }
+    .payment-celebration:not([hidden]) {
+      display: block;
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid #b9e8ce;
+      border-radius: 13px;
+      background: linear-gradient(110deg,#e2f8e9,#e8f1ff);
+      color: #087443;
+      text-align: center;
+      font-weight: 900;
+      animation: popup-arrive .3s ease both;
+    }
+    @keyframes popup-arrive {
+      from { opacity: 0; transform: translateY(12px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (max-width: 600px) {
+      .details-dialog, .mpesa-dialog { border-radius: 20px; }
+      .details-dialog::before { margin: -23px -17px 16px; }
+      .mpesa-dialog::before { margin: -25px -18px 16px; }
+      .details-actions { gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .details-dialog, .mpesa-dialog, .payment-celebration:not([hidden]) {
+        animation: none;
+      }
+      .details-actions button, .mpesa-actions button,
+      .details-close, .mpesa-close { transition: none; }
+    }
+
   </style>
 </head>
 
