@@ -1713,7 +1713,7 @@ footer {
 
     <section class="panel reward-panel" style="margin-top:13px;">
       <div class="reward-heading">
-        <h2>🎁 Your $3 Membership Reward</h2>
+        <h2>🎁 Your $3 Welcome Reward</h2>
       </div>
 
       <div class="reward-grid">
@@ -1737,7 +1737,7 @@ footer {
 
       <div id="rewardNotice" class="notice warning"
            style="margin:10px 0 0;">
-        Your reward is locked until your first successful verified package payment.
+        Your reward is locked until your first completed job receives verified customer payment.
       </div>
     </section>
 
@@ -2339,12 +2339,12 @@ function renderTeacherData(data, loggedInUser) {
     if (reward.status === "available") {
       rewardNotice.className = "notice success";
       rewardNotice.textContent =
-        "Your $3 membership reward has been unlocked after a successful verified package payment.";
+        "Your $3 welcome reward is unlocked after your first completed job receives verified customer payment.";
 
     } else if (reward.status === "locked") {
       rewardNotice.className = "notice warning";
       rewardNotice.textContent =
-        "Your $3 reward is visible in your wallet but locked. It becomes available after your first successful verified package payment.";
+        "Your $3 welcome reward is visible in your wallet but locked. It becomes withdrawable after your first completed job receives verified customer payment.";
 
     } else {
       rewardNotice.className = "notice info";
@@ -2385,114 +2385,167 @@ function addRequestDetail(parent,label,value){
   appendRequestText(wrap,"small",label);appendRequestText(wrap,"p",value||"Not provided");
   parent.appendChild(wrap);
 }
+async function postLessonCompletion(role,lessonId){
+  const response=await fetch("/api/"+role+"/lessons/"+encodeURIComponent(lessonId)+"/complete",{method:"POST",credentials:"same-origin",headers:{"Accept":"application/json"}});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to confirm lesson completion.");
+  showMessage(data.message,"success");
+  if(role==="learner")await loadLearnerLessonRequests();else await loadTeacherLessonRequests();
+}
+async function renderLearnerPaymentPanel(card,request){
+  const lessonId=request.lesson_id;
+  if(!lessonId)return;
+  const panel=document.createElement("section");panel.className="request-payment-panel";
+  appendRequestText(panel,"h4","Pay the teacher");
+  appendRequestText(panel,"p","Agreed price: $"+Number(request.agreed_price_usd||request.proposed_price_usd).toFixed(2)+" USD");
+  if(request.payment_status==="pending"){
+    appendRequestText(panel,"p","Your payment proof has been submitted and is awaiting administrator verification.");
+    card.appendChild(panel);return;
+  }
+  if(request.payment_status==="rejected"){
+    appendRequestText(panel,"p","The administrator did not approve the previous proof. "+(request.payment_review_note||"Please review the payment details and submit corrected evidence."));
+  }
+  if(request.payment_status==="success"&&["payment_verified","completion_pending"].includes(request.lesson_status)){
+    appendRequestText(panel,"p","Payment verified. Both you and the teacher must confirm that the lesson is complete.");
+    if(request.learner_completed_at)appendRequestText(panel,"p","You have confirmed completion. Waiting for the teacher.");
+    else{
+      const complete=document.createElement("button");complete.type="button";complete.className="button";complete.textContent="Confirm lesson completed";
+      complete.addEventListener("click",async()=>{complete.disabled=true;try{await postLessonCompletion("learner",lessonId)}catch(error){complete.disabled=false;showMessage(error.message,"warning")}});
+      panel.appendChild(complete);
+    }
+    card.appendChild(panel);return;
+  }
+  if(request.lesson_status==="completed"){appendRequestText(panel,"p","Lesson completed and confirmed by both parties.");card.appendChild(panel);return;}
+  try{
+    const response=await fetch("/api/learner/lessons/"+encodeURIComponent(lessonId)+"/payment-methods",{credentials:"same-origin",cache:"no-store"});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load teacher payment details.");
+    if(!data.paymentMethods||!data.paymentMethods.length){appendRequestText(panel,"p","This teacher has not saved a payment method yet. Please ask the teacher to add one before paying.");card.appendChild(panel);return;}
+    appendRequestText(panel,"p","Choose one of the teacher's saved payment methods, pay the agreed amount directly, then submit your payment reference and screenshot.");
+    const methodSelect=document.createElement("select");methodSelect.required=true;
+    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose payment method";methodSelect.appendChild(placeholder);
+    data.paymentMethods.forEach(method=>{const option=document.createElement("option");option.value=String(method.id);option.textContent=String(method.method||"Payment method").replace(/_/g," ");methodSelect.appendChild(option)});
+    const details=document.createElement("pre");details.className="payment-method-details";details.textContent="Select a payment method to view its details.";
+    methodSelect.addEventListener("change",()=>{const selected=data.paymentMethods.find(method=>String(method.id)===methodSelect.value);details.textContent=selected?JSON.stringify(selected.details||{},null,2):"Select a payment method to view its details."});
+    const reference=document.createElement("input");reference.type="text";reference.maxLength=180;reference.placeholder="Payment reference / transaction ID";reference.required=true;
+    const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.required=true;
+    const submit=document.createElement("button");submit.type="button";submit.className="button";submit.textContent="Submit payment proof";
+    submit.addEventListener("click",async()=>{
+      if(!methodSelect.value||!reference.value.trim()||!file.files||!file.files[0]){showMessage("Choose a payment method, enter the reference and attach a screenshot.","warning");return}
+      const image=file.files[0];if(image.size>2500000){showMessage("Screenshot must be 2.5 MB or smaller.","warning");return}
+      submit.disabled=true;submit.textContent="Submitting…";
+      try{
+        const proofImage=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Unable to read the screenshot."));reader.readAsDataURL(image)});
+        const sent=await fetch("/api/learner/lessons/"+encodeURIComponent(lessonId)+"/payment-proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({paymentMethodId:methodSelect.value,paymentReference:reference.value.trim(),proofImage})});
+        const result=await sent.json();if(!sent.ok)throw new Error(result.error||"Unable to submit payment proof.");
+        showMessage(result.message,"success");await loadLearnerLessonRequests();
+      }catch(error){submit.disabled=false;submit.textContent="Submit payment proof";showMessage(error.message,"warning")}
+    });
+    panel.append(methodSelect,details,reference,file,submit);
+  }catch(error){appendRequestText(panel,"p",error.message)}
+  card.appendChild(panel);
+}
 function openLearnerRequestModal(request){
   selectedTeacherRequest=request;
-  const details=document.getElementById("requestModalDetails");
-  const actions=document.getElementById("requestModalActions");
+  const details=document.getElementById("requestModalDetails"),actions=document.getElementById("requestModalActions");
   details.replaceChildren();actions.replaceChildren();
   document.getElementById("requestModalTitle").textContent=request.learner_name||"Learner details";
   addRequestDetail(details,"Learner",request.learner_name||"Learner");
   addRequestDetail(details,"Country",request.learner_country||"Not provided");
   addRequestDetail(details,"Wants to learn",request.language);
-  const learnerBudget = request.budget_usd !== null && request.budget_usd !== undefined && request.budget_usd !== ""
-    ? "$" + Number(request.budget_usd).toFixed(2) + " USD"
-    : "Not provided";
-  addRequestDetail(details,"Learner budget (USD)",learnerBudget);
+  addRequestDetail(details,"Learner budget (USD)",request.budget_usd!==null&&request.budget_usd!==undefined?"$"+Number(request.budget_usd).toFixed(2)+" USD":"Not provided");
   addRequestDetail(details,"Learning goals and needs",request.learning_goals);
   addRequestDetail(details,"Preferred schedule",request.preferred_schedule);
   addRequestDetail(details,"Availability options",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
   addRequestDetail(details,"Message from learner",request.message);
   addRequestDetail(details,"Request status",String(request.status||"pending").toUpperCase());
-  if(request.status==="pending"){
-    ["accepted","declined"].forEach(nextStatus=>{
-      const button=document.createElement("button");button.type="button";
-      button.className="button"+(nextStatus==="declined"?" secondary":"");
-      button.textContent=nextStatus==="accepted"?"Accept request":"Decline request";
-      button.addEventListener("click",async()=>{
-        if(nextStatus==="accepted"&&!teacherMembershipActive){
-          closeLearnerRequestModal();
-          openPackageConfirmModal();
-          return;
-        }
-        button.disabled=true;
-        try{
-          const update=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{
-            method:"PATCH",credentials:"same-origin",
-            headers:{"Content-Type":"application/json","Accept":"application/json"},
-            body:JSON.stringify({status:nextStatus})
-          });
-          const result=await update.json();
-          if(!update.ok)throw new Error(result.error||"Could not update request.");
-          closeLearnerRequestModal();await loadTeacherLessonRequests();
-          showMessage("Request "+nextStatus+".","success");
-        }catch(error){button.disabled=false;showMessage(error.message,"warning");}
-      });
-      actions.appendChild(button);
+  if(request.proposed_price_usd)addRequestDetail(details,"Your proposed price","$"+Number(request.proposed_price_usd).toFixed(2)+" USD");
+  if(request.lesson_id){
+    addRequestDetail(details,"Lesson status",String(request.lesson_status||"awaiting_payment").replace(/_/g," ").toUpperCase());
+    if(request.payment_status==="success"&&["payment_verified","completion_pending"].includes(request.lesson_status)&&!request.tutor_completed_at){
+      const complete=document.createElement("button");complete.type="button";complete.className="button";complete.textContent="Confirm lesson completed";
+      complete.addEventListener("click",async()=>{complete.disabled=true;try{await postLessonCompletion("tutor",request.lesson_id);closeLearnerRequestModal()}catch(error){complete.disabled=false;showMessage(error.message,"warning")}});
+      actions.appendChild(complete);
+    }else if(request.tutor_completed_at)addRequestDetail(details,"Your completion confirmation","Submitted");
+  }
+  if(["pending","price_proposed"].includes(request.status)){
+    const label=appendRequestText(actions,"label","Propose your lesson price (USD)");
+    const price=document.createElement("input");price.type="number";price.min="0.01";price.max="9999999999.99";price.step="0.01";price.required=true;price.placeholder="Enter agreed lesson price";price.value=request.proposed_price_usd?Number(request.proposed_price_usd).toFixed(2):"";
+    label.appendChild(price);
+    const propose=document.createElement("button");propose.type="button";propose.className="button";propose.textContent=request.status==="price_proposed"?"Update price proposal":"Send price proposal";
+    propose.addEventListener("click",async()=>{
+      if(!teacherMembershipActive){closeLearnerRequestModal();openPackageConfirmModal();return}
+      if(!price.value||!Number.isFinite(Number(price.value))||Number(price.value)<=0){showMessage("Enter a valid lesson price in USD.","warning");return}
+      propose.disabled=true;
+      try{
+        const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({status:"price_proposed",proposedPriceUsd:price.value})});
+        const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not send price proposal.");
+        closeLearnerRequestModal();await loadTeacherLessonRequests();showMessage(result.message,"success");
+      }catch(error){propose.disabled=false;showMessage(error.message,"warning")}
     });
+    actions.appendChild(propose);
+    if(request.status==="pending"){
+      const decline=document.createElement("button");decline.type="button";decline.className="button secondary";decline.textContent="Decline request";
+      decline.addEventListener("click",async()=>{
+        decline.disabled=true;
+        try{
+          const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({status:"declined"})});
+          const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not decline request.");
+          closeLearnerRequestModal();await loadTeacherLessonRequests();showMessage(result.message,"success");
+        }catch(error){decline.disabled=false;showMessage(error.message,"warning")}
+      });
+      actions.appendChild(decline);
+    }
   }
   document.getElementById("learnerRequestModal").hidden=false;
 }
 async function loadLearnerLessonRequests(){
-  const root=document.getElementById("learnerRequestsList");
-  const countButton=document.getElementById("openLearnerRequests");
+  const root=document.getElementById("learnerRequestsList"),countButton=document.getElementById("openLearnerRequests");
   try{
     const response=await fetch("/api/learner/lesson-requests",{credentials:"same-origin",cache:"no-store"});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
     const requests=Array.isArray(data.requests)?data.requests:[];
-    countButton.textContent="📨 My Requests ("+requests.length+")";
-    root.replaceChildren();
-    if(!requests.length){root.className="empty";root.textContent="You have not sent any lesson requests yet. Browse tutors to get started.";return;}
+    countButton.textContent="📨 My Requests ("+requests.length+")";root.replaceChildren();
+    if(!requests.length){root.className="empty";root.textContent="You have not sent any lesson requests yet. Browse tutors to get started.";return}
     root.className="learner-requests-list";
-    requests.forEach(request=>{
+    for(const request of requests){
       const card=document.createElement("article");card.className="learner-request-card";
       appendRequestText(card,"h3",request.teacher_name||"Teacher");
       appendRequestText(card,"p","Language: "+(request.language||"Not specified"));
-      if(request.budget_usd !== null && request.budget_usd !== undefined && request.budget_usd !== "") {
-        appendRequestText(card,"p","Your budget: $"+Number(request.budget_usd).toFixed(2)+" USD");
+      if(request.budget_usd!==null&&request.budget_usd!==undefined)appendRequestText(card,"p","Your budget: $"+Number(request.budget_usd).toFixed(2)+" USD");
+      if(request.proposed_price_usd)appendRequestText(card,"p","Teacher's proposed price: $"+Number(request.proposed_price_usd).toFixed(2)+" USD");
+      if(request.agreed_price_usd)appendRequestText(card,"p","Agreed price: $"+Number(request.agreed_price_usd).toFixed(2)+" USD");
+      const status=appendRequestText(card,"span",String(request.status||"pending").replace(/_/g," ").toUpperCase());status.className="request-status "+String(request.status||"pending");
+      if(request.status==="price_proposed"){
+        const accept=document.createElement("button");accept.type="button";accept.className="button";accept.textContent="Accept teacher's price";
+        accept.addEventListener("click",async()=>{accept.disabled=true;try{const r=await fetch("/api/learner/lesson-requests/"+encodeURIComponent(request.id)+"/accept-price",{method:"POST",credentials:"same-origin",headers:{"Accept":"application/json"}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to accept price.");showMessage(d.message,"success");await loadLearnerLessonRequests()}catch(error){accept.disabled=false;showMessage(error.message,"warning")}});
+        card.appendChild(accept);
       }
-      if(request.teacher_country)appendRequestText(card,"p","Country: "+request.teacher_country);
-      if(request.learning_goals)appendRequestText(card,"p","Goals: "+request.learning_goals);
-      if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);
-      if(Array.isArray(request.availability_options)&&request.availability_options.length)appendRequestText(card,"p","Availability: "+request.availability_options.join(", "));
-      if(request.created_at)appendRequestText(card,"p","Sent: "+new Date(request.created_at).toLocaleString());
-      const status=appendRequestText(card,"span",String(request.status||"pending").toUpperCase());
-      status.className="request-status "+String(request.status||"pending").toLowerCase();
+      if(request.lesson_id)await renderLearnerPaymentPanel(card,request);
       root.appendChild(card);
-    });
-  }catch(error){
-    countButton.textContent="📨 My Requests";
-    root.className="empty";root.textContent=error.message;
-  }
+    }
+  }catch(error){countButton.textContent="📨 My Requests";root.className="empty";root.textContent=error.message}
 }
-document.getElementById("openLearnerRequests").addEventListener("click",()=>{
-  document.getElementById("learnerRequestsModal").hidden=false;
-});
-document.querySelectorAll("[data-close-learner-requests]").forEach(button=>button.addEventListener("click",()=>{
-  document.getElementById("learnerRequestsModal").hidden=true;
-}));
-document.getElementById("learnerRequestsModal").addEventListener("click",event=>{
-  if(event.target.id==="learnerRequestsModal")event.currentTarget.hidden=true;
-});
 async function loadTeacherLessonRequests(){
   const root=document.getElementById("teacherRequestsList");
   try{
     const response=await fetch("/api/tutor/lesson-requests",{credentials:"same-origin",cache:"no-store"});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
     root.replaceChildren();
-    if(!data.requests||!data.requests.length){root.className="empty";root.textContent="No learner requests yet. New requests will appear here.";return;}
+    if(!data.requests||!data.requests.length){root.className="empty";root.textContent="No learner requests yet. New requests will appear here.";return}
     root.className="request-list";
     data.requests.forEach(request=>{
       const card=document.createElement("article");card.className="request-summary";
       const copy=document.createElement("div");copy.className="request-summary-copy";
       appendRequestText(copy,"strong",request.learner_name||"Learner");
       appendRequestText(copy,"span",(request.language||"Language not specified")+" · "+formatDate(request.created_at));
+      if(request.proposed_price_usd)appendRequestText(copy,"span","Proposed: $"+Number(request.proposed_price_usd).toFixed(2)+" USD");
+      if(request.lesson_id)appendRequestText(copy,"span","Lesson: "+String(request.lesson_status||"awaiting_payment").replace(/_/g," "));
       const actions=document.createElement("div");actions.className="request-summary-actions";
-      const status=document.createElement("span");status.className="request-status "+String(request.status||"pending");status.textContent=String(request.status||"pending").toUpperCase();actions.appendChild(status);
+      const status=document.createElement("span");status.className="request-status "+String(request.status||"pending");status.textContent=String(request.status||"pending").replace(/_/g," ").toUpperCase();actions.appendChild(status);
       const view=document.createElement("button");view.type="button";view.className="button secondary";view.textContent="View learner";
       view.addEventListener("click",()=>openLearnerRequestModal(request));actions.appendChild(view);
       card.append(copy,actions);root.appendChild(card);
     });
-  }catch(error){root.className="empty";root.textContent=error.message;}
+  }catch(error){root.className="empty";root.textContent=error.message}
 }
 
 document.querySelectorAll("[data-close-request-modal]").forEach(button=>button.addEventListener("click",closeLearnerRequestModal));

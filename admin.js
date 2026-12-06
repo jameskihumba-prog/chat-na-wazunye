@@ -408,11 +408,108 @@ router.get("/learner-requests", async (req, res) => {
 router.get("/payments", async (req, res) => {
   try {
     const [lessonPayments, membershipPayments] = await Promise.all([
-      pool.query("SELECT p.id,p.amount,p.currency,p.status,p.payment_reference,p.created_at,l.full_name AS learner_name,t.full_name AS tutor_name FROM payments p LEFT JOIN users l ON l.id=p.payer_id LEFT JOIN users t ON t.id=p.tutor_id ORDER BY p.created_at DESC LIMIT 300"),
+      pool.query("SELECT p.id,p.lesson_id,p.amount,p.currency,p.status,p.payment_reference,p.created_at,p.reviewed_at,p.review_note,(p.proof_image IS NOT NULL) AS has_proof,lesson.status AS lesson_status,lesson.agreed_price_usd,l.full_name AS learner_name,t.full_name AS tutor_name FROM payments p LEFT JOIN lessons lesson ON lesson.id=p.lesson_id LEFT JOIN users l ON l.id=p.payer_id LEFT JOIN users t ON t.id=p.tutor_id ORDER BY p.created_at DESC LIMIT 300"),
       pool.query("SELECT mp.id,mp.package_name,CASE WHEN mp.currency='USD' THEN mp.amount_usd ELSE mp.amount_kes END AS amount,mp.amount_kes,mp.amount_usd,mp.currency,mp.payment_provider,mp.phone,mp.status,mp.mpesa_receipt_number,mp.paypal_order_id,mp.paypal_capture_id,mp.created_at,mp.verified_at,u.full_name AS tutor_name,u.email AS tutor_email FROM membership_payments mp LEFT JOIN users u ON u.id=mp.tutor_id ORDER BY mp.created_at DESC LIMIT 300")
     ]);
     res.json({ lessonPayments: lessonPayments.rows, membershipPayments: membershipPayments.rows });
   } catch (error) { console.error("Admin payments:", error.message); res.status(500).json({ error: "Unable to load payment records." }); }
+});
+
+// Private payment screenshot: available only to authenticated administrators.
+router.get("/payments/:id/proof", async (req,res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Invalid payment record." });
+  try {
+    const result = await pool.query("SELECT proof_image,proof_mime_type FROM payments WHERE id=$1 AND lesson_id IS NOT NULL", [id]);
+    if (!result.rows.length || !result.rows[0].proof_image) return res.status(404).json({ error: "Payment screenshot not found." });
+    res.set("Cache-Control","no-store");
+    res.type(result.rows[0].proof_mime_type || "application/octet-stream");
+    return res.send(result.rows[0].proof_image);
+  } catch (error) {
+    console.error("Admin payment proof:",error.message);
+    return res.status(500).json({ error: "Unable to load payment screenshot." });
+  }
+});
+
+// Only an administrator can verify or reject customer-to-teacher lesson payments.
+router.post("/payments/:id/review", async (req,res) => {
+  const id = Number(req.params.id);
+  const decision = String(req.body && req.body.decision || "").trim().toLowerCase();
+  const note = String(req.body && req.body.note || "").trim().slice(0,500);
+  if (!Number.isInteger(id) || id < 1 || !["verified","rejected"].includes(decision)) {
+    return res.status(400).json({ error: "Choose a valid payment and review decision." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `SELECT p.id,p.lesson_id,p.payer_id,p.tutor_id,p.amount,p.currency,p.status,
+              p.proof_image,l.agreed_price_usd,l.status AS lesson_status
+       FROM payments p JOIN lessons l ON l.id=p.lesson_id
+       WHERE p.id=$1 FOR UPDATE OF p,l`,
+      [id]
+    );
+    if (!result.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Lesson payment not found." });
+    }
+    const payment = result.rows[0];
+    if (payment.status !== "pending") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This payment has already been reviewed." });
+    }
+    if (!payment.proof_image) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "There is no screenshot evidence attached to this payment." });
+    }
+    if (decision === "verified" && payment.lesson_status !== "awaiting_payment") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This lesson is not awaiting payment verification." });
+    }
+    if (decision === "verified" &&
+        (payment.currency !== "USD" || Number(payment.amount) !== Number(payment.agreed_price_usd))) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "The submitted payment amount does not match the agreed lesson price." });
+    }
+    await client.query(
+      `UPDATE payments SET status=$2,reviewed_by=$3,reviewed_at=NOW(),review_note=$4
+       WHERE id=$1`,
+      [id,decision === "verified" ? "success" : "rejected",req.session.user.id,note || null]
+    );
+    if (decision === "verified") {
+      await client.query(
+        "UPDATE lessons SET payment_verified_at=NOW(),status='payment_verified' WHERE id=$1 AND status='awaiting_payment'",
+        [payment.lesson_id]
+      );
+    }
+    const recipientId = payment.payer_id;
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,$2,$3,'lesson_payment',$4)`,
+      [recipientId,decision === "verified" ? "Lesson payment verified" : "Lesson payment needs attention",
+        decision === "verified"
+          ? "Your payment has been verified. Complete the lesson and confirm it in your dashboard."
+          : "Your payment proof was not approved. " + (note || "Please check the details and submit updated evidence."),
+        payment.lesson_id]
+    );
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,$2,$3,'lesson_payment',$4)`,
+      [payment.tutor_id,decision === "verified" ? "Learner payment verified" : "Learner payment proof rejected",
+        decision === "verified"
+          ? "The learner's payment has been verified. You can now deliver the lesson and confirm completion."
+          : "The learner's submitted payment proof was rejected by an administrator.",
+        payment.lesson_id]
+    );
+    await client.query("COMMIT");
+    return res.json({ message: decision === "verified" ? "Lesson payment verified." : "Payment proof rejected.", paymentId:id, status:decision === "verified" ? "success" : "rejected" });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Review lesson payment:",error.message);
+    return res.status(500).json({ error: "Unable to review this lesson payment." });
+  } finally {
+    client.release();
+  }
 });
 
 router.get("/memberships", async (req, res) => {

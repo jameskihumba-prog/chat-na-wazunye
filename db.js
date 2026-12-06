@@ -355,6 +355,40 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS tutor_lesson_requests_learner_idx
         ON tutor_lesson_requests (learner_id, created_at DESC);
 
+      -- Agreed-price lesson workflow. A learner's budget is only a proposal;
+      -- a lesson is created only after the learner accepts the teacher's price.
+      ALTER TABLE tutor_lesson_requests
+        DROP CONSTRAINT IF EXISTS tutor_lesson_requests_status_check;
+      ALTER TABLE tutor_lesson_requests
+        ADD CONSTRAINT tutor_lesson_requests_status_check
+        CHECK (status IN ('pending','price_proposed','accepted','declined','cancelled'));
+      ALTER TABLE tutor_lesson_requests
+        ADD COLUMN IF NOT EXISTS proposed_price_usd NUMERIC(12,2),
+        ADD COLUMN IF NOT EXISTS proposed_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS agreed_price_usd NUMERIC(12,2),
+        ADD COLUMN IF NOT EXISTS agreed_at TIMESTAMPTZ;
+
+      ALTER TABLE lessons
+        ADD COLUMN IF NOT EXISTS request_id INTEGER REFERENCES tutor_lesson_requests(id),
+        ADD COLUMN IF NOT EXISTS agreed_price_usd NUMERIC(12,2),
+        ADD COLUMN IF NOT EXISTS payment_verified_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS tutor_completed_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS learner_completed_at TIMESTAMPTZ;
+
+      CREATE UNIQUE INDEX IF NOT EXISTS lessons_request_id_unique
+        ON lessons (request_id) WHERE request_id IS NOT NULL;
+
+      ALTER TABLE payments
+        ADD COLUMN IF NOT EXISTS payment_method_id INTEGER,
+        ADD COLUMN IF NOT EXISTS proof_image BYTEA,
+        ADD COLUMN IF NOT EXISTS proof_mime_type VARCHAR(40),
+        ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES users(id),
+        ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS review_note TEXT;
+
+      CREATE INDEX IF NOT EXISTS payments_lesson_idx
+        ON payments (lesson_id, created_at DESC);
+
       -- =================================================
       -- TEACHER WALLET
       -- =================================================
@@ -387,6 +421,78 @@ async function initDb() {
       CREATE UNIQUE INDEX IF NOT EXISTS one_membership_reward_per_teacher
         ON wallet_transactions (tutor_id)
         WHERE transaction_type = 'membership_reward';
+
+      -- Unlock the one-time $3 welcome reward only after BOTH conditions are met:
+      -- the teacher's lesson is marked completed and its customer payment is verified.
+      -- These triggers support either event happening first.
+      CREATE OR REPLACE FUNCTION unlock_teacher_welcome_reward_for_lesson(p_tutor_id INTEGER)
+      RETURNS VOID AS $$
+      BEGIN
+        UPDATE wallet_transactions w
+        SET status = 'available',
+            description = 'One-time $3 welcome reward. Unlocked after the first completed job receives verified customer payment.'
+        WHERE w.tutor_id = p_tutor_id
+          AND w.transaction_type = 'membership_reward'
+          AND w.status = 'locked'
+          AND EXISTS (
+            SELECT 1
+            FROM payments p
+            JOIN lessons l ON l.id = p.lesson_id
+            WHERE p.tutor_id = p_tutor_id
+              AND p.lesson_id IS NOT NULL
+              AND p.status = 'success'
+              AND l.status = 'completed'
+          );
+      END;
+      $$ LANGUAGE plpgsql;
+
+      CREATE OR REPLACE FUNCTION check_paid_job_unlock_from_payment()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        IF NEW.tutor_id IS NOT NULL AND NEW.lesson_id IS NOT NULL AND NEW.status = 'success' THEN
+          PERFORM unlock_teacher_welcome_reward_for_lesson(NEW.tutor_id);
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+
+      DROP TRIGGER IF EXISTS payments_unlock_teacher_welcome_reward ON payments;
+      CREATE TRIGGER payments_unlock_teacher_welcome_reward
+        AFTER INSERT OR UPDATE OF status, lesson_id ON payments
+        FOR EACH ROW
+        EXECUTE FUNCTION check_paid_job_unlock_from_payment();
+
+      CREATE OR REPLACE FUNCTION check_paid_job_unlock_from_lesson()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        IF NEW.status = 'completed' THEN
+          PERFORM unlock_teacher_welcome_reward_for_lesson(NEW.tutor_id);
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+
+      DROP TRIGGER IF EXISTS lessons_unlock_teacher_welcome_reward ON lessons;
+      CREATE TRIGGER lessons_unlock_teacher_welcome_reward
+        AFTER UPDATE OF status ON lessons
+        FOR EACH ROW
+        EXECUTE FUNCTION check_paid_job_unlock_from_lesson();
+
+      -- Backfill only teachers who already have a completed lesson with a verified payment.
+      UPDATE wallet_transactions w
+      SET status = 'available',
+          description = 'One-time $3 welcome reward. Unlocked after the first completed job receives verified customer payment.'
+      WHERE w.transaction_type = 'membership_reward'
+        AND w.status = 'locked'
+        AND EXISTS (
+          SELECT 1
+          FROM payments p
+          JOIN lessons l ON l.id = p.lesson_id
+          WHERE p.tutor_id = w.tutor_id
+            AND p.lesson_id IS NOT NULL
+            AND p.status = 'success'
+            AND l.status = 'completed'
+        );
 
       -- =================================================
       -- PACKAGE PAYMENT RECORDS
