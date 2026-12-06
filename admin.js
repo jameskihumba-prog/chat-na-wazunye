@@ -431,6 +431,55 @@ router.delete("/users/:id", async (req, res) => {
   }
 });
 
+router.patch("/lesson-requests/:id/status", async (req, res) => {
+  const requestId = validId(req.params.id);
+  const status = String(req.body && req.body.status || "").trim().toLowerCase();
+
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  if (!["accepted", "declined"].includes(status)) {
+    return res.status(400).json({ error: "Choose accepted or declined." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(
+      `UPDATE tutor_lesson_requests
+       SET status=$1, updated_at=NOW()
+       WHERE id=$2 AND status='pending'
+       RETURNING id, learner_id, language, status`,
+      [status, requestId]
+    );
+    if (!updated.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Pending lesson request not found." });
+    }
+
+    const request = updated.rows[0];
+    const title = status === "accepted"
+      ? "Your lesson request was accepted"
+      : "Your lesson request was declined";
+    const message = status === "accepted"
+      ? "Your request to learn " + request.language + " has been accepted. Please contact the teacher through the platform to agree on lesson arrangements."
+      : "Your request to learn " + request.language + " was declined. You can browse other teachers.";
+
+    await client.query(
+      `INSERT INTO notifications
+       (user_id, title, message, notification_type, related_id)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [request.learner_id, title, message, "lesson_request_response", request.id]
+    );
+    await client.query("COMMIT");
+    res.json({ message: "Lesson request " + status + ".", request });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Admin lesson request response:", error.message);
+    res.status(500).json({ error: "Unable to update lesson request." });
+  } finally {
+    client.release();
+  }
+});
+
 router.get("/lesson-requests", async (req, res) => {
   try {
     const result = await pool.query(
