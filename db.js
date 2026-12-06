@@ -912,11 +912,15 @@ async function initDb() {
         accent VARCHAR(7) NOT NULL DEFAULT '#ffd447',
         text_color VARCHAR(7) NOT NULL DEFAULT '#ffffff',
         is_active BOOLEAN NOT NULL DEFAULT FALSE,
+        last_displayed_at TIMESTAMPTZ,
+        last_displayed_placement TEXT,
         starts_at TIMESTAMPTZ,
         ends_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE website_ads ADD COLUMN IF NOT EXISTS last_displayed_at TIMESTAMPTZ;
+      ALTER TABLE website_ads ADD COLUMN IF NOT EXISTS last_displayed_placement TEXT;
       CREATE INDEX IF NOT EXISTS website_ads_active_idx
         ON website_ads (is_active, starts_at, ends_at);
     `);
