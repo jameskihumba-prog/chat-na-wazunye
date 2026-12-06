@@ -355,6 +355,36 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS tutor_lesson_requests_learner_idx
         ON tutor_lesson_requests (learner_id, created_at DESC);
 
+      -- Agreed-price lesson workflow. A learner's budget is only a proposal;
+      -- a lesson is created only after the learner accepts the teacher's price.
+      ALTER TABLE tutor_lesson_requests
+        DROP CONSTRAINT IF EXISTS tutor_lesson_requests_status_check;
+      ALTER TABLE tutor_lesson_requests
+        ADD CONSTRAINT tutor_lesson_requests_status_check
+        CHECK (status IN ('pending','price_proposed','accepted','declined','cancelled'));
+      ALTER TABLE tutor_lesson_requests
+        ADD COLUMN IF NOT EXISTS proposed_price_usd NUMERIC(12,2),
+        ADD COLUMN IF NOT EXISTS proposed_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS agreed_price_usd NUMERIC(12,2),
+        ADD COLUMN IF NOT EXISTS agreed_at TIMESTAMPTZ;
+
+      ALTER TABLE lessons
+        ADD COLUMN IF NOT EXISTS request_id INTEGER REFERENCES tutor_lesson_requests(id),
+        ADD COLUMN IF NOT EXISTS agreed_price_usd NUMERIC(12,2),
+        ADD COLUMN IF NOT EXISTS payment_verified_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS tutor_completed_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS learner_completed_at TIMESTAMPTZ;
+
+      CREATE UNIQUE INDEX IF NOT EXISTS lessons_request_id_unique
+        ON lessons (request_id) WHERE request_id IS NOT NULL;
+
+      ALTER TABLE payments
+        ADD COLUMN IF NOT EXISTS proof_image BYTEA,
+        ADD COLUMN IF NOT EXISTS proof_mime_type VARCHAR(40),
+        ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES users(id),
+        ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS review_note TEXT;
+
       -- =================================================
       -- TEACHER WALLET
       -- =================================================
