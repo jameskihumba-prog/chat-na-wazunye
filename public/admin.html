@@ -23,6 +23,15 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
 
 .ad-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.9fr);gap:18px;margin:14px 0 22px}.ad-fields{display:grid;gap:10px}.ad-fields>label{display:grid;gap:5px;font-size:12px;font-weight:700}.ad-fields input:not([type=checkbox]),.ad-fields textarea,.ad-fields select{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#1c2b23}.ad-checks,.ad-colours,.ad-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.ad-checks label,.ad-colours label{display:flex;align-items:center;gap:6px;font-size:12px}.ad-colours input{width:38px!important;height:30px;padding:2px!important}.ad-preview-wrap{display:grid;align-content:start;gap:9px}.tv-ad-preview{border-radius:12px;padding:12px;color:#fff;background:#142b68;box-shadow:0 8px 24px #15234a30;overflow:hidden}.tv-ad-top{display:flex;align-items:center;gap:9px;min-width:0}.tv-ad-top>span:first-child{font-size:23px}.tv-ad-top strong{font-size:13px;line-height:1.2;flex:1}.tv-ad-join{background:#ffd447;color:#14213d;padding:6px 8px;border-radius:6px;font-size:10px;font-weight:900;white-space:nowrap}.tv-ad-bottom{margin:8px -12px -12px;padding:6px 12px;background:#ffffff18;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ads-list{display:grid;gap:8px}.saved-ad{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:#fff}.saved-ad small{display:block;color:var(--muted)}.saved-ad-actions{display:flex;gap:6px;flex-wrap:wrap}.saved-ad-actions button{font-size:11px;padding:7px 9px}.secondary{background:#e8eee9;color:var(--dark)}@media(max-width:700px){.ad-editor-grid{grid-template-columns:1fr}.saved-ad{align-items:flex-start;flex-direction:column}}
 
+
+.ai-campaign-studio{grid-column:1/-1;background:linear-gradient(135deg,#fff8e7,#eef7ff);border:1px solid #dce8f4;border-radius:14px;padding:15px;margin-bottom:4px}
+.ai-campaign-studio h3{margin:0 0 5px;color:#123d30}.ai-campaign-studio p{margin:0 0 12px;color:#60736a}
+.ai-campaign-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ai-campaign-fields label{display:flex;flex-direction:column;gap:5px;font-weight:650}
+.ai-campaign-fields input,.ai-campaign-fields select{width:100%;border:1px solid #d8e2dc;border-radius:8px;padding:10px;background:#fff;color:#24352c}
+.ai-campaign-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.ai-campaign-result{margin-top:10px;padding:10px;border-radius:9px;background:#fff;border:1px solid #dce8f4;color:#234}
+@media(max-width:620px){.ai-campaign-fields{grid-template-columns:1fr}}
 </style></head><body>
 <header><strong>Teach & Earn · Owner Portal</strong><button id="logout">Log Out</button></header><main>
 <section class="welcome"><div class="welcome-row"><div><h1 id="welcomeTitle">Welcome back 👋</h1><p>Your platform, at a glance. Track growth, support your community and keep Teach & Earn moving.</p></div><div class="welcome-meta" id="todayLabel">Owner control centre</div></div></section><div class="quick-actions" aria-label="Quick actions"><button type="button" data-view="users">👥 Manage users</button><button type="button" data-view="analytics">📊 View analytics</button><button type="button" data-view="payments">💳 Check payments</button><button type="button" data-view="withdrawals">↗ Review withdrawals</button><button type="button" id="refreshDashboard">↻ Refresh data</button></div><div class="section-kicker">Platform overview</div>
@@ -31,7 +40,18 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
 <section class="panel" id="adsPanel" hidden>
 <h2>📺 Advertising Message Centre</h2><p class="muted">Create colourful TV-style promotions. No people photos needed—use icons, graphics or animated GIFs.</p>
 <div class="ad-editor-grid">
-<div class="ad-fields">
+<div class="ad-fields"><div class="ai-campaign-studio">
+<h3>✨ Draft a campaign with AI</h3>
+<p>Tell the AI what you want to promote. It will write a headline and scrolling message, then place them into the advert editor for your review.</p>
+<div class="ai-campaign-fields">
+<label>Campaign goal<input id="aiAdGoal" maxlength="240" placeholder="e.g. Attract more learners to Swahili lessons"></label>
+<label>Target audience<input id="aiAdAudience" maxlength="240" placeholder="e.g. Students and adults in Kenya"></label>
+<label>Offer or important details<input id="aiAdOffer" maxlength="500" placeholder="e.g. Discover friendly language tutors on Teach & Earn"></label>
+<label>Writing style<select id="aiAdTone"><option value="exciting">Exciting and colourful</option><option value="professional">Professional</option><option value="friendly">Friendly and welcoming</option><option value="urgent">Urgent and energetic</option><option value="inspiring">Inspiring</option></select></label>
+</div>
+<div class="ai-campaign-actions"><button type="button" id="draftAdWithAI">✨ Draft with AI</button><span class="muted" id="aiAdStatus" role="status">Your draft will not be published automatically.</span></div>
+<div id="aiAdResult" class="ai-campaign-result" hidden></div>
+</div>
 <label>Headline<input id="adTitle" maxlength="90" placeholder="YOUR LANGUAGE SKILLS CAN EARN YOU MONEY!"></label>
 <label>Scrolling message<textarea id="adMessage" maxlength="240" rows="2" placeholder="Teach languages. Connect with learners. Grow your income!"></textarea></label>
 <label>Small graphic / animation URL (optional)<input id="adMedia" type="url" placeholder="https://... (GIF or graphic)"></label>
@@ -67,6 +87,26 @@ function renderStats(id,rows){const el=document.getElementById(id);el.replaceChi
 
 const adFields=["adTitle","adMessage","adMedia","adIcon","adLink","adBackground","adAccent","adTextColor","adSpeed","adStarts","adEnds","adActive"];
 let editingAdId=null;
+
+async function draftAdWithAI(){
+  const button=document.getElementById("draftAdWithAI"),status=document.getElementById("aiAdStatus"),result=document.getElementById("aiAdResult");
+  const goal=document.getElementById("aiAdGoal").value.trim();
+  if(!goal){status.textContent="Please enter the campaign goal first.";document.getElementById("aiAdGoal").focus();return}
+  button.disabled=true;button.textContent="✨ Creating draft…";status.textContent="Writing your campaign…";result.hidden=true;
+  try{
+    const data=await api("ads/draft",{method:"POST",body:JSON.stringify({goal,audience:document.getElementById("aiAdAudience").value,offer:document.getElementById("aiAdOffer").value,tone:document.getElementById("aiAdTone").value})});
+    document.getElementById("adTitle").value=data.draft.headline;
+    document.getElementById("adMessage").value=data.draft.message;
+    document.getElementById("adIcon").value=data.draft.icon;
+    updateAdPreview();
+    result.textContent="Suggested call to action: "+data.draft.call_to_action+". Your headline and message are now in the editor below. Review them, add a destination link if needed, choose where and how long to run the advert, then save.";
+    result.hidden=false;status.textContent="Draft ready — review it before publishing.";
+    document.getElementById("adTitle").scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(error){status.textContent=error.message}
+  finally{button.disabled=false;button.textContent="✨ Draft with AI"}
+}
+document.getElementById("draftAdWithAI").addEventListener("click",draftAdWithAI);
+
 function updateAdPreview(){const get=id=>document.getElementById(id);get("adPreviewTitle").textContent=get("adTitle").value||"YOUR LANGUAGE SKILLS CAN EARN YOU MONEY!";get("adPreviewMessage").textContent=get("adMessage").value||"Teach languages. Connect with learners. Grow your income!";get("adPreviewIcon").textContent=get("adIcon").value||"✨";get("adPreview").style.background=get("adBackground").value;get("adPreview").style.color=get("adTextColor").value;get("adPreview").querySelector(".tv-ad-join").style.background=get("adAccent").value}
 function resetAdForm(){editingAdId=null;document.getElementById("adDuration").value="";adFields.forEach(id=>{const el=document.getElementById(id);if(el.type==="checkbox")el.checked=false;else if(id==="adIcon")el.value="✨";else if(id==="adBackground")el.value="#142b68";else if(id==="adAccent")el.value="#ffd447";else if(id==="adTextColor")el.value="#ffffff";else if(id==="adSpeed")el.value="normal";else el.value=""});document.querySelectorAll('input[name="adPlacement"]').forEach(el=>el.checked=el.value==="homepage"||el.value==="dashboard");document.getElementById("adId").value="";document.getElementById("saveAd").textContent="Save advertisement";updateAdPreview()}
 async function loadAds(){const data=await api("ads");const list=document.getElementById("adsList");list.replaceChildren();if(!data.ads.length){list.textContent="No advertisements created yet.";return}data.ads.forEach(ad=>{const item=document.createElement("div");item.className="saved-ad";const info=document.createElement("div");const title=document.createElement("b");title.textContent=ad.title;const meta=document.createElement("small");meta.textContent=(ad.is_active?"● Published":"○ Paused")+" · "+(ad.placements||[]).join(", ");info.append(title,meta);const actions=document.createElement("div");actions.className="saved-ad-actions";const edit=document.createElement("button");edit.textContent="Edit";edit.onclick=()=>editAd(ad);const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=ad.is_active?"Pause":"Publish";toggle.onclick=()=>{editAd(ad);saveAd(ad.id,!ad.is_active).catch(e=>{notice.textContent=e.message;notice.style.display="block"})};const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{if(!confirm("Delete this advertisement?"))return;await api("ads/"+ad.id,{method:"DELETE"});await loadAds()};actions.append(edit,toggle,del);item.append(info,actions);list.append(item)})}
