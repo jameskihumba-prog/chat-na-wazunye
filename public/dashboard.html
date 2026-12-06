@@ -1955,6 +1955,8 @@ document.getElementById("basicProfileForm").addEventListener("submit", async eve
     setText("accountName", name);
     setText("accountAvatar", name.trim().charAt(0).toUpperCase() || "U");
     status.textContent = "Profile saved successfully.";
+    setText("accountStatus", "Profile saved successfully");
+    setBasicProfileEditorOpen(false);
   } catch (error) {
     status.textContent = error.message;
   } finally {
