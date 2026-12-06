@@ -1737,7 +1737,7 @@ footer {
 
       <div id="rewardNotice" class="notice warning"
            style="margin:10px 0 0;">
-        Your reward is locked until your first successful verified package payment.
+        Your reward is locked until your first completed job receives verified customer payment.
       </div>
     </section>
 
@@ -2339,12 +2339,12 @@ function renderTeacherData(data, loggedInUser) {
     if (reward.status === "available") {
       rewardNotice.className = "notice success";
       rewardNotice.textContent =
-        "Your $3 membership reward has been unlocked after a successful verified package payment.";
+        "Your $3 welcome reward is unlocked after your first completed job receives verified customer payment.";
 
     } else if (reward.status === "locked") {
       rewardNotice.className = "notice warning";
       rewardNotice.textContent =
-        "Your $3 reward is visible in your wallet but locked. It becomes available after your first successful verified package payment.";
+        "Your $3 welcome reward is visible in your wallet but locked. It becomes withdrawable after your first completed job receives verified customer payment.";
 
     } else {
       rewardNotice.className = "notice info";
