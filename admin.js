@@ -261,6 +261,39 @@ router.get("/users", async (req, res) => {
 });
 
 // Account approval queues and administrator decisions.
+// Owner-controlled automatic approval for future registrations only.
+router.get("/settings/auto-approve", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'");
+    res.set("Cache-Control", "no-store");
+    res.json({ enabled: result.rows[0]?.setting_value === true });
+  } catch (error) {
+    console.error("Read auto-approval setting:", error.message);
+    res.status(500).json({ error: "Unable to load automatic approval setting." });
+  }
+});
+
+router.patch("/settings/auto-approve", async (req, res) => {
+  if (!req.body || typeof req.body.enabled !== "boolean") {
+    return res.status(400).json({ error: "Choose ON or OFF." });
+  }
+  try {
+    await pool.query(
+      `INSERT INTO platform_settings (setting_key, setting_value, updated_at)
+       VALUES ('auto_approve_accounts', $1::jsonb, NOW())
+       ON CONFLICT (setting_key) DO UPDATE
+       SET setting_value=EXCLUDED.setting_value, updated_at=NOW()`,
+      [JSON.stringify(req.body.enabled)]
+    );
+    res.json({ enabled: req.body.enabled, message: req.body.enabled
+      ? "Automatic approval is ON for new teacher and learner registrations."
+      : "Automatic approval is OFF. New registrations will require admin review." });
+  } catch (error) {
+    console.error("Update auto-approval setting:", error.message);
+    res.status(500).json({ error: "Unable to update automatic approval setting." });
+  }
+});
+
 router.get("/approvals", async (req, res) => {
   try {
     const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
