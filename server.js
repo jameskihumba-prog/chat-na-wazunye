@@ -1377,6 +1377,16 @@ app.patch(
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      if (action === "price_proposed") {
+        const methodCheck = await client.query(
+          "SELECT id FROM tutor_payment_methods WHERE tutor_id=$1 LIMIT 1",
+          [req.session.user.id]
+        );
+        if (!methodCheck.rows.length) {
+          await client.query("ROLLBACK");
+          return res.status(409).json({ error: "Add at least one saved payment method before proposing a lesson price." });
+        }
+      }
       const result = await client.query(
         `UPDATE tutor_lesson_requests
          SET status=$1, proposed_price_usd=CASE WHEN $1='price_proposed' THEN $2 ELSE NULL END,
@@ -1435,6 +1445,14 @@ app.post("/api/learner/lesson-requests/:id/accept-price", requireLearner, requir
     if (request.status !== "price_proposed" || !(Number(request.proposed_price_usd) > 0)) {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "There is no pending teacher price proposal to accept." });
+    }
+    const methodCheck = await client.query(
+      "SELECT id FROM tutor_payment_methods WHERE tutor_id=$1 LIMIT 1",
+      [request.tutor_id]
+    );
+    if (!methodCheck.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "The teacher needs to save a payment method before you can accept this price." });
     }
     const lesson = await client.query(
       `INSERT INTO lessons (tutor_id,learner_id,request_id,hourly_rate,agreed_price_usd,status)
