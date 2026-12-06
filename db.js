@@ -379,7 +379,7 @@ async function initDb() {
         ON lessons (request_id) WHERE request_id IS NOT NULL;
 
       ALTER TABLE payments
-        ADD COLUMN IF NOT EXISTS payment_method_id INTEGER REFERENCES tutor_payment_methods(id),
+        ADD COLUMN IF NOT EXISTS payment_method_id INTEGER,
         ADD COLUMN IF NOT EXISTS proof_image BYTEA,
         ADD COLUMN IF NOT EXISTS proof_mime_type VARCHAR(40),
         ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES users(id),
