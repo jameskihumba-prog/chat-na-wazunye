@@ -462,6 +462,10 @@ router.post("/payments/:id/review", async (req,res) => {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "There is no screenshot evidence attached to this payment." });
     }
+    if (decision === "verified" && payment.lesson_status !== "awaiting_payment") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This lesson is not awaiting payment verification." });
+    }
     if (decision === "verified" &&
         (payment.currency !== "USD" || Number(payment.amount) !== Number(payment.agreed_price_usd))) {
       await client.query("ROLLBACK");
