@@ -921,6 +921,8 @@ async function initDb() {
       );
       ALTER TABLE website_ads ADD COLUMN IF NOT EXISTS last_displayed_at TIMESTAMPTZ;
       ALTER TABLE website_ads ADD COLUMN IF NOT EXISTS last_displayed_placement TEXT;
+      ALTER TABLE website_ads ADD COLUMN IF NOT EXISTS run_duration_hours INTEGER NOT NULL DEFAULT 24;
+      UPDATE website_ads SET run_duration_hours=24 WHERE run_duration_hours IS NULL OR run_duration_hours NOT IN (24,72,168);
       CREATE INDEX IF NOT EXISTS website_ads_active_idx
         ON website_ads (is_active, starts_at, ends_at);
     `);
