@@ -452,6 +452,40 @@ async function initDb() {
 
       CREATE INDEX IF NOT EXISTS withdrawal_requests_tutor_idx
         ON withdrawal_requests (tutor_id, created_at DESC);
+
+      -- =================================================
+      -- TEACHER SAVED PAYMENT METHODS
+      -- Private payout details belong only to the teacher.
+      -- No payment method is marked as a default.
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS tutor_payment_methods (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        method VARCHAR(40) NOT NULL
+          CHECK (
+            method IN (
+              'paypal',
+              'wise',
+              'payoneer',
+              'skrill',
+              'international_bank',
+              'international_mobile_money',
+              'mpesa',
+              'bitcoin',
+              'usdt_trc20',
+              'usdt_erc20',
+              'usdc'
+            )
+          ),
+        details JSONB NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS tutor_payment_methods_tutor_idx
+        ON tutor_payment_methods (tutor_id, created_at DESC);
       CREATE TABLE IF NOT EXISTS admin_password_recovery (
         id SMALLINT PRIMARY KEY CHECK (id = 1),
         attempts INTEGER NOT NULL DEFAULT 0,
