@@ -488,6 +488,15 @@ router.post("/payments/:id/review", async (req,res) => {
           : "Your payment proof was not approved. " + (note || "Please check the details and submit updated evidence."),
         payment.lesson_id]
     );
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,$2,$3,'lesson_payment',$4)`,
+      [payment.tutor_id,decision === "verified" ? "Learner payment verified" : "Learner payment proof rejected",
+        decision === "verified"
+          ? "The learner's payment has been verified. You can now deliver the lesson and confirm completion."
+          : "The learner's submitted payment proof was rejected by an administrator.",
+        payment.lesson_id]
+    );
     await client.query("COMMIT");
     return res.json({ message: decision === "verified" ? "Lesson payment verified." : "Payment proof rejected.", paymentId:id, status:decision === "verified" ? "success" : "rejected" });
   } catch (error) {
