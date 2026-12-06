@@ -578,10 +578,16 @@ app.post("/api/register", async (req, res) => {
 
     await client.query("BEGIN");
 
+    const autoApproveResult = await client.query(
+      "SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'"
+    );
+    const autoApprove = autoApproveResult.rows[0]?.setting_value === true;
+    const initialApprovalStatus = normalizedEmail === "jameskihumba@gmail.com" || autoApprove ? "approved" : "pending";
+
     const result = await client.query(
       `INSERT INTO users
-       (full_name, email, phone, country, password_hash, role)
-       VALUES ($1, $2, $3, $4, $5, $6)
+       (full_name, email, phone, country, password_hash, role, approval_status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, full_name, email, country, role, approval_status`,
       [
         name,
@@ -589,7 +595,8 @@ app.post("/api/register", async (req, res) => {
         userPhone || null,
         userCountry || null,
         passwordHash,
-        userRole
+        userRole,
+        initialApprovalStatus
       ]
     );
 
@@ -638,7 +645,7 @@ app.post("/api/register", async (req, res) => {
     await client.query("COMMIT");
 
     return res.status(201).json({
-      message: "Your Teach & Earn account has been created. Your account is awaiting administrator approval.",
+      message: user.approval_status === "approved" ? "Your Teach & Earn account has been created and approved. You can now access eligible platform features." : "Your Teach & Earn account has been created. Your account is awaiting administrator approval.",
       user: { ...user, approval_status: user.email.toLowerCase() === "jameskihumba@gmail.com" ? "approved" : (user.approval_status || "pending") },
       reward: userRole === "tutor"
         ? {
