@@ -75,3 +75,118 @@ test("admin guard fails closed when ADMIN_EMAILS is not configured", () => {
   assert.equal(result.nextCalled, false);
   assert.equal(result.response.statusCode, 503);
 });
+
+const { createRegisteredAccount } = require("../register-account");
+
+function registrationClient({ autoApprove = false, failAt } = {}) {
+  const calls = [];
+  return {
+    calls,
+    async query(sql, params = []) {
+      const normalized = sql.replace(/\s+/g, " ").trim();
+      calls.push({ sql: normalized, params });
+      if (failAt && normalized.includes(failAt)) {
+        throw new Error("simulated database failure");
+      }
+      if (normalized === "SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'") {
+        return { rows: [{ setting_value: autoApprove }] };
+      }
+      if (normalized.startsWith("INSERT INTO users")) {
+        return { rows: [{
+          id: 42,
+          full_name: params[0],
+          email: params[1],
+          country: params[3],
+          role: params[5],
+          approval_status: params[6]
+        }] };
+      }
+      return { rows: [] };
+    }
+  };
+}
+
+function sampleAccount(role = "tutor", email = role + "@example.com") {
+  return {
+    name: "Test Account",
+    email,
+    phone: null,
+    country: "Kenya",
+    passwordHash: "test-password-hash",
+    role,
+    languages: ["Swahili"],
+    hourlyRate: role === "tutor" ? 500 : null,
+    profileDescription: "Test profile",
+    teachingExperience: "One year",
+    availability: "Weekends",
+    rewardUsd: 3
+  };
+}
+
+test("registration creates teacher profile and a locked one-time $3 reward", async () => {
+  const client = registrationClient({ autoApprove: false });
+  const user = await createRegisteredAccount(client, sampleAccount("tutor"));
+  assert.equal(user.approval_status, "pending");
+  assert.ok(client.calls.some(call => call.sql.startsWith("INSERT INTO tutor_profiles")));
+  const reward = client.calls.find(call => call.sql.startsWith("INSERT INTO wallet_transactions"));
+  assert.ok(reward, "teacher reward insert should occur");
+  assert.deepEqual(reward.params, [
+    42, 3, "MEMBERSHIP-REWARD-42",
+    "One-time new teacher membership reward. Locked until first successful package payment."
+  ]);
+  assert.match(reward.sql, /'membership_reward'/);
+  assert.match(reward.sql, /'locked'/);
+  assert.equal(client.calls.at(-1).sql, "COMMIT");
+});
+
+test("teacher registration uses automatic approval when enabled", async () => {
+  const client = registrationClient({ autoApprove: true });
+  const user = await createRegisteredAccount(client, sampleAccount("tutor"));
+  assert.equal(user.approval_status, "approved");
+});
+
+test("learner registration creates learner profile and no teacher reward", async () => {
+  const client = registrationClient({ autoApprove: true });
+  const user = await createRegisteredAccount(client, sampleAccount("learner"));
+  assert.equal(user.approval_status, "approved");
+  assert.ok(client.calls.some(call => call.sql.startsWith("INSERT INTO learner_profiles")));
+  assert.equal(client.calls.some(call => call.sql.startsWith("INSERT INTO tutor_profiles")), false);
+  assert.equal(client.calls.some(call => call.sql.startsWith("INSERT INTO wallet_transactions")), false);
+  assert.equal(client.calls.at(-1).sql, "COMMIT");
+});
+
+test("learner registration remains pending when automatic approval is disabled", async () => {
+  const client = registrationClient({ autoApprove: false });
+  const user = await createRegisteredAccount(client, sampleAccount("learner"));
+  assert.equal(user.approval_status, "pending");
+});
+
+test("special owner teacher account is approved even when automatic approval is disabled", async () => {
+  const client = registrationClient({ autoApprove: false });
+  const user = await createRegisteredAccount(
+    client,
+    sampleAccount("tutor", " JAMESKIHUMBA@GMAIL.COM ")
+  );
+  assert.equal(user.approval_status, "approved");
+});
+
+test("registration rolls back if profile or reward creation fails", async () => {
+  for (const failAt of ["INSERT INTO tutor_profiles", "INSERT INTO wallet_transactions"]) {
+    const client = registrationClient({ autoApprove: true, failAt });
+    await assert.rejects(
+      createRegisteredAccount(client, sampleAccount("tutor")),
+      /simulated database failure/
+    );
+    assert.equal(client.calls.at(-1).sql, "ROLLBACK");
+    assert.equal(client.calls.some(call => call.sql === "COMMIT"), false);
+  }
+});
+
+test("registration rolls back if account creation fails", async () => {
+  const client = registrationClient({ failAt: "INSERT INTO users" });
+  await assert.rejects(
+    createRegisteredAccount(client, sampleAccount("learner")),
+    /simulated database failure/
+  );
+  assert.equal(client.calls.at(-1).sql, "ROLLBACK");
+});
