@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { getInitialApprovalStatus } = require("../account-approval");
-const { requireAdmin } = require("../admin");
+const { requireAdmin, requireOwner } = require("../admin");
 
 test("new teacher and learner accounts remain pending when auto-approval is OFF", () => {
   assert.equal(getInitialApprovalStatus("teacher@example.com", false), "pending");
@@ -74,6 +74,37 @@ test("admin guard fails closed when ADMIN_EMAILS is not configured", () => {
   const result = runAdminGuard({ user: { email: "admin@example.com" } }, undefined);
   assert.equal(result.nextCalled, false);
   assert.equal(result.response.statusCode, 503);
+});
+
+
+function runOwnerGuard(session) {
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; }
+  };
+  let nextCalled = false;
+  requireOwner({ session }, response, () => { nextCalled = true; });
+  return { response, nextCalled };
+}
+
+test("owner guard allows the special owner email (case-insensitive)", () => {
+  const result = runOwnerGuard({ user: { email: " JAMESKIHUMBA@GMAIL.COM " } });
+  assert.equal(result.nextCalled, true);
+  assert.equal(result.response.statusCode, 200);
+});
+
+test("owner guard rejects another administrator", () => {
+  const result = runOwnerGuard({ user: { email: "admin@example.com" } });
+  assert.equal(result.nextCalled, false);
+  assert.equal(result.response.statusCode, 403);
+});
+
+test("owner guard rejects requests without a signed-in user", () => {
+  const result = runOwnerGuard({});
+  assert.equal(result.nextCalled, false);
+  assert.equal(result.response.statusCode, 403);
 });
 
 const { createRegisteredAccount } = require("../register-account");
