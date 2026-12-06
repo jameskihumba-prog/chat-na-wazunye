@@ -36,15 +36,42 @@ router.get("/messages", requireLogin, async (req, res) => {
 router.post("/messages", requireLogin, async (req, res) => {
   const message = cleanMessage(req.body && req.body.message);
   if (!message) return res.status(400).json({ error: "Write a message before sending." });
+  let client;
   try {
-    const result = await pool.query(
+    client = await pool.connect();
+    await client.query("BEGIN");
+
+    // Lock the user's account row so simultaneous first messages cannot
+    // create duplicate automatic welcome replies.
+    await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [req.session.user.id]);
+    const previous = await client.query(
+      "SELECT COUNT(*)::int AS total FROM support_messages WHERE user_id=$1 AND sender_role='user'",
+      [req.session.user.id]
+    );
+
+    const result = await client.query(
       "INSERT INTO support_messages (user_id, sender_role, message) VALUES ($1,'user',$2) RETURNING id, sender_role, message, created_at",
       [req.session.user.id, message]
     );
+
+    if (previous.rows[0].total === 0) {
+      await client.query(
+        "INSERT INTO support_messages (user_id, sender_role, message) VALUES ($1,'admin',$2)",
+        [
+          req.session.user.id,
+          "Thank you for contacting Teach & Earn Support. We have received your message successfully. Our support team will review your enquiry and respond as soon as possible. You can return to this chat at any time to view our reply. Thank you for being part of Teach & Earn."
+        ]
+      );
+    }
+
+    await client.query("COMMIT");
     return res.status(201).json({ message: result.rows[0] });
   } catch (error) {
+    if (client) await client.query("ROLLBACK").catch(() => {});
     console.error("Send support message:", error.message);
     return res.status(500).json({ error: "Unable to send your message. Please try again." });
+  } finally {
+    if (client) client.release();
   }
 });
 
