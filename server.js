@@ -64,6 +64,29 @@ app.use(session({
   }
 }));
 
+
+app.get("/api/ads", async (req, res) => {
+  const placement = ["homepage", "dashboard"].includes(req.query.placement) ? req.query.placement : null;
+  if (!placement) return res.status(400).json({ error: "Invalid advertisement placement." });
+  try {
+    const result = await pool.query(
+      `SELECT id,title,message,link_url,media_url,icon,placements,speed,background,accent,text_color
+       FROM website_ads
+       WHERE is_active=TRUE
+         AND placements @> ARRAY[$1]::TEXT[]
+         AND (starts_at IS NULL OR starts_at <= NOW())
+         AND (ends_at IS NULL OR ends_at > NOW())
+       ORDER BY updated_at DESC, id DESC LIMIT 8`,
+      [placement]
+    );
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    return res.json({ ads: result.rows });
+  } catch (error) {
+    console.error("Public advertisements:", error.message);
+    return res.status(500).json({ error: "Unable to load advertisements." });
+  }
+});
+
 app.get("/admin.html", adminRoutes.requireAdmin, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "admin.html"));
 });

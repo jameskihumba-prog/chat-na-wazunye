@@ -13,6 +13,79 @@ function requireAdmin(req, res, next) {
 }
 router.use(requireAdmin);
 
+function cleanAdText(value, max = 500) {
+  return String(value || "").trim().slice(0, max);
+}
+function cleanAdPayload(body = {}) {
+  const title = cleanAdText(body.title, 90);
+  const message = cleanAdText(body.message, 240);
+  const linkUrl = cleanAdText(body.link_url, 500);
+  const mediaUrl = cleanAdText(body.media_url, 500);
+  const placements = Array.isArray(body.placements)
+    ? [...new Set(body.placements.filter(v => ["homepage", "dashboard"].includes(v)))]
+    : [];
+  const speed = ["slow", "normal", "fast"].includes(body.speed) ? body.speed : "normal";
+  const background = /^#[0-9a-f]{6}$/i.test(body.background || "") ? body.background : "#142b68";
+  const accent = /^#[0-9a-f]{6}$/i.test(body.accent || "") ? body.accent : "#ffd447";
+  const textColor = /^#[0-9a-f]{6}$/i.test(body.text_color || "") ? body.text_color : "#ffffff";
+  const safeUrl = value => !value || /^https:\/\//i.test(value);
+  if (!title || !message) throw new Error("Enter an advertisement headline and message.");
+  if (!placements.length) throw new Error("Choose at least one page placement.");
+  if (!safeUrl(linkUrl) || !safeUrl(mediaUrl)) throw new Error("Links and image/GIF URLs must use HTTPS.");
+  return { title, message, linkUrl: linkUrl || null, mediaUrl: mediaUrl || null,
+    icon: cleanAdText(body.icon || "✨", 12), placements, speed, background, accent, textColor,
+    isActive: body.is_active === true, startsAt: body.starts_at || null, endsAt: body.ends_at || null };
+}
+router.get("/ads", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM website_ads ORDER BY updated_at DESC, id DESC");
+    res.json({ ads: result.rows });
+  } catch (error) {
+    console.error("Admin advertisements:", error.message);
+    res.status(500).json({ error: "Unable to load advertisements." });
+  }
+});
+router.post("/ads", async (req, res) => {
+  try {
+    const ad = cleanAdPayload(req.body);
+    const result = await pool.query(
+      `INSERT INTO website_ads (title,message,link_url,media_url,icon,placements,speed,background,accent,text_color,is_active,starts_at,ends_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+      [ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.isActive,ad.startsAt,ad.endsAt]);
+    res.status(201).json({ ad: result.rows[0] });
+  } catch (error) {
+    res.status(400).json({ error: error.message || "Unable to create advertisement." });
+  }
+});
+router.put("/ads/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Invalid advertisement." });
+  try {
+    const ad = cleanAdPayload(req.body);
+    const result = await pool.query(
+      `UPDATE website_ads SET title=$2,message=$3,link_url=$4,media_url=$5,icon=$6,placements=$7,speed=$8,background=$9,accent=$10,text_color=$11,is_active=$12,starts_at=$13,ends_at=$14,updated_at=NOW()
+       WHERE id=$1 RETURNING *`,
+      [id,ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.isActive,ad.startsAt,ad.endsAt]);
+    if (!result.rows.length) return res.status(404).json({ error: "Advertisement not found." });
+    res.json({ ad: result.rows[0] });
+  } catch (error) {
+    res.status(400).json({ error: error.message || "Unable to update advertisement." });
+  }
+});
+router.delete("/ads/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Invalid advertisement." });
+  try {
+    const result = await pool.query("DELETE FROM website_ads WHERE id=$1 RETURNING id", [id]);
+    if (!result.rows.length) return res.status(404).json({ error: "Advertisement not found." });
+    res.json({ message: "Advertisement deleted." });
+  } catch (error) {
+    console.error("Delete advertisement:", error.message);
+    res.status(500).json({ error: "Unable to delete advertisement." });
+  }
+});
+
+
 router.get("/overview", async (req, res) => {
   try {
     await pool.query("CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");

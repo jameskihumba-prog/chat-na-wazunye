@@ -894,6 +894,33 @@ async function initDb() {
       [activeSlugs]
     );
 
+
+    // =================================================
+    // OWNER-MANAGED WEBSITE ADVERTISEMENTS
+    // =================================================
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS website_ads (
+        id BIGSERIAL PRIMARY KEY,
+        title VARCHAR(90) NOT NULL,
+        message VARCHAR(240) NOT NULL,
+        link_url TEXT,
+        media_url TEXT,
+        icon VARCHAR(12) NOT NULL DEFAULT '✨',
+        placements TEXT[] NOT NULL DEFAULT ARRAY['homepage']::TEXT[],
+        speed VARCHAR(12) NOT NULL DEFAULT 'normal' CHECK (speed IN ('slow','normal','fast')),
+        background VARCHAR(7) NOT NULL DEFAULT '#142b68',
+        accent VARCHAR(7) NOT NULL DEFAULT '#ffd447',
+        text_color VARCHAR(7) NOT NULL DEFAULT '#ffffff',
+        is_active BOOLEAN NOT NULL DEFAULT FALSE,
+        starts_at TIMESTAMPTZ,
+        ends_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS website_ads_active_idx
+        ON website_ads (is_active, starts_at, ends_at);
+    `);
+
     await client.query("COMMIT");
 
     console.log(
