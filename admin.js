@@ -95,7 +95,10 @@ router.patch("/ads/:id/status", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1 || typeof req.body.is_active !== "boolean") return res.status(400).json({ error: "Invalid advertisement status." });
   try {
-    const result = await pool.query("UPDATE website_ads SET is_active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,is_active", [id, req.body.is_active]);
+    const result = await pool.query(
+      "UPDATE website_ads SET is_active=$2,last_displayed_at=NULL,last_displayed_placement=NULL,updated_at=NOW() WHERE id=$1 RETURNING id,is_active,last_displayed_at",
+      [id, req.body.is_active]
+    );
     if (!result.rows.length) return res.status(404).json({ error: "Advertisement not found." });
     return res.json({ ad: result.rows[0] });
   } catch (error) {
