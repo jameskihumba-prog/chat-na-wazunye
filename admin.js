@@ -20,7 +20,7 @@ function cleanAdPayload(body = {}) {
   const title = cleanAdText(body.title, 90);
   const message = cleanAdText(body.message, 240);
   const linkUrl = cleanAdText(body.link_url, 500);
-  const mediaUrl = cleanAdText(body.media_url, 500);
+  const mediaUrl = cleanAdText(body.media_url, 3600000);
   const placements = Array.isArray(body.placements)
     ? [...new Set(body.placements.filter(v => ["homepage", "dashboard"].includes(v)))]
     : [];
@@ -28,10 +28,12 @@ function cleanAdPayload(body = {}) {
   const background = /^#[0-9a-f]{6}$/i.test(body.background || "") ? body.background : "#142b68";
   const accent = /^#[0-9a-f]{6}$/i.test(body.accent || "") ? body.accent : "#ffd447";
   const textColor = /^#[0-9a-f]{6}$/i.test(body.text_color || "") ? body.text_color : "#ffffff";
-  const safeUrl = value => !value || /^https:\/\//i.test(value);
+  const safeUrl = value => !value || /^https:\/\//i.test(value) || /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(value);
   if (!title || !message) throw new Error("Enter an advertisement headline and message.");
   if (!placements.length) throw new Error("Choose at least one page placement.");
-  if (!safeUrl(linkUrl) || !safeUrl(mediaUrl)) throw new Error("Links and image/GIF URLs must use HTTPS.");
+  if (!safeUrl(linkUrl)) throw new Error("Links must use HTTPS.");
+  if (mediaUrl.startsWith("data:") && mediaUrl.length > 3500000) throw new Error("Poster must be 2.5 MB or smaller.");
+  if (!safeUrl(mediaUrl)) throw new Error("Images must use HTTPS or an uploaded poster.");
   return { title, message, linkUrl: linkUrl || null, mediaUrl: mediaUrl || null,
     icon: cleanAdText(body.icon || "✨", 12), placements, speed, background, accent, textColor,
     isActive: body.is_active === true, startsAt: body.starts_at || null, endsAt: body.ends_at || null };
@@ -55,6 +57,18 @@ router.post("/ads", async (req, res) => {
     res.status(201).json({ ad: result.rows[0] });
   } catch (error) {
     res.status(400).json({ error: error.message || "Unable to create advertisement." });
+  }
+});
+router.patch("/ads/:id/status", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1 || typeof req.body.is_active !== "boolean") return res.status(400).json({ error: "Invalid advertisement status." });
+  try {
+    const result = await pool.query("UPDATE website_ads SET is_active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,is_active", [id, req.body.is_active]);
+    if (!result.rows.length) return res.status(404).json({ error: "Advertisement not found." });
+    return res.json({ ad: result.rows[0] });
+  } catch (error) {
+    console.error("Advertisement status:", error.message);
+    return res.status(500).json({ error: "Unable to change advertisement status." });
   }
 });
 router.put("/ads/:id", async (req, res) => {
