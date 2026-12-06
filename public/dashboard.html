@@ -1203,7 +1203,7 @@ footer {
       <div class="payment-note">You can save more than one method. None is set as default — choose your preferred method when requesting a withdrawal. Saving details does not send money automatically.</div>
       <div id="paymentMethodsList" class="payment-list"><div class="payment-empty">Loading your saved payment methods...</div></div>
       <div class="payment-editor" id="paymentEditor" hidden>
-        <form id="paymentMethodForm">
+        <div id="paymentMethodForm">
           <div class="payment-fields">
             <div class="payment-field full"><label for="paymentMethodType">Payment method</label><select id="paymentMethodType" required>
               <option value="">Choose a method</option>
@@ -1213,8 +1213,8 @@ footer {
             </select></div>
             <div id="paymentDynamicFields" class="payment-fields full"></div>
           </div>
-          <div class="payment-actions"><button class="button" id="savePaymentMethod" type="submit">Save payment method</button><button class="button secondary" id="cancelPaymentEditor" type="button">Cancel</button><span id="paymentMethodStatus" class="muted" role="status" aria-live="polite"></span></div>
-        </form>
+          <div class="payment-actions"><button class="button" id="savePaymentMethod" type="button">Save payment method</button><button class="button secondary" id="cancelPaymentEditor" type="button">Cancel</button><span id="paymentMethodStatus" class="muted" role="status" aria-live="polite"></span></div>
+        </div>
       </div>
       </section>
         </div>
@@ -1854,7 +1854,7 @@ async function loadPaymentMethods(){
 document.getElementById("togglePaymentEditor").addEventListener("click",()=>setPaymentEditorOpen(document.getElementById("paymentEditor").hidden));
 document.getElementById("cancelPaymentEditor").addEventListener("click",()=>setPaymentEditorOpen(false));
 document.getElementById("paymentMethodType").addEventListener("change",renderPaymentFields);
-document.getElementById("paymentMethodForm").addEventListener("submit",async event=>{
+document.getElementById("savePaymentMethod").addEventListener("click",async event=>{
   event.preventDefault();
   const button=document.getElementById("savePaymentMethod"),status=document.getElementById("paymentMethodStatus");
   const method=document.getElementById("paymentMethodType").value;const details={};
@@ -1865,7 +1865,7 @@ document.getElementById("paymentMethodForm").addEventListener("submit",async eve
   try{
     const response=await fetch("/api/tutor/payment-methods",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({method,details})});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to save payment method.");
-    document.getElementById("paymentMethodForm").reset();renderPaymentFields();setPaymentEditorOpen(false);
+    document.getElementById("paymentMethodType").value="";document.querySelectorAll("#paymentDynamicFields input,#paymentDynamicFields textarea").forEach(input=>input.value="");renderPaymentFields();setPaymentEditorOpen(false);
     status.textContent="Payment method saved.";await loadPaymentMethods();
   }catch(error){status.textContent=error.message;}
   finally{button.disabled=false;button.textContent="Save payment method";}
