@@ -140,6 +140,29 @@ input:focus, select:focus {
   cursor: pointer;
 }
 
+.password-field { position: relative; }
+.password-field input { padding-right: 52px; }
+button.password-eye {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 40px;
+  min-height: 39px;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #087b50;
+  box-shadow: none;
+  font-size: 19px;
+  line-height: 1;
+}
+button.password-eye:hover {
+  transform: none;
+  background: #eaf7f0;
+  box-shadow: none;
+}
+
 button {
   width: 100%;
   border: none;
@@ -432,13 +455,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     </div>
 
     <label for="password">Password</label>
-    <input id="password" name="password" type="password"
-      placeholder="At least 8 characters" minlength="8" required>
+    <div class="password-field">
+      <input id="password" name="password" type="password"
+        placeholder="At least 8 characters" minlength="8" required>
+      <button type="button" class="password-eye" data-password-target="password"
+        aria-label="Show password" aria-pressed="false">👁</button>
+    </div>
 
-    <label class="password-toggle" for="showRegisterPassword">
-      <input type="checkbox" id="showRegisterPassword">
-      Show Password
-    </label>
+    <label for="confirmPassword">Confirm Password</label>
+    <div class="password-field">
+      <input id="confirmPassword" name="confirmPassword" type="password"
+        placeholder="Re-enter your password" minlength="8" required>
+      <button type="button" class="password-eye" data-password-target="confirmPassword"
+        aria-label="Show confirm password" aria-pressed="false">👁</button>
+    </div>
 
     <button type="submit" id="submitButton">
       Create My Account →
@@ -466,7 +496,17 @@ const rateField = document.getElementById("rateField");
 const hourlyRate = document.getElementById("hourlyRate");
 
 const password = document.getElementById("password");
-const showPassword = document.getElementById("showRegisterPassword");
+const confirmPassword = document.getElementById("confirmPassword");
+document.querySelectorAll("[data-password-target]").forEach(toggle => {
+  toggle.addEventListener("click", function() {
+    const field = document.getElementById(this.dataset.passwordTarget);
+    const reveal = field.type === "password";
+    field.type = reveal ? "text" : "password";
+    this.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    this.setAttribute("aria-pressed", String(reveal));
+    this.textContent = reveal ? "🙈" : "👁";
+  });
+});
 const registrationLanguagesPicker = window.TeachEarnLanguagePicker.init(
   document.getElementById("registrationLanguagesPicker")
 );
@@ -515,10 +555,6 @@ if (safeNext) {
   registrationLoginLink.href =
     "/login.html?next=" + encodeURIComponent(safeNext);
 }
-showPassword.addEventListener("change", function() {
-  password.type = this.checked ? "text" : "password";
-});
-
 function updateRoleFields() {
   const isTutor = document.getElementById("tutor").checked;
   rateField.hidden = !isTutor;
@@ -538,6 +574,14 @@ form.addEventListener("submit", async function(event) {
   message.style.color = "#b42318";
   button.disabled = true;
   button.textContent = "Creating account...";
+
+  if (password.value !== confirmPassword.value) {
+    message.textContent = "The passwords do not match. Please check and try again.";
+    button.disabled = false;
+    button.textContent = "Create My Account →";
+    confirmPassword.focus();
+    return;
+  }
 
   const data = {
     fullName: document.getElementById("fullName").value.trim(),
