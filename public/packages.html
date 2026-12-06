@@ -1732,6 +1732,16 @@
         }
       });
 
+      // Pending/rejected accounts must not use the Packages page.
+      fetch("/api/me", { credentials: "same-origin", cache: "no-store", headers: { "Accept": "application/json" } })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+          if (data && data.user && data.user.approval_status !== "approved") {
+            window.location.replace("/dashboard.html?approval=" + encodeURIComponent(data.user.approval_status || "pending"));
+          }
+        })
+        .catch(function (error) { console.error("Unable to verify account approval:", error); });
+
       // Show the teacher dashboard shortcut only to logged-in teachers.
       const dashboardLink = document.getElementById("teacherDashboardLink");
       if (dashboardLink) {
