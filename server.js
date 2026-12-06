@@ -1458,6 +1458,16 @@ app.post("/api/learner/lesson-requests/:id/accept-price", requireLearner, requir
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "There is no pending teacher price proposal to accept." });
     }
+    const membershipCheck = await client.query(
+      `SELECT id FROM tutor_memberships
+       WHERE tutor_id=$1 AND status='active' AND expires_at>NOW()
+       ORDER BY expires_at DESC LIMIT 1`,
+      [request.tutor_id]
+    );
+    if (!membershipCheck.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "The teacher's package is no longer active. Please contact the teacher or choose another teacher." });
+    }
     const methodCheck = await client.query(
       "SELECT id FROM tutor_payment_methods WHERE tutor_id=$1 LIMIT 1",
       [request.tutor_id]
