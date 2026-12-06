@@ -188,5 +188,5 @@ document.getElementById("searchUsers").addEventListener("click",()=>loadView("us
 document.getElementById("userSearch").addEventListener("keydown",e=>{if(e.key==="Enter")loadView("users")});
 document.getElementById("roleFilter").addEventListener("change",()=>loadView("users"));
 document.getElementById("logout").addEventListener("click",async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});location.href="/login.html"});
-(async()=>{try{await loadOverview();await loadView("users")}catch(e){notice.textContent=e.message;notice.style.display="block"}})();
+(async()=>{try{await loadOverview();await loadAutoApprovalSetting();await loadView("users")}catch(e){notice.textContent=e.message;notice.style.display="block"}})();
 </script><script src="/userbar.js"></script></body></html>
