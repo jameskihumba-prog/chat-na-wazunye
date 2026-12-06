@@ -236,8 +236,15 @@ router.get("/overview", async (req, res) => {
 
 router.get("/analytics", async (req, res) => {
   try {
-    await pool.query("CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
-    const [registrations, requests, revenue, countries, languages, visitTotals, visitsByDay, popularPages] = await Promise.all([
+    await pool.query(
+      "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+      "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
+      "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
+      "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
+      "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
+      "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
+    );
+    const [registrations, requests, revenue, countries, languages, visitTotals, visitsByDay, popularPages, visitorTotals, visitorsByDay] = await Promise.all([
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(u.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN users u ON u.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(r.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN tutor_lesson_requests r ON r.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT COALESCE(SUM(amount_kes) FILTER (WHERE currency='KES'),0)::numeric AS total_kes, COALESCE(SUM(amount_usd) FILTER (WHERE currency='USD'),0)::numeric AS total_usd, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending FROM membership_payments"),
@@ -245,9 +252,17 @@ router.get("/analytics", async (req, res) => {
       pool.query("SELECT language AS label, COUNT(*)::int AS count FROM tutor_lesson_requests GROUP BY language ORDER BY count DESC LIMIT 8"),
       pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 FROM website_page_views"),
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(v.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
-      pool.query("SELECT path AS label, COUNT(*)::int AS count FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days' GROUP BY path ORDER BY count DESC LIMIT 10")
+      pool.query("SELECT path AS label, COUNT(*)::int AS count FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days' GROUP BY path ORDER BY count DESC LIMIT 10"),
+      pool.query("SELECT (SELECT COUNT(*)::int FROM website_visitors) AS total, " +
+        "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE viewed_at::date=CURRENT_DATE) AS today, " +
+        "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '7 days') AS last7, " +
+        "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days') AS last30, " +
+        "(SELECT COUNT(*)::int FROM website_visitors WHERE last_seen>=NOW()-INTERVAL '30 days' AND visit_count>1) AS returning30, " +
+        "(SELECT COUNT(*)::int FROM website_visitors WHERE first_seen>=NOW()-INTERVAL '30 days') AS new30"),
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(DISTINCT v.visitor_id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day")
     ]);
-    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows });
+    res.set("Cache-Control", "no-store");
+    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows, visitors: visitorTotals.rows[0], visitorsByDay: visitorsByDay.rows });
   } catch (error) {
     console.error("Admin analytics:", error.message);
     res.status(500).json({ error: "Unable to load analytics." });

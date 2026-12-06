@@ -146,20 +146,57 @@ app.get("/admin.html", (req, res, next) => {
 });
 
 
-// Lightweight first-party page-view analytics. Excludes admin paths and common assets.
-app.use((req, res, next) => {
-  const method = req.method;
+// Privacy-conscious first-party analytics. Uses a random, HttpOnly visitor ID;
+// it does not store IP addresses, names, email addresses, or payment information.
+const analyticsSchemaReady = pool.query(
+  "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+  "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
+  "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
+  "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
+  "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
+  "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
+).then(() => true).catch(err => {
+  console.error("Website analytics schema setup:", err.message);
+  return false;
+});
+
+app.use(async (req, res, next) => {
   const pathName = String(req.path || "");
-  if (method !== "GET" || pathName.startsWith("/api/") || pathName.startsWith("/admin") ||
-      pathName.includes(".") && !/\.html$/i.test(pathName)) return next();
-  const ignored = new Set(["/favicon.ico", "/robots.txt"]);
-  if (ignored.has(pathName)) return next();
-  res.on("finish", () => {
-    if (res.statusCode < 200 || res.statusCode >= 400) return;
-    pool.query("INSERT INTO website_page_views(path, viewed_at) VALUES($1,NOW())", [pathName])
-      .catch(err => console.error("Website analytics tracking:", err.message));
-  });
-  next();
+  if (req.method !== "GET" || pathName.startsWith("/api/") || pathName.startsWith("/admin") ||
+      (pathName.includes(".") && !/\.html$/i.test(pathName)) ||
+      ["/favicon.ico", "/robots.txt"].includes(pathName)) return next();
+  try {
+    if (!await analyticsSchemaReady) return next();
+    const cookieHeader = String(req.headers.cookie || "");
+    const match = cookieHeader.match(/(?:^|;\s*)te_vid=([^;]+)/);
+    let visitorId = "";
+    try { visitorId = match ? decodeURIComponent(match[1]) : ""; } catch (_) {}
+    const validVisitorId = /^[a-f0-9-]{36}$/i.test(visitorId);
+    if (!validVisitorId) visitorId = crypto.randomUUID();
+    if (!validVisitorId) {
+      res.cookie("te_vid", visitorId, {
+        httpOnly: true, secure: req.secure, sameSite: "lax",
+        maxAge: 365 * 24 * 60 * 60 * 1000, path: "/"
+      });
+    }
+    res.on("finish", () => {
+      if (res.statusCode < 200 || res.statusCode >= 400) return;
+      pool.query(
+        "INSERT INTO website_visitors(visitor_id, first_seen, last_seen, visit_count) VALUES($1,NOW(),NOW(),1) " +
+        "ON CONFLICT(visitor_id) DO UPDATE SET last_seen=NOW(), visit_count=CASE " +
+        "WHEN website_visitors.last_seen < NOW()-INTERVAL '30 minutes' THEN website_visitors.visit_count+1 " +
+        "ELSE website_visitors.visit_count END",
+        [visitorId]
+      ).then(() => pool.query(
+        "INSERT INTO website_page_views(path, visitor_id, viewed_at) VALUES($1,$2,NOW())",
+        [pathName, visitorId]
+      )).catch(err => console.error("Website analytics tracking:", err.message));
+    });
+    next();
+  } catch (err) {
+    console.error("Website analytics unavailable:", err.message);
+    next();
+  }
 });
 
 app.use(express.static(path.join(__dirname, "public")));
