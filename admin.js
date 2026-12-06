@@ -1,5 +1,6 @@
 const express = require("express");
 const { pool } = require("./db");
+const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const router = express.Router();
 
 function requireAdmin(req, res, next) {
@@ -12,6 +13,14 @@ function requireAdmin(req, res, next) {
   next();
 }
 router.use(requireAdmin);
+
+function requireOwner(req, res, next) {
+  const email = String(req.session?.user?.email || "").trim().toLowerCase();
+  if (email !== SPECIAL_OWNER_EMAIL) {
+    return res.status(403).json({ error: "Only the platform owner can change automatic account approval." });
+  }
+  next();
+}
 
 function cleanAdText(value, max = 500) {
   return String(value || "").trim().slice(0, max);
@@ -262,7 +271,7 @@ router.get("/users", async (req, res) => {
 
 // Account approval queues and administrator decisions.
 // Owner-controlled automatic approval for future registrations only.
-router.get("/settings/auto-approve", async (req, res) => {
+router.get("/settings/auto-approve", requireOwner, async (req, res) => {
   try {
     const result = await pool.query("SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'");
     res.set("Cache-Control", "no-store");
@@ -273,7 +282,7 @@ router.get("/settings/auto-approve", async (req, res) => {
   }
 });
 
-router.patch("/settings/auto-approve", async (req, res) => {
+router.patch("/settings/auto-approve", requireOwner, async (req, res) => {
   if (!req.body || typeof req.body.enabled !== "boolean") {
     return res.status(400).json({ error: "Choose ON or OFF." });
   }
@@ -464,3 +473,4 @@ router.get("/withdrawals", async (req, res) => {
 
 module.exports = router;
 module.exports.requireAdmin = requireAdmin;
+module.exports.requireOwner = requireOwner;
