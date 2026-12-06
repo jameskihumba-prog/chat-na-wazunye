@@ -1043,6 +1043,10 @@ app.get(
            r.preferred_schedule,
            r.availability_options,
            r.budget_usd,
+           r.proposed_price_usd,
+           r.proposed_at,
+           r.agreed_price_usd,
+           r.agreed_at,
            r.message,
            r.status,
            r.created_at,
@@ -1326,8 +1330,7 @@ app.get(
 );
 
 // =====================================================
-// TEACHER ACCEPTS OR DECLINES A REQUEST
-// Free feature. No package required.
+// TEACHER PROPOSES A PRICE OR DECLINES A REQUEST
 // =====================================================
 
 app.patch(
@@ -1336,90 +1339,275 @@ app.patch(
   requireApprovedAccount,
   async (req, res) => {
     const requestId = validId(req.params.id);
-    const status = cleanText(req.body.status, 20).toLowerCase();
-
-    if (!requestId) {
-      return res.status(400).json({
-        error: "Invalid lesson request."
-      });
+    const action = cleanText(req.body && req.body.status, 20).toLowerCase();
+    const rawPrice = req.body && req.body.proposedPriceUsd;
+    const priceText = rawPrice === undefined || rawPrice === null ? "" : String(rawPrice).trim();
+    const price = Number(priceText);
+    if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+    if (action === "accepted") return res.status(400).json({ error: "Please propose your lesson price. The learner must accept it before a lesson is created." });
+    if (action === "price_proposed" && (!/^\d{1,10}(?:\.\d{1,2})?$/.test(priceText) || !Number.isFinite(price) || price <= 0 || price > 9999999999.99)) {
+      return res.status(400).json({ error: "Enter a valid agreed lesson price in USD." });
     }
-
-    if (!["accepted", "declined"].includes(status)) {
-      return res.status(400).json({
-        error: "Choose accepted or declined."
-      });
-    }
+    if (!["price_proposed", "declined"].includes(action)) return res.status(400).json({ error: "Choose a price proposal or decline." });
 
     const client = await pool.connect();
-
     try {
       await client.query("BEGIN");
-
-      const updateResult = await client.query(
+      const result = await client.query(
         `UPDATE tutor_lesson_requests
-         SET status = $1,
-             updated_at = NOW()
-         WHERE id = $2
-           AND tutor_id = $3
-           AND status = 'pending'
-         RETURNING id, learner_id, language, status`,
-        [status, requestId, req.session.user.id]
+         SET status=$1, proposed_price_usd=CASE WHEN $1='price_proposed' THEN $2 ELSE NULL END,
+             proposed_at=CASE WHEN $1='price_proposed' THEN NOW() ELSE NULL END,
+             updated_at=NOW()
+         WHERE id=$3 AND tutor_id=$4 AND status IN ('pending','price_proposed')
+         RETURNING id,learner_id,language,status,proposed_price_usd`,
+        [action, action === "price_proposed" ? price : null, requestId, req.session.user.id]
       );
-
-      if (!updateResult.rows.length) {
+      if (!result.rows.length) {
         await client.query("ROLLBACK");
-
-        return res.status(404).json({
-          error: "Pending lesson request not found."
-        });
+        return res.status(404).json({ error: "An open lesson request was not found." });
       }
-
-      const request = updateResult.rows[0];
-
-      const title = status === "accepted"
-        ? "Your lesson request was accepted"
-        : "Your lesson request was declined";
-
-      const message = status === "accepted"
-        ? "Your request to learn " + request.language +
-          " has been accepted. Please contact the teacher through the platform to agree on lesson arrangements."
-        : "Your request to learn " + request.language +
-          " was declined. You can browse other teachers.";
-
+      const request = result.rows[0];
+      const title = action === "price_proposed" ? "Teacher proposed a lesson price" : "Your lesson request was declined";
+      const message = action === "price_proposed"
+        ? "Your teacher proposed $" + Number(request.proposed_price_usd).toFixed(2) + " USD for your " + request.language + " lesson. Review and accept or decline the price in your dashboard."
+        : "Your request to learn " + request.language + " was declined. You can browse other teachers.";
       await client.query(
-        `INSERT INTO notifications
-         (user_id, title, message, notification_type, related_id)
-         VALUES ($1,$2,$3,$4,$5)`,
-        [
-          request.learner_id,
-          title,
-          message,
-          "lesson_request_response",
-                    request.id
-        ]
+        `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+         VALUES ($1,$2,$3,'lesson_request_response',$4)`,
+        [request.learner_id,title,message,request.id]
       );
-
       await client.query("COMMIT");
-
-      res.json({
-        message: "Lesson request " + status + ".",
-        request
-      });
-
+      return res.json({ message: action === "price_proposed" ? "Price proposal sent to the learner." : "Lesson request declined.", request });
     } catch (error) {
       await client.query("ROLLBACK");
-
-      console.error("Lesson request response error:", error.message);
-
-      res.status(500).json({
-        error: "Unable to update lesson request."
-      });
-
+      console.error("Lesson price proposal error:", error.message);
+      return res.status(500).json({ error: "Unable to update this lesson request." });
     } finally {
       client.release();
     }
   }
 );
+
+// =====================================================
+// LEARNER ACCEPTS THE TEACHER'S PRICE AND CREATES A LESSON
+// =====================================================
+
+app.post("/api/learner/lesson-requests/:id/accept-price", requireLearner, requireApprovedAccount, async (req, res) => {
+  const requestId = validId(req.params.id);
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const locked = await client.query(
+      `SELECT id,tutor_id,learner_id,language,proposed_price_usd,status
+       FROM tutor_lesson_requests WHERE id=$1 AND learner_id=$2 FOR UPDATE`,
+      [requestId,req.session.user.id]
+    );
+    if (!locked.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Lesson request not found." });
+    }
+    const request = locked.rows[0];
+    if (request.status !== "price_proposed" || !(Number(request.proposed_price_usd) > 0)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "There is no pending teacher price proposal to accept." });
+    }
+    const lesson = await client.query(
+      `INSERT INTO lessons (tutor_id,learner_id,request_id,hourly_rate,agreed_price_usd,status)
+       VALUES ($1,$2,$3,$4,$4,'awaiting_payment') RETURNING id,tutor_id,learner_id,agreed_price_usd,status`,
+      [request.tutor_id,request.learner_id,request.id,request.proposed_price_usd]
+    );
+    await client.query(
+      `UPDATE tutor_lesson_requests SET status='accepted',agreed_price_usd=$2,agreed_at=NOW(),updated_at=NOW() WHERE id=$1`,
+      [request.id,request.proposed_price_usd]
+    );
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,'Learner accepted your lesson price',$2,'lesson_request_response',$3)`,
+      [request.tutor_id,"The learner accepted your $" + Number(request.proposed_price_usd).toFixed(2) + " USD price for " + request.language + ". The lesson is now awaiting payment.",request.id]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ message: "Price accepted. You can now pay the teacher.", lesson: lesson.rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Accept lesson price error:", error.message);
+    return res.status(500).json({ error: "Unable to accept this lesson price." });
+  } finally {
+    client.release();
+  }
+});
+
+// =====================================================
+// LEARNER GETS THE TEACHER'S PAYMENT METHODS AFTER PRICE AGREEMENT
+// =====================================================
+
+app.get("/api/learner/lessons/:id/payment-methods", requireLearner, requireApprovedAccount, async (req, res) => {
+  const lessonId = validId(req.params.id);
+  if (!lessonId) return res.status(400).json({ error: "Invalid lesson." });
+  try {
+    const lesson = await pool.query(
+      `SELECT id,tutor_id,agreed_price_usd,status FROM lessons
+       WHERE id=$1 AND learner_id=$2`,
+      [lessonId,req.session.user.id]
+    );
+    if (!lesson.rows.length) return res.status(404).json({ error: "Lesson not found." });
+    if (lesson.rows[0].status !== "awaiting_payment") return res.status(409).json({ error: "Payment details are available only while this lesson is awaiting payment." });
+    const methods = await pool.query(
+      `SELECT id,method,details FROM tutor_payment_methods
+       WHERE tutor_id=$1 ORDER BY created_at DESC,id DESC`,
+      [lesson.rows[0].tutor_id]
+    );
+    res.set("Cache-Control","no-store");
+    return res.json({ lesson: lesson.rows[0], paymentMethods: methods.rows });
+  } catch (error) {
+    console.error("Learner payment methods error:",error.message);
+    return res.status(500).json({ error: "Unable to load the teacher's payment methods." });
+  }
+});
+
+// =====================================================
+// LEARNER SUBMITS PAYMENT REFERENCE AND SCREENSHOT FOR ADMIN REVIEW
+// =====================================================
+
+app.post("/api/learner/lessons/:id/payment-proof", requireLearner, requireApprovedAccount, async (req, res) => {
+  const lessonId = validId(req.params.id);
+  const methodId = validId(req.body && req.body.paymentMethodId);
+  const reference = cleanText(req.body && req.body.paymentReference, 180);
+  const dataUrl = String(req.body && req.body.proofImage || "");
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!lessonId || !methodId || !reference || !match) {
+    return res.status(400).json({ error: "Choose the teacher's payment method, enter your payment reference and upload a JPG, PNG or WEBP screenshot." });
+  }
+  const proof = Buffer.from(match[2],"base64");
+  if (!proof.length || proof.length > 2500000) return res.status(400).json({ error: "Payment screenshot must be 2.5 MB or smaller." });
+  const mime = match[1];
+  const validSignature = mime === "image/png"
+    ? proof.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
+    : mime === "image/jpeg"
+      ? proof[0] === 0xff && proof[1] === 0xd8 && proof[2] === 0xff
+      : proof.length >= 12 && proof.toString("ascii",0,4) === "RIFF" && proof.toString("ascii",8,12) === "WEBP";
+  if (!validSignature) return res.status(400).json({ error: "The uploaded file does not match its image type." });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const lessonResult = await client.query(
+      `SELECT id,tutor_id,learner_id,agreed_price_usd,status FROM lessons
+       WHERE id=$1 AND learner_id=$2 FOR UPDATE`,
+      [lessonId,req.session.user.id]
+    );
+    if (!lessonResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Lesson not found." });
+    }
+    const lesson = lessonResult.rows[0];
+    if (lesson.status !== "awaiting_payment") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This lesson is not awaiting payment." });
+    }
+    const method = await client.query(
+      "SELECT id FROM tutor_payment_methods WHERE id=$1 AND tutor_id=$2",
+      [methodId,lesson.tutor_id]
+    );
+    if (!method.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "That payment method does not belong to this teacher." });
+    }
+    const existing = await client.query(
+      "SELECT id,status FROM payments WHERE lesson_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE",
+      [lessonId]
+    );
+    let payment;
+    if (existing.rows.length && existing.rows[0].status !== "rejected") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "A payment proof is already awaiting review or has been verified." });
+    }
+    if (existing.rows.length) {
+      payment = await client.query(
+        `UPDATE payments SET payer_id=$2,tutor_id=$3,payment_method_id=$4,amount=$5,currency='USD',
+          status='pending',payment_reference=$6,proof_image=$7,proof_mime_type=$8,reviewed_by=NULL,reviewed_at=NULL,review_note=NULL
+         WHERE id=$1 RETURNING id,status,amount,currency,created_at`,
+        [existing.rows[0].id,req.session.user.id,lesson.tutor_id,methodId,lesson.agreed_price_usd,reference,proof,mime]
+      );
+    } else {
+      payment = await client.query(
+        `INSERT INTO payments (payer_id,tutor_id,lesson_id,payment_method_id,amount,currency,status,payment_reference,proof_image,proof_mime_type)
+         VALUES ($1,$2,$3,$4,$5,'USD','pending',$6,$7,$8) RETURNING id,status,amount,currency,created_at`,
+        [req.session.user.id,lesson.tutor_id,lessonId,methodId,lesson.agreed_price_usd,reference,proof,mime]
+      );
+    }
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,'Lesson payment submitted for verification',$2,'lesson_payment',$3)`,
+      [lesson.tutor_id,"The learner submitted payment proof for $" + Number(lesson.agreed_price_usd).toFixed(2) + " USD. An administrator must verify it before the lesson can be completed.",lessonId]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ message: "Payment proof submitted. It will be reviewed by an administrator.", payment: payment.rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Submit lesson payment proof error:",error.message);
+    return res.status(500).json({ error: "Unable to submit payment proof." });
+  } finally {
+    client.release();
+  }
+});
+
+// =====================================================
+// BOTH PARTIES CONFIRM COMPLETION AFTER VERIFIED PAYMENT
+// =====================================================
+
+async function confirmLessonCompletion(req,res,role) {
+  const lessonId = validId(req.params.id);
+  if (!lessonId) return res.status(400).json({ error: "Invalid lesson." });
+  const userId = req.session.user.id;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const lessonResult = await client.query(
+      `SELECT id,tutor_id,learner_id,status FROM lessons
+       WHERE id=$1 AND ${role === "tutor" ? "tutor_id" : "learner_id"}=$2 FOR UPDATE`,
+      [lessonId,userId]
+    );
+    if (!lessonResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Lesson not found." });
+    }
+    const lesson = lessonResult.rows[0];
+    if (!["payment_verified","in_progress","completion_pending"].includes(lesson.status)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This lesson cannot be marked complete until its payment is verified." });
+    }
+    const column = role === "tutor" ? "tutor_completed_at" : "learner_completed_at";
+    const updated = await client.query(
+      `UPDATE lessons SET ${column}=COALESCE(${column},NOW()),
+        status=CASE
+          WHEN (CASE WHEN $2='tutor' THEN TRUE ELSE tutor_completed_at IS NOT NULL END)
+           AND (CASE WHEN $2='learner' THEN TRUE ELSE learner_completed_at IS NOT NULL END)
+          THEN 'completed' ELSE 'completion_pending' END
+       WHERE id=$1 RETURNING id,tutor_id,learner_id,status,tutor_completed_at,learner_completed_at`,
+      [lessonId,role]
+    );
+    const completed = updated.rows[0].status === "completed";
+    const otherUserId = role === "tutor" ? lesson.learner_id : lesson.tutor_id;
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,$2,$3,'lesson_completion',$4)`,
+      [otherUserId,completed ? "Lesson completed" : "Lesson completion confirmation requested",
+        completed ? "Both parties confirmed completion. Thank you." : "The other party marked the lesson complete. Please confirm completion in your dashboard.",lessonId]
+    );
+    await client.query("COMMIT");
+    return res.json({ message: completed ? "Lesson completed. Both parties confirmed." : "Your completion confirmation was recorded; waiting for the other party.", lesson: updated.rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Lesson completion confirmation error:",error.message);
+    return res.status(500).json({ error: "Unable to record lesson completion." });
+  } finally {
+    client.release();
+  }
+}
+
+app.post("/api/tutor/lessons/:id/complete", requireTutor, requireApprovedAccount, (req,res) => confirmLessonCompletion(req,res,"tutor"));
+app.post("/api/learner/lessons/:id/complete", requireLearner, requireApprovedAccount, (req,res) => confirmLessonCompletion(req,res,"learner"));
 
 // =====================================================
 // MARKETPLACE: PUBLIC LEARNER REQUEST BROWSING
