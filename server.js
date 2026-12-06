@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
+const { getInitialApprovalStatus } = require("./account-approval");
 const adminRoutes = require("./admin");
 const supportRoutes = require("./support");
 
@@ -582,7 +583,7 @@ app.post("/api/register", async (req, res) => {
       "SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'"
     );
     const autoApprove = autoApproveResult.rows[0]?.setting_value === true;
-    const initialApprovalStatus = normalizedEmail === "jameskihumba@gmail.com" || autoApprove ? "approved" : "pending";
+    const initialApprovalStatus = getInitialApprovalStatus(normalizedEmail, autoApprove);
 
     const result = await client.query(
       `INSERT INTO users
