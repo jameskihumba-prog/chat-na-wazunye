@@ -408,7 +408,7 @@ router.get("/learner-requests", async (req, res) => {
 router.get("/payments", async (req, res) => {
   try {
     const [lessonPayments, membershipPayments] = await Promise.all([
-      pool.query("SELECT p.id,p.lesson_id,p.amount,p.currency,p.status,p.payment_reference,p.created_at,p.reviewed_at,p.review_note,(p.proof_image IS NOT NULL) AS has_proof,l.status AS lesson_status,l.agreed_price_usd,l.full_name AS learner_name,t.full_name AS tutor_name FROM payments p LEFT JOIN users l ON l.id=p.payer_id LEFT JOIN users t ON t.id=p.tutor_id ORDER BY p.created_at DESC LIMIT 300"),
+      pool.query("SELECT p.id,p.lesson_id,p.amount,p.currency,p.status,p.payment_reference,p.created_at,p.reviewed_at,p.review_note,(p.proof_image IS NOT NULL) AS has_proof,lesson.status AS lesson_status,lesson.agreed_price_usd,l.full_name AS learner_name,t.full_name AS tutor_name FROM payments p LEFT JOIN lessons lesson ON lesson.id=p.lesson_id LEFT JOIN users l ON l.id=p.payer_id LEFT JOIN users t ON t.id=p.tutor_id ORDER BY p.created_at DESC LIMIT 300"),
       pool.query("SELECT mp.id,mp.package_name,CASE WHEN mp.currency='USD' THEN mp.amount_usd ELSE mp.amount_kes END AS amount,mp.amount_kes,mp.amount_usd,mp.currency,mp.payment_provider,mp.phone,mp.status,mp.mpesa_receipt_number,mp.paypal_order_id,mp.paypal_capture_id,mp.created_at,mp.verified_at,u.full_name AS tutor_name,u.email AS tutor_email FROM membership_payments mp LEFT JOIN users u ON u.id=mp.tutor_id ORDER BY mp.created_at DESC LIMIT 300")
     ]);
     res.json({ lessonPayments: lessonPayments.rows, membershipPayments: membershipPayments.rows });
