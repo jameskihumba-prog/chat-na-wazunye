@@ -1563,9 +1563,9 @@
     <!-- PAYMENT INFORMATION -->
     <section class="payment-note">
       <strong>Membership and Payment Information</strong>
-      Package selection is currently a preview. Payment checkout and
-      automatic membership activation have not yet been connected.
-      Selecting a package does not charge you or activate a paid membership.
+      Package purchases can be made using M-Pesa in KES or PayPal in USD
+      where PayPal is enabled. A paid membership is activated only after
+      the payment provider verifies that the payment was completed.
 
       <br>
       Advance payments, automated lesson payouts and instant payouts
@@ -1971,8 +1971,12 @@
         }).render("#paypalButtonsContainer");
       } catch (error) {
         button.disabled = false;
-        const modal = document.getElementById("paypalModal");
-        if (!modal.hidden) closePayPalModal();
+        const paypalModal = document.getElementById("paypalModal");
+        if (!paypalModal.hidden) closePayPalModal();
+        const choiceModal = document.getElementById("paymentChoiceModal");
+        choiceModal.hidden = false;
+        choiceModal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("mpesa-modal-open");
         document.getElementById("paymentChoiceStatus").textContent =
           error.message || "Unable to open PayPal Checkout. Please try again.";
       }
