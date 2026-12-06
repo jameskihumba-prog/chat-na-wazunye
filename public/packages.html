@@ -675,16 +675,18 @@
       }
 
       .packages {
-        grid-template-columns: 1fr;
-        max-width: 430px;
-        gap: 17px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        max-width: none;
+        gap: 7px;
       }
 
       .card,
       .card.premium {
         grid-column: auto;
         max-width: none;
-        padding: 19px;
+        min-width: 0;
+        padding: 10px 7px;
+        border-radius: 10px;
       }
 
       .card:hover {
@@ -836,12 +838,34 @@
     #detailsLater { background: #edf2ee; color: #405449; }
     body.details-modal-open { overflow: hidden; }
     @media (max-width: 600px) {
-      .packages { gap: 9px; }
-      .packages .card { padding: 13px 14px; }
+      .packages { gap: 7px; }
+      .packages .card { padding: 10px 7px; }
       .packages .package-icon { display: none; }
-      .packages .card h3 { font-size: 18px; }
-      .packages .price { font-size: 25px; }
-      .packages .package-button { padding: 10px; }
+      .packages .package-tag {
+        align-self: center;
+        max-width: 100%;
+        padding: 3px 4px;
+        margin-bottom: 5px;
+        font-size: 7px;
+        letter-spacing: 0;
+        text-align: center;
+      }
+      .packages .popular-tag {
+        max-width: 100%;
+        padding: 3px 5px;
+        margin: -24px auto 7px;
+        font-size: 7px;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+      .packages .card h3 { font-size: 14px; text-align: center; }
+      .packages .description { display: none; }
+      .packages .price { font-size: 19px; text-align: center; }
+      .packages .period { font-size: 9px; text-align: center; margin-bottom: 6px; }
+      .packages .match-limit { padding: 6px 4px; text-align: center; }
+      .packages .match-number { font-size: 15px; }
+      .packages .match-caption { font-size: 8px; line-height: 1.25; }
+      .packages .package-button { padding: 9px 3px; font-size: 10px; }
       .details-dialog { padding: 23px 17px 17px; }
       .details-dialog h2 { font-size: 22px; }
       .details-actions { flex-direction: column-reverse; }
