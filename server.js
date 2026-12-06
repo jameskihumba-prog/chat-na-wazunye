@@ -87,8 +87,14 @@ app.get("/api/ads", async (req, res) => {
   }
 });
 
-app.get("/admin.html", adminRoutes.requireAdmin, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "admin.html"));
+app.get("/admin.html", (req, res, next) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fadmin.html");
+  }
+
+  return adminRoutes.requireAdmin(req, res, () => {
+    res.sendFile(path.join(__dirname, "public", "admin.html"));
+  });
 });
 
 
