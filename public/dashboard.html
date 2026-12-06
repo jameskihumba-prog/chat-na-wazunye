@@ -1048,13 +1048,22 @@ footer {
 .basic-profile-panel{background:linear-gradient(145deg,#f0fdfa 0%,#eff6ff 52%,#f5f3ff 100%);border:1px solid #dbeafe;border-radius:16px;padding:12px;box-shadow:0 8px 24px rgba(30,64,175,.08)}
 .basic-profile-panel>h2{font-size:15px;color:#173b63;margin:0 0 9px}
 .basic-profile-panel>.muted{display:none}
-.profile-edit-tabs{display:grid;grid-template-columns:1fr;gap:7px}
-.profile-edit-tab{border:1px solid #dbeafe;border-radius:11px;background:rgba(255,255,255,.9);overflow:hidden;box-shadow:0 2px 7px rgba(30,64,175,.045)}
-.profile-edit-tab>summary{display:flex;align-items:center;gap:9px;min-height:42px;padding:7px 11px;list-style:none;cursor:pointer;color:#17436b;font-size:12px;font-weight:700}
+.profile-edit-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:12px;border:2px solid #9cc9e8;border-radius:18px;background:linear-gradient(135deg,#eaf8ff 0%,#f1f0ff 52%,#e9fbf4 100%);box-shadow:0 8px 22px rgba(44,91,145,.12)}
+.profile-edit-tab{min-width:0;border:1.5px solid #b8d7ee;border-radius:15px;background:linear-gradient(145deg,#fff 0%,#f2f8ff 100%);overflow:hidden;box-shadow:0 4px 12px rgba(35,83,130,.09);transition:transform .18s,box-shadow .18s}
+.profile-edit-tab:nth-child(2){background:linear-gradient(145deg,#fff 0%,#f4f0ff 100%);border-color:#d4c8f2}
+.profile-edit-tab:nth-child(3){background:linear-gradient(145deg,#fff 0%,#eefaf3 100%);border-color:#b8e0ca}
+.profile-edit-tab:nth-child(4){background:linear-gradient(145deg,#fff 0%,#fff7e9 100%);border-color:#efd6a7}
+.profile-edit-tab>summary{display:flex;align-items:center;gap:8px;min-height:52px;padding:9px 11px;list-style:none;cursor:pointer;color:#17436b;font-size:12px;font-weight:800}
 .profile-edit-tab>summary::-webkit-details-marker{display:none}
-.profile-tab-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#e0f2fe;font-size:14px}
-.profile-tab-arrow{margin-left:auto;color:#2563eb;font-size:17px;transition:transform .18s}
-.profile-edit-tab[open]>summary{background:linear-gradient(90deg,#e0f2fe,#eef2ff)}
+.profile-tab-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#dff1ff;font-size:15px;flex-shrink:0}
+.profile-edit-tab:nth-child(2) .profile-tab-icon{background:#ece5ff}
+.profile-edit-tab:nth-child(3) .profile-tab-icon{background:#dff5e8}
+.profile-edit-tab:nth-child(4) .profile-tab-icon{background:#fff0d2}
+.profile-tab-arrow{margin-left:auto;color:#2563eb;font-size:18px;font-weight:900;transition:transform .18s}
+.profile-edit-tab[open]>summary{background:linear-gradient(90deg,#dff1ff,#e9eaff);border-bottom:1px solid #d5e6f8}
+.profile-edit-tab:nth-child(2)[open]>summary{background:linear-gradient(90deg,#eee8ff,#f4edff)}
+.profile-edit-tab:nth-child(3)[open]>summary{background:linear-gradient(90deg,#e0f6e9,#edfbf2)}
+.profile-edit-tab:nth-child(4)[open]>summary{background:linear-gradient(90deg,#fff0d2,#fff8e9)}
 .profile-edit-tab[open] .profile-tab-arrow{transform:rotate(45deg)}
 .profile-tab-content{padding:10px 11px 12px;border-top:1px solid #e5efff}
 .profile-tab-content .basic-profile-field{margin:0}
@@ -1066,7 +1075,7 @@ footer {
 .basic-profile-actions{display:flex;align-items:center;gap:7px;margin-top:10px;flex-wrap:wrap}
 .basic-profile-actions .button{font-size:11px;padding:7px 12px;border-radius:8px}
 .basic-profile-actions #saveBasicProfile{background:linear-gradient(100deg,#2563eb,#0d9488)}
-.profile-payment-settings{margin-top:8px}
+.profile-payment-settings{display:contents}
 .payment-edit-tab .profile-tab-content{padding:8px}
 .payment-edit-tab .profile-settings-divider{display:none}
 .profile-payment-settings .payment-heading h2{font-size:12px}
@@ -1183,8 +1192,6 @@ footer {
         <button class="button" type="submit" id="saveBasicProfile">Save Profile</button>
         <button class="button secondary" type="button" id="closeBasicProfile">Close</button>
         <span class="muted" id="basicProfileStatus" role="status" aria-live="polite"></span>
-      </div>
-    </form>
     <div class="profile-payment-settings" id="profilePaymentSettings" hidden>
       <details class="profile-edit-tab payment-edit-tab">
         <summary><span class="profile-tab-icon">💳</span><span>Payment methods</span><span class="profile-tab-arrow">＋</span></summary>
@@ -1218,6 +1225,9 @@ footer {
         </div>
       </details>
     </div>
+      </div>
+    </form>
+
 
   </section>
 
