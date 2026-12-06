@@ -432,11 +432,10 @@ router.delete("/users/:id", async (req, res) => {
 });
 
 router.patch("/lesson-requests/:id/status", async (req, res) => {
-  const requestId = /^\\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
+  const requestId = /^\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
   if (!Number.isSafeInteger(requestId) || requestId <= 0) return res.status(400).json({ error: "Invalid lesson request." });
   const status = String(req.body && req.body.status || "").trim().toLowerCase();
 
-  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
   if (!["accepted", "declined"].includes(status)) {
     return res.status(400).json({ error: "Choose accepted or declined." });
   }
