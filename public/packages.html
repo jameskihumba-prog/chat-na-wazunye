@@ -1277,6 +1277,48 @@
       .details-close, .mpesa-close { transition: none; }
     }
 
+  
+    /* SIMPLE, COMPACT M-PESA CHECKOUT */
+    .mpesa-modal { padding: 12px; }
+    .mpesa-dialog {
+      width: min(100%, 360px);
+      padding: 20px 18px 17px;
+      border: 1px solid #d8f0e2;
+      border-top: 5px solid #16a765;
+      border-radius: 16px;
+      box-shadow: 0 16px 44px rgba(0,0,0,.22);
+    }
+    .mpesa-dialog h2 {
+      margin: 0 32px 4px 0;
+      font-size: 19px;
+      line-height: 1.25;
+    }
+    .mpesa-dialog > p:not(#mpesaStatus) {
+      margin: 5px 0 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .mpesa-summary {
+      margin: 10px 0;
+      padding: 9px 11px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(100deg, #e1f8eb, #edf4ff);
+    }
+    .mpesa-summary strong { font-size: 12px; }
+    .mpesa-summary span { font-size: 18px; }
+    .mpesa-field-label { margin: 10px 0 5px; font-size: 12px; }
+    #mpesaPhone { min-height: 44px; padding: 10px 12px; }
+    .mpesa-actions { gap: 8px; margin-top: 13px; }
+    .mpesa-actions button { min-height: 42px; font-size: 12px; }
+    #mpesaPay { background: linear-gradient(90deg, #11965a, #22b978); }
+    #mpesaStatus { margin-top: 9px; font-size: 11px; }
+    .payment-celebration { margin-top: 8px; padding: 9px; border-radius: 9px; background: #e5f8ed; color: #087443; font-size: 12px; text-align: center; }
+    @media(max-width: 480px) {
+      .mpesa-dialog { padding: 19px 16px 15px; }
+      .mpesa-actions { flex-direction: row; }
+    }
+
   </style>
 </head>
 
@@ -1566,15 +1608,11 @@
   <section class="mpesa-modal" id="mpesaModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
-      <div class="checkout-motion" aria-hidden="true">
-        <span class="motion-card">💳</span><span class="motion-arrow">➜</span><span class="motion-phone">✓</span>
-      </div>
       <h2 id="mpesaTitle">Pay securely with M-Pesa</h2>
-      <p>Enter the phone number registered with M-Pesa. Safaricom will send a payment prompt to your phone. Enter your M-Pesa PIN to approve.</p>
+      <p>Enter your M-Pesa number and approve the payment prompt on your phone.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">KES 0</span></div>
       <label class="mpesa-field-label" for="mpesaPhone">M-Pesa phone number</label>
       <input id="mpesaPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678" maxlength="16">
-      <p class="mpesa-help">Use a Kenyan number, for example 0712345678 or 254712345678.</p>
       <div class="mpesa-actions">
         <button type="button" id="mpesaCancel">Cancel</button>
         <button type="button" id="mpesaPay">Send payment prompt</button>
