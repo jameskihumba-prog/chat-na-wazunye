@@ -123,6 +123,7 @@
     }
     root.querySelector("#te-support-open").addEventListener("click",async()=>{panel.classList.toggle("open");if(panel.classList.contains("open")){try{await loadMessages()}catch(e){messages.textContent=e.message;}}});
     root.querySelector("#te-support-close").addEventListener("click",()=>panel.classList.remove("open"));
+    setInterval(()=>{if(panel.classList.contains("open"))loadMessages().catch(()=>{});},10000);
     form.addEventListener("submit",async e=>{e.preventDefault();const message=textarea.value.trim();if(!message)return;const send=root.querySelector("#te-support-send");send.disabled=true;try{const r=await fetch("/api/support/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to send message.");textarea.value="";await loadMessages();}catch(err){messages.insertAdjacentHTML("beforeend",'<div id="te-support-info">'+escapeHtml(err.message)+'</div>');}finally{send.disabled=false;}});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addSupportWidget,{once:true});else addSupportWidget();
