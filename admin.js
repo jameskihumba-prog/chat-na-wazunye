@@ -48,15 +48,47 @@ router.get("/ads", async (req, res) => {
   }
 });
 router.post("/ads", async (req, res) => {
+  let client;
   try {
     const ad = cleanAdPayload(req.body);
-    const result = await pool.query(
+    client = await pool.connect();
+    await client.query("BEGIN");
+
+    // Serialize saves for the same normalized headline/message pair. This
+    // prevents two simultaneous taps/requests from creating duplicate rows.
+    const duplicateKey = `${ad.title.trim().toLowerCase()}\u0000${ad.message.trim().toLowerCase()}`;
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [duplicateKey]);
+
+    const existing = await client.query(
+      `SELECT * FROM website_ads
+       WHERE LOWER(BTRIM(title)) = LOWER($1)
+         AND LOWER(BTRIM(message)) = LOWER($2)
+       ORDER BY id ASC LIMIT 1`,
+      [ad.title, ad.message]
+    );
+
+    if (existing.rows.length) {
+      await client.query("COMMIT");
+      return res.status(200).json({ ad: existing.rows[0], duplicate: true });
+    }
+
+    const result = await client.query(
       `INSERT INTO website_ads (title,message,link_url,media_url,icon,placements,speed,background,accent,text_color,is_active,starts_at,ends_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
-      [ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.isActive,ad.startsAt,ad.endsAt]);
-    res.status(201).json({ ad: result.rows[0] });
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE,$11,$12) RETURNING *`,
+      [ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.startsAt,ad.endsAt]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ ad: result.rows[0], duplicate: false });
   } catch (error) {
-    res.status(400).json({ error: error.message || "Unable to create advertisement." });
+    if (client) {
+      try { await client.query("ROLLBACK"); } catch (rollbackError) {
+        console.error("Advertisement save rollback:", rollbackError.message);
+      }
+    }
+    console.error("Create advertisement:", error.message);
+    return res.status(400).json({ error: error.message || "Unable to create advertisement." });
+  } finally {
+    if (client) client.release();
   }
 });
 router.patch("/ads/:id/status", async (req, res) => {
