@@ -979,6 +979,103 @@
       .packages .package-button { padding: 9px; font-size: 12px; }
     }
 
+
+    /* PLAYFUL PACKAGE FINISH + LIGHTWEIGHT PAYMENT MOTION */
+    .packages .card {
+      overflow: hidden;
+      isolation: isolate;
+      position: relative;
+      transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    }
+    .packages .card::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 76px;
+      height: 76px;
+      top: -34px;
+      right: -28px;
+      border-radius: 50%;
+      opacity: .55;
+      pointer-events: none;
+    }
+    .packages .basic::after { background: #9be7bd; }
+    .packages .plus::after { background: #a9d1ff; }
+    .packages .premium::after { background: #d8b8ff; }
+    .packages .package-button {
+      position: relative;
+      overflow: hidden;
+      transition: transform .18s ease, filter .18s ease;
+    }
+    .packages .package-button:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    .packages .package-button:active { transform: scale(.97); }
+    @media (max-width: 600px) {
+      .packages .card h3 { display: flex; justify-content: center; align-items: center; gap: 4px; }
+      .packages .basic h3::before { content: "🌱"; font-size: 13px; }
+      .packages .plus h3::before { content: "🚀"; font-size: 13px; }
+      .packages .premium h3::before { content: "👑"; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .packages .plus { animation: planFloat 4.5s ease-in-out infinite; }
+      .packages .popular-tag { animation: badgeGlow 3s ease-in-out infinite; }
+      @keyframes planFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+      @keyframes badgeGlow { 0%,100% { box-shadow: 0 0 0 rgba(245,201,93,0); } 50% { box-shadow: 0 0 13px rgba(245,201,93,.42); } }
+    }
+    .checkout-motion {
+      width: 100%;
+      min-height: 88px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      overflow: hidden;
+      background: linear-gradient(115deg, #e9f8ef, #edf4ff 52%, #f7efff);
+    }
+    .checkout-motion span { display: inline-flex; align-items: center; justify-content: center; }
+    .checkout-motion .motion-card {
+      width: 62px; height: 42px; border-radius: 9px;
+      background: linear-gradient(135deg, #087b50, #16a878);
+      color: white; font-size: 25px;
+      box-shadow: 0 7px 15px rgba(8,123,80,.2);
+      transform: rotate(-8deg);
+    }
+    .checkout-motion .motion-arrow { color: #2878dc; font-size: 23px; font-weight: 900; }
+    .checkout-motion .motion-phone {
+      width: 36px; height: 58px; border: 3px solid #2878dc;
+      border-radius: 9px; background: white; font-size: 18px;
+      box-shadow: 0 6px 14px rgba(40,120,220,.14);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .checkout-motion .motion-card { animation: cardBob 2.3s ease-in-out infinite; }
+      .checkout-motion .motion-arrow { animation: arrowPulse 1.4s ease-in-out infinite; }
+      .checkout-motion .motion-phone { animation: phoneBob 2.3s ease-in-out infinite .25s; }
+      @keyframes cardBob { 0%,100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-5px) rotate(-3deg); } }
+      @keyframes arrowPulse { 0%,100% { opacity: .45; transform: translateX(-2px); } 50% { opacity: 1; transform: translateX(3px); } }
+      @keyframes phoneBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+    }
+    .payment-celebration {
+      margin: 12px 0 0;
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      color: #075c38;
+      background: #e0f8e9;
+      border: 1px solid #b7e8c8;
+      font-size: 14px;
+      font-weight: 900;
+      animation: celebrateIn .45s ease-out both;
+    }
+    .payment-celebration[hidden] { display: none !important; }
+    @keyframes celebrateIn {
+      from { opacity: 0; transform: scale(.92) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .packages .card, .packages .package-button, .payment-celebration { animation: none !important; transition: none !important; }
+    }
+
   </style>
 </head>
 
@@ -1268,6 +1365,9 @@
   <section class="mpesa-modal" id="mpesaModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
+      <div class="checkout-motion" aria-hidden="true">
+        <span class="motion-card">💳</span><span class="motion-arrow">➜</span><span class="motion-phone">✓</span>
+      </div>
       <h2 id="mpesaTitle">Pay securely with M-Pesa</h2>
       <p>Enter the phone number registered with M-Pesa. Safaricom will send a payment prompt to your phone. Enter your M-Pesa PIN to approve.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">KES 0</span></div>
@@ -1279,6 +1379,7 @@
         <button type="button" id="mpesaPay">Send payment prompt</button>
       </div>
       <p id="mpesaStatus" role="status" aria-live="polite"></p>
+      <div class="payment-celebration" id="paymentCelebration" hidden>🎉 Payment confirmed! Your teaching journey is ready to grow.</div>
     </div>
   </section>
 
@@ -1399,6 +1500,7 @@
       document.getElementById("mpesaAmount").textContent = "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
       document.getElementById("mpesaStatus").textContent = "";
       document.getElementById("mpesaStatus").className = "";
+      document.getElementById("paymentCelebration").hidden = true;
       document.getElementById("mpesaPhone").value = "";
       document.getElementById("mpesaPay").disabled = false;
       document.getElementById("mpesaPay").textContent = "Send payment prompt";
@@ -1481,6 +1583,7 @@
           if (data.payment && data.payment.status === "success" && data.membershipActive) {
             clearInterval(paymentCheckTimer);
             paymentCheckTimer = null;
+            document.getElementById("paymentCelebration").hidden = false;
             setMpesaStatus("Payment confirmed! Your " + data.payment.package_name +
               " membership is active. Receipt: " + (data.payment.mpesa_receipt_number || "confirmed") +
               ". Redirecting to your dashboard...", "success");
