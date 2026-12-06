@@ -1084,6 +1084,30 @@ footer {
 @media(max-width:520px){.basic-profile-panel{padding:9px}.profile-tab-content .availability-options{grid-template-columns:1fr 1fr}.profile-edit-tab>summary{min-height:40px}}
 
 
+
+/* Keep the Edit Profile pop-up to about half the visible screen */
+.basic-profile-panel{
+  max-height:50vh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.basic-profile-panel>h2{
+  position:sticky;
+  top:-20px;
+  z-index:3;
+  padding:8px 0;
+  background:linear-gradient(90deg,#f0fdfa,#eff6ff,#f5f3ff);
+}
+@media(max-width:520px){
+  .basic-profile-panel{
+    max-height:50vh;
+    overflow-y:auto;
+    padding:12px;
+  }
+  .basic-profile-panel>h2{top:-12px}
+}
+
 /* Larger, easier-to-read tutor profile editor */
 .basic-profile-panel{
   width:100%;
