@@ -1,5 +1,6 @@
 const express = require("express");
 const { pool } = require("./db");
+const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const router = express.Router();
 
 function requireAdmin(req, res, next) {
@@ -12,6 +13,14 @@ function requireAdmin(req, res, next) {
   next();
 }
 router.use(requireAdmin);
+
+function requireOwner(req, res, next) {
+  const email = String(req.session?.user?.email || "").trim().toLowerCase();
+  if (email !== SPECIAL_OWNER_EMAIL) {
+    return res.status(403).json({ error: "Only the platform owner can change automatic account approval." });
+  }
+  next();
+}
 
 function cleanAdText(value, max = 500) {
   return String(value || "").trim().slice(0, max);
@@ -261,6 +270,39 @@ router.get("/users", async (req, res) => {
 });
 
 // Account approval queues and administrator decisions.
+// Owner-controlled automatic approval for future registrations only.
+router.get("/settings/auto-approve", requireOwner, async (req, res) => {
+  try {
+    const result = await pool.query("SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'");
+    res.set("Cache-Control", "no-store");
+    res.json({ enabled: result.rows[0]?.setting_value === true });
+  } catch (error) {
+    console.error("Read auto-approval setting:", error.message);
+    res.status(500).json({ error: "Unable to load automatic approval setting." });
+  }
+});
+
+router.patch("/settings/auto-approve", requireOwner, async (req, res) => {
+  if (!req.body || typeof req.body.enabled !== "boolean") {
+    return res.status(400).json({ error: "Choose ON or OFF." });
+  }
+  try {
+    await pool.query(
+      `INSERT INTO platform_settings (setting_key, setting_value, updated_at)
+       VALUES ('auto_approve_accounts', $1::jsonb, NOW())
+       ON CONFLICT (setting_key) DO UPDATE
+       SET setting_value=EXCLUDED.setting_value, updated_at=NOW()`,
+      [JSON.stringify(req.body.enabled)]
+    );
+    res.json({ enabled: req.body.enabled, message: req.body.enabled
+      ? "Automatic approval is ON for new teacher and learner registrations."
+      : "Automatic approval is OFF. New registrations will require admin review." });
+  } catch (error) {
+    console.error("Update auto-approval setting:", error.message);
+    res.status(500).json({ error: "Unable to update automatic approval setting." });
+  }
+});
+
 router.get("/approvals", async (req, res) => {
   try {
     const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
@@ -389,6 +431,55 @@ router.delete("/users/:id", async (req, res) => {
   }
 });
 
+router.patch("/lesson-requests/:id/status", async (req, res) => {
+  const requestId = /^\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
+  if (!Number.isSafeInteger(requestId) || requestId <= 0) return res.status(400).json({ error: "Invalid lesson request." });
+  const status = String(req.body && req.body.status || "").trim().toLowerCase();
+
+  if (!["accepted", "declined"].includes(status)) {
+    return res.status(400).json({ error: "Choose accepted or declined." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(
+      `UPDATE tutor_lesson_requests
+       SET status=$1, updated_at=NOW()
+       WHERE id=$2 AND status='pending'
+       RETURNING id, learner_id, language, status`,
+      [status, requestId]
+    );
+    if (!updated.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Pending lesson request not found." });
+    }
+
+    const request = updated.rows[0];
+    const title = status === "accepted"
+      ? "Your lesson request was accepted"
+      : "Your lesson request was declined";
+    const message = status === "accepted"
+      ? "Your request to learn " + request.language + " has been accepted. Please contact the teacher through the platform to agree on lesson arrangements."
+      : "Your request to learn " + request.language + " was declined. You can browse other teachers.";
+
+    await client.query(
+      `INSERT INTO notifications
+       (user_id, title, message, notification_type, related_id)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [request.learner_id, title, message, "lesson_request_response", request.id]
+    );
+    await client.query("COMMIT");
+    res.json({ message: "Lesson request " + status + ".", request });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Admin lesson request response:", error.message);
+    res.status(500).json({ error: "Unable to update lesson request." });
+  } finally {
+    client.release();
+  }
+});
+
 router.get("/lesson-requests", async (req, res) => {
   try {
     const result = await pool.query(
@@ -431,3 +522,4 @@ router.get("/withdrawals", async (req, res) => {
 
 module.exports = router;
 module.exports.requireAdmin = requireAdmin;
+module.exports.requireOwner = requireOwner;

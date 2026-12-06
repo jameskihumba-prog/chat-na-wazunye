@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
+const { createRegisteredAccount } = require("./register-account");
 const adminRoutes = require("./admin");
 const supportRoutes = require("./support");
 
@@ -576,69 +577,23 @@ app.post("/api/register", async (req, res) => {
   try {
     const passwordHash = await bcrypt.hash(password, 12);
 
-    await client.query("BEGIN");
-
-    const result = await client.query(
-      `INSERT INTO users
-       (full_name, email, phone, country, password_hash, role)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, full_name, email, country, role, approval_status`,
-      [
-        name,
-        normalizedEmail,
-        userPhone || null,
-        userCountry || null,
-        passwordHash,
-        userRole
-      ]
-    );
-
-    const user = result.rows[0];
-
-    if (userRole === "tutor") {
-      await client.query(
-        `INSERT INTO tutor_profiles
-         (user_id, languages, hourly_rate, profile_description,
-          teaching_experience, availability)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [
-          user.id,
-          languageList,
-          rate,
-          cleanText(profileDescription, 2000),
-          cleanText(teachingExperience, 2000),
-          cleanText(availability, 500)
-        ]
-      );
-
-      await client.query(
-        `INSERT INTO wallet_transactions
-         (tutor_id, transaction_type, amount, currency,
-          status, reference, description)
-         VALUES ($1, 'membership_reward', $2, 'USD',
-                 'locked', $3, $4)
-         ON CONFLICT (reference) DO NOTHING`,
-        [
-          user.id,
-          REWARD_USD,
-          "MEMBERSHIP-REWARD-" + user.id,
-          "One-time new teacher membership reward. Locked until first successful package payment."
-        ]
-      );
-
-    } else {
-      await client.query(
-        `INSERT INTO learner_profiles
-         (user_id, languages_wanted)
-         VALUES ($1, $2)`,
-        [user.id, languageList]
-      );
-    }
-
-    await client.query("COMMIT");
+    const user = await createRegisteredAccount(client, {
+      name,
+      email: normalizedEmail,
+      phone: userPhone || null,
+      country: userCountry || null,
+      passwordHash,
+      role: userRole,
+      languages: languageList,
+      hourlyRate: rate,
+      profileDescription: cleanText(profileDescription, 2000),
+      teachingExperience: cleanText(teachingExperience, 2000),
+      availability: cleanText(availability, 500),
+      rewardUsd: REWARD_USD
+    });
 
     return res.status(201).json({
-      message: "Your Teach & Earn account has been created. Your account is awaiting administrator approval.",
+      message: user.approval_status === "approved" ? "Your Teach & Earn account has been created and approved. You can now access eligible platform features." : "Your Teach & Earn account has been created. Your account is awaiting administrator approval.",
       user: { ...user, approval_status: user.email.toLowerCase() === "jameskihumba@gmail.com" ? "approved" : (user.approval_status || "pending") },
       reward: userRole === "tutor"
         ? {
@@ -651,7 +606,7 @@ app.post("/api/register", async (req, res) => {
     });
 
   } catch (error) {
-    await client.query("ROLLBACK");
+    // createRegisteredAccount rolls back its own transaction before rethrowing.
 
     if (error.code === "23505") {
       return res.status(409).json({

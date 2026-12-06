@@ -60,6 +60,15 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS users_approval_status_idx
         ON users (role, approval_status);
 
+      CREATE TABLE IF NOT EXISTS platform_settings (
+        setting_key TEXT PRIMARY KEY,
+        setting_value JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      INSERT INTO platform_settings (setting_key, setting_value)
+      VALUES ('auto_approve_accounts', 'false'::jsonb)
+      ON CONFLICT (setting_key) DO NOTHING;
+
       -- =================================================
       -- TEACHER PROFILES
       -- =================================================
