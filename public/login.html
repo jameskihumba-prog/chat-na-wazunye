@@ -425,6 +425,13 @@ if (requestedNext) {
   }
 }
 
+// The admin page is a valid post-login destination. The server still
+// enforces the ADMIN_EMAILS allowlist before serving any admin content.
+if (safeNext === "/admin.html") {
+  window.location.href = safeNext;
+  return;
+}
+
 if (result.user.role === "tutor") {
   const requestedNext = new URLSearchParams(
     window.location.search
