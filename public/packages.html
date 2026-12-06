@@ -1609,6 +1609,25 @@
     </div>
   </section>
 
+  <!-- PAYMENT METHOD CHOICE -->
+  <section class="mpesa-modal" id="paymentChoiceModal" hidden aria-hidden="true">
+    <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="paymentChoiceTitle">
+      <button type="button" class="mpesa-close" id="paymentChoiceClose" aria-label="Close payment options">&times;</button>
+      <h2 id="paymentChoiceTitle">Choose how to pay</h2>
+      <p>Select a secure payment method for your Teach &amp; Earn package.</p>
+      <div class="mpesa-summary">
+        <strong id="choicePackageName">Selected package</strong>
+        <span id="choiceKesAmount">KES 0</span>
+      </div>
+      <p id="choiceUsdAmount" class="payment-choice-usd"></p>
+      <div class="mpesa-actions">
+        <button type="button" id="chooseMpesa">Pay with M-Pesa</button>
+        <button type="button" id="choosePayPal" disabled>Pay with PayPal</button>
+      </div>
+      <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
+    </div>
+  </section>
+
   <!-- M-PESA PAYMENT MODAL -->
   <section class="mpesa-modal" id="mpesaModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
@@ -1627,6 +1646,25 @@
     </div>
   </section>
 
+  <!-- PAYPAL CHECKOUT MODAL -->
+  <section class="mpesa-modal" id="paypalModal" hidden aria-hidden="true">
+    <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="paypalTitle">
+      <button type="button" class="mpesa-close" id="paypalClose" aria-label="Close PayPal checkout">&times;</button>
+      <h2 id="paypalTitle">Pay securely with PayPal</h2>
+      <p>Complete your package payment in the secure PayPal window.</p>
+      <div class="mpesa-summary">
+        <strong id="paypalPackageName">Selected package</strong>
+        <span id="paypalAmount">USD $0.00</span>
+      </div>
+      <div id="paypalButtonsContainer"></div>
+      <p id="paypalStatus" role="status" aria-live="polite"></p>
+      <div class="payment-celebration" id="paypalCelebration" hidden>🎉 PayPal payment confirmed! Your teaching package is active.</div>
+      <div class="mpesa-actions">
+        <button type="button" id="paypalCancel">Close</button>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <strong>Teach & Earn</strong>
     <p>Learn. Teach. Connect. Grow.</p>
@@ -1638,7 +1676,11 @@
     let paymentCheckTimer = null;
     let paymentCheckAttempts = 0;
     let checkoutInProgress = false;
+    let paypalConfig = null;
+    let paypalSdkPromise = null;
+    let activePaypalOrderId = null;
     const packagePrices = { Basic: 100, Plus: 300, Premium: 600 };
+    const paypalPackagePrices = { Basic: "0.77", Plus: "2.31", Premium: "4.61" };
 
     document.addEventListener("DOMContentLoaded", function () {
       const yearElement = document.getElementById("year");
@@ -1657,6 +1699,17 @@
 
       document.getElementById("mpesaPay").addEventListener("click", startMpesaPayment);
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
+      document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
+      document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
+      document.getElementById("paymentChoiceClose").addEventListener("click", closePaymentChoiceModal);
+      document.getElementById("paypalClose").addEventListener("click", closePayPalModal);
+      document.getElementById("paypalCancel").addEventListener("click", closePayPalModal);
+      document.getElementById("paymentChoiceModal").addEventListener("click", function (event) {
+        if (event.target === this) closePaymentChoiceModal();
+      });
+      document.getElementById("paypalModal").addEventListener("click", function (event) {
+        if (event.target === this && !checkoutInProgress) closePayPalModal();
+      });
       document.getElementById("detailsLater").addEventListener("click", closePackageDetails);
       document.getElementById("detailsClose").addEventListener("click", closePackageDetails);
       document.getElementById("packageDetailsModal").addEventListener("click", function (event) {
@@ -1672,7 +1725,9 @@
       });
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && !checkoutInProgress) {
+          closePaymentChoiceModal();
           closeMpesaModal();
+          closePayPalModal();
           closePackageDetails();
         }
       });
@@ -1737,11 +1792,81 @@
       document.body.classList.remove("details-modal-open");
     }
 
-    function continueToCheckout() {
+    async function continueToCheckout() {
       if (!selectedPackage) return;
       closePackageDetails();
+      document.getElementById("choicePackageName").textContent = selectedPackage + " package";
+      document.getElementById("choiceKesAmount").textContent =
+        "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
+      document.getElementById("choiceUsdAmount").textContent =
+        "PayPal price: USD $" + paypalPackagePrices[selectedPackage];
+      document.getElementById("choosePayPal").disabled = true;
+      document.getElementById("paymentChoiceStatus").textContent = "Checking PayPal availability…";
+      const modal = document.getElementById("paymentChoiceModal");
+      modal.hidden = false;
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("mpesa-modal-open");
+
+      try {
+        await loadPayPalConfig();
+        document.getElementById("choosePayPal").disabled = false;
+        document.getElementById("paymentChoiceStatus").textContent =
+          "Choose M-Pesa in KES or PayPal in USD.";
+      } catch (error) {
+        document.getElementById("choosePayPal").disabled = true;
+        document.getElementById("paymentChoiceStatus").textContent =
+          "PayPal is not configured yet. You can still pay with M-Pesa.";
+      }
+    }
+
+    function closePaymentChoiceModal() {
+      const modal = document.getElementById("paymentChoiceModal");
+      if (!modal) return;
+      modal.hidden = true;
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("mpesa-modal-open");
+    }
+
+    async function loadPayPalConfig() {
+      if (paypalConfig) return paypalConfig;
+      const response = await fetch("/api/membership/paypal/config", {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      const data = await response.json().catch(function () { return {}; });
+      if (!response.ok || !data.clientId || !data.packagePrices) {
+        throw new Error(data.error || "PayPal is currently unavailable.");
+      }
+      paypalConfig = data;
+      return paypalConfig;
+    }
+
+    function loadPayPalSdk(clientId) {
+      if (window.paypal && window.paypal.Buttons) return Promise.resolve();
+      if (paypalSdkPromise) return paypalSdkPromise;
+      paypalSdkPromise = new Promise(function (resolve, reject) {
+        const script = document.createElement("script");
+        script.src = "https://www.paypal.com/sdk/js?client-id=" +
+          encodeURIComponent(clientId) + "&currency=USD&intent=capture&components=buttons";
+        script.async = true;
+        script.dataset.paypalSdk = "true";
+        script.onload = resolve;
+        script.onerror = function () {
+          paypalSdkPromise = null;
+          reject(new Error("Unable to load PayPal Checkout. Check your internet connection and try again."));
+        };
+        document.head.appendChild(script);
+      });
+      return paypalSdkPromise;
+    }
+
+    function openMpesaCheckout() {
+      if (!selectedPackage) return;
+      closePaymentChoiceModal();
       document.getElementById("mpesaPackageName").textContent = selectedPackage + " package";
-      document.getElementById("mpesaAmount").textContent = "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
+      document.getElementById("mpesaAmount").textContent =
+        "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
       document.getElementById("mpesaStatus").textContent = "";
       document.getElementById("mpesaStatus").className = "";
       document.getElementById("paymentCelebration").hidden = true;
@@ -1753,6 +1878,113 @@
       modal.setAttribute("aria-hidden", "false");
       document.body.classList.add("mpesa-modal-open");
       setTimeout(function () { document.getElementById("mpesaPhone").focus(); }, 50);
+    }
+
+    async function startPayPalCheckout() {
+      if (checkoutInProgress || !selectedPackage) return;
+      const button = document.getElementById("choosePayPal");
+      button.disabled = true;
+      document.getElementById("paymentChoiceStatus").textContent = "Opening secure PayPal Checkout…";
+
+      try {
+        const config = await loadPayPalConfig();
+        closePaymentChoiceModal();
+        document.getElementById("paypalPackageName").textContent = selectedPackage + " package";
+        document.getElementById("paypalAmount").textContent = "USD $" + config.packagePrices[selectedPackage];
+        document.getElementById("paypalStatus").textContent = "";
+        document.getElementById("paypalCelebration").hidden = true;
+        document.getElementById("paypalButtonsContainer").replaceChildren();
+        activePaypalOrderId = null;
+
+        const modal = document.getElementById("paypalModal");
+        modal.hidden = false;
+        modal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("mpesa-modal-open");
+
+        await loadPayPalSdk(config.clientId);
+        if (!window.paypal || !window.paypal.Buttons) {
+          throw new Error("PayPal Checkout did not load correctly. Please try again.");
+        }
+
+        window.paypal.Buttons({
+          style: { layout: "vertical", label: "paypal", shape: "rect" },
+          createOrder: async function () {
+            const response = await fetch("/api/membership/paypal/create-order", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              body: JSON.stringify({ packageName: selectedPackage })
+            });
+            const data = await response.json().catch(function () { return {}; });
+            if (!response.ok || !data.orderId) {
+              throw new Error(data.error || "Unable to create your PayPal order.");
+            }
+            activePaypalOrderId = data.orderId;
+            return data.orderId;
+          },
+          onApprove: async function (data) {
+            checkoutInProgress = true;
+            document.getElementById("paypalStatus").textContent =
+              "Payment approved. Verifying your transaction securely…";
+            try {
+              const response = await fetch("/api/membership/paypal/capture", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ orderId: data.orderID })
+              });
+              const result = await response.json().catch(function () { return {}; });
+              if (!response.ok) throw new Error(result.error || "Unable to verify your PayPal payment.");
+              if (!result.payment || result.payment.status !== "success" || !result.membershipActive) {
+                throw new Error("PayPal has not confirmed an active package yet.");
+              }
+              document.getElementById("paypalCelebration").hidden = false;
+              document.getElementById("paypalStatus").textContent =
+                "Payment confirmed! Your " + result.payment.package_name +
+                " package is active. Redirecting to your dashboard…";
+              setTimeout(function () { window.location.href = "/dashboard.html"; }, 2500);
+            } catch (error) {
+              checkoutInProgress = false;
+              document.getElementById("paypalStatus").textContent =
+                error.message || "Payment verification is still pending. Check your dashboard before trying again.";
+            }
+          },
+          onCancel: async function (data) {
+            checkoutInProgress = false;
+            const orderId = data && data.orderID ? data.orderID : activePaypalOrderId;
+            if (orderId) {
+              fetch("/api/membership/paypal/cancel", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ orderId: orderId })
+              }).catch(function () {});
+            }
+            document.getElementById("paypalStatus").textContent =
+              "You cancelled PayPal checkout. No package has been activated.";
+          },
+          onError: function (error) {
+            checkoutInProgress = false;
+            document.getElementById("paypalStatus").textContent =
+              error && error.message ? error.message : "PayPal checkout could not be completed.";
+          }
+        }).render("#paypalButtonsContainer");
+      } catch (error) {
+        button.disabled = false;
+        const modal = document.getElementById("paypalModal");
+        if (!modal.hidden) closePayPalModal();
+        document.getElementById("paymentChoiceStatus").textContent =
+          error.message || "Unable to open PayPal Checkout. Please try again.";
+      }
+    }
+
+    function closePayPalModal() {
+      if (checkoutInProgress) return;
+      const modal = document.getElementById("paypalModal");
+      if (!modal) return;
+      modal.hidden = true;
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("mpesa-modal-open");
     }
 
     function closeMpesaModal() {
