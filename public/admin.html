@@ -108,7 +108,7 @@ async function draftAdWithAI(){
     result.hidden=false;status.textContent="Draft ready — review it before publishing.";
     document.getElementById("adTitle").scrollIntoView({behavior:"smooth",block:"center"});
   }catch(error){status.textContent=error.message}
-  finally{button.disabled=false;button.textContent="✨ Draft with AI"}
+  finally{button.disabled=adEditorLocked;button.textContent="✨ Draft with AI"}
 }
 document.getElementById("draftAdWithAI").addEventListener("click",draftAdWithAI);
 
