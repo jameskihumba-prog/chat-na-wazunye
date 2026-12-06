@@ -2648,8 +2648,14 @@ app.post("/api/membership/paypal/create-order", requireTutor, async (req, res) =
 
     const tutorId = req.session.user.id;
     const activeMembership = await getMembership(tutorId);
-    if (activeMembership) {
-      return res.status(409).json({ error: "You already have an active membership.", membership: activeMembership });
+    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
+    if (activeMembership && packageRank[packageName] <= packageRank[activeMembership.package_name]) {
+      return res.status(409).json({
+        error: activeMembership.package_name === packageName
+          ? "You already have this package active. Choose a higher package to upgrade."
+          : "You can only upgrade to a higher package while your membership is active.",
+        membership: activeMembership
+      });
     }
 
     const pendingCheck = await pool.query(
@@ -2763,7 +2769,24 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
     );
     if (duplicate.rows.length) throw new Error("This PayPal capture has already been used.");
 
+    // Serialize activations for this teacher and enforce upgrade-only rules again
+    // at the final activation point, after PayPal has verified the capture.
     await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [payment.tutor_id]);
+    const activeResult = await client.query(
+      `SELECT id, package_name FROM tutor_memberships
+       WHERE tutor_id=$1 AND status='active' AND expires_at>NOW()
+       ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
+      [payment.tutor_id]
+    );
+    const activeMembership = activeResult.rows[0] || null;
+    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
+    if (activeMembership && packageRank[payment.package_name] <= packageRank[activeMembership.package_name]) {
+      throw new Error(
+        activeMembership.package_name === payment.package_name
+          ? "This package is already active. The captured payment needs a refund review."
+          : "A higher or equal package is already active. The captured payment needs a refund review."
+      );
+    }
     await client.query(
       "UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active'",
       [payment.tutor_id]
