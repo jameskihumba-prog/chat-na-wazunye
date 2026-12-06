@@ -2814,6 +2814,25 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
   }
 }
 
+app.post("/api/membership/paypal/cancel", requireTutor, async (req, res) => {
+  const orderId = cleanText(req.body && req.body.orderId, 120);
+  if (!orderId) return res.status(400).json({ error: "PayPal order reference is required." });
+  try {
+    const result = await pool.query(
+      `UPDATE membership_payments
+       SET status='failed'
+       WHERE paypal_order_id=$1 AND tutor_id=$2
+         AND payment_provider='paypal' AND status='pending'
+       RETURNING id`,
+      [orderId, req.session.user.id]
+    );
+    return res.json({ cancelled: Boolean(result.rows.length) });
+  } catch (error) {
+    console.error("PayPal cancellation update error:", error.message);
+    return res.status(500).json({ error: "Unable to update this cancelled payment." });
+  }
+});
+
 app.post("/api/membership/paypal/capture", requireTutor, async (req, res) => {
   try {
     const orderId = cleanText(req.body && req.body.orderId, 120);
