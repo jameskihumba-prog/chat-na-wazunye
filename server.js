@@ -21,6 +21,14 @@ const PACKAGES = {
 
 const REWARD_USD = 3;
 
+// Fixed USD package prices for PayPal checkout, converted from the existing KES prices
+// using the KRA reference rate published for 6 December 2026.
+const PAYPAL_PACKAGE_PRICES_USD = Object.freeze({
+  Basic: "0.77",
+  Plus: "2.31",
+  Premium: "4.61"
+});
+
 const AVAILABILITY_OPTIONS = [
   "Available on Thursdays",
   "Available on weekends",
@@ -2209,6 +2217,78 @@ async function authorizedDarajaPost(endpoint, payload) {
   });
 }
 
+function getPayPalSettings() {
+  const mode = String(process.env.PAYPAL_MODE || "sandbox").trim().toLowerCase();
+  if (mode !== "sandbox" && mode !== "live") {
+    throw new Error("PAYPAL_MODE must be sandbox or live.");
+  }
+  const clientId = String(process.env.PAYPAL_CLIENT_ID || "").trim();
+  const clientSecret = String(process.env.PAYPAL_CLIENT_SECRET || "").trim();
+  if (!clientId || !clientSecret) {
+    throw new Error("PayPal is not configured. Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in Render.");
+  }
+  return {
+    mode,
+    clientId,
+    clientSecret,
+    baseUrl: mode === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com"
+  };
+}
+
+async function getPayPalAccessToken(settings) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(settings.baseUrl + "/v1/oauth2/token", {
+      method: "POST",
+      headers: {
+        Authorization: "Basic " + Buffer.from(settings.clientId + ":" + settings.clientSecret).toString("base64"),
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: "grant_type=client_credentials",
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.access_token) {
+      const error = new Error(data.error_description || data.message || "PayPal could not authenticate this application.");
+      error.definitive = response.status >= 400 && response.status < 500;
+      throw error;
+    }
+    return data.access_token;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function paypalApiRequest(endpoint, method, body, requestId) {
+  const settings = getPayPalSettings();
+  const token = await getPayPalAccessToken(settings);
+  const headers = { Authorization: "Bearer " + token, Accept: "application/json" };
+  if (body !== undefined && body !== null) headers["Content-Type"] = "application/json";
+  if (requestId) headers["PayPal-Request-Id"] = requestId;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(settings.baseUrl + endpoint, {
+      method: method || "GET",
+      headers,
+      body: body === undefined || body === null ? undefined : JSON.stringify(body),
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = Array.isArray(data.details) && data.details[0] ? data.details[0].description : "";
+      const error = new Error(detail || data.message || data.name || "PayPal could not complete the request.");
+      error.definitive = response.status >= 400 && response.status < 500;
+      throw error;
+    }
+    return data;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function queryStkStatus(checkoutRequestId) {
   const timestamp = darajaTimestamp();
   return authorizedDarajaPost("/mpesa/stkpushquery/v1/query", {
@@ -2234,6 +2314,28 @@ async function ensureMpesaColumns() {
     ON membership_payments (callback_next_retry_at, created_at)
     WHERE status = 'pending' AND callback_payload IS NOT NULL
       AND callback_processed_at IS NULL
+  `);
+}
+
+async function ensurePayPalColumns() {
+  await pool.query(`
+    ALTER TABLE membership_payments
+      ALTER COLUMN phone DROP NOT NULL,
+      ADD COLUMN IF NOT EXISTS payment_provider VARCHAR(20) NOT NULL DEFAULT 'mpesa',
+      ADD COLUMN IF NOT EXISTS currency VARCHAR(3) NOT NULL DEFAULT 'KES',
+      ADD COLUMN IF NOT EXISTS amount_usd NUMERIC(12,2),
+      ADD COLUMN IF NOT EXISTS paypal_order_id TEXT,
+      ADD COLUMN IF NOT EXISTS paypal_capture_id TEXT
+  `);
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS membership_payments_paypal_order_uidx
+      ON membership_payments (paypal_order_id)
+      WHERE paypal_order_id IS NOT NULL
+  `);
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS membership_payments_paypal_capture_uidx
+      ON membership_payments (paypal_capture_id)
+      WHERE paypal_capture_id IS NOT NULL
   `);
 }
 
@@ -2514,6 +2616,306 @@ async function retryPendingMpesaCallbacks() {
 }
 
 // =====================================================
+// PAYPAL PACKAGE CHECKOUT
+// Orders are created and captured server-side. Memberships are activated
+// only after PayPal confirms a completed capture for the expected amount.
+// =====================================================
+
+app.get("/api/membership/paypal/config", requireTutor, (req, res) => {
+  try {
+    const settings = getPayPalSettings();
+    return res.json({
+      clientId: settings.clientId,
+      currency: "USD",
+      mode: settings.mode,
+      packagePrices: PAYPAL_PACKAGE_PRICES_USD
+    });
+  } catch (error) {
+    return res.status(503).json({ error: error.message || "PayPal is not configured." });
+  }
+});
+
+app.post("/api/membership/paypal/create-order", requireTutor, async (req, res) => {
+  let paymentId = null;
+  try {
+    getPayPalSettings();
+    const packageName = cleanText(req.body && req.body.packageName, 20);
+    const packageInfo = PACKAGES[packageName];
+    const usdAmount = PAYPAL_PACKAGE_PRICES_USD[packageName];
+    if (!packageInfo || !usdAmount) {
+      return res.status(400).json({ error: "Choose Basic, Plus or Premium." });
+    }
+
+    const tutorId = req.session.user.id;
+    const activeMembership = await getMembership(tutorId);
+    if (activeMembership) {
+      return res.status(409).json({ error: "You already have an active membership.", membership: activeMembership });
+    }
+
+    const pendingCheck = await pool.query(
+      `SELECT id, package_name, payment_provider, paypal_order_id
+       FROM membership_payments
+       WHERE tutor_id=$1 AND status='pending'
+         AND created_at > NOW() - INTERVAL '20 minutes'
+       ORDER BY created_at DESC LIMIT 1`,
+      [tutorId]
+    );
+
+    if (pendingCheck.rows.length) {
+      const pending = pendingCheck.rows[0];
+      if (pending.payment_provider !== "paypal" || pending.package_name !== packageName) {
+        return res.status(409).json({
+          error: "You already have a pending package payment. Complete or check that payment before starting another."
+        });
+      }
+      paymentId = pending.id;
+      if (pending.paypal_order_id) {
+        return res.status(200).json({
+          orderId: pending.paypal_order_id,
+          packageName,
+          amount: usdAmount,
+          currency: "USD"
+        });
+      }
+    } else {
+      const inserted = await pool.query(
+        `INSERT INTO membership_payments
+         (tutor_id, package_name, amount_kes, phone, status, payment_provider, currency, amount_usd)
+         VALUES ($1,$2,$3,NULL,'pending','paypal','USD',$4)
+         RETURNING id`,
+        [tutorId, packageName, packageInfo.amount, usdAmount]
+      );
+      paymentId = inserted.rows[0].id;
+    }
+
+    const order = await paypalApiRequest(
+      "/v2/checkout/orders",
+      "POST",
+      {
+        intent: "CAPTURE",
+        purchase_units: [{
+          reference_id: String(paymentId),
+          custom_id: String(paymentId),
+          invoice_id: "TE-MEMBERSHIP-" + paymentId,
+          description: "Teach & Earn " + packageName + " package",
+          amount: { currency_code: "USD", value: usdAmount }
+        }]
+      },
+      "TE-MEMBERSHIP-" + paymentId + "-CREATE"
+    );
+
+    if (!order.id) throw new Error("PayPal did not return an order reference.");
+    await pool.query(
+      `UPDATE membership_payments
+       SET paypal_order_id=$1
+       WHERE id=$2 AND tutor_id=$3 AND status='pending'`,
+      [order.id, paymentId, tutorId]
+    );
+
+    return res.status(201).json({
+      orderId: order.id,
+      packageName,
+      amount: usdAmount,
+      currency: "USD"
+    });
+  } catch (error) {
+    console.error("PayPal create-order error:", error.message);
+    if (paymentId && error.definitive) {
+      await pool.query(
+        "UPDATE membership_payments SET status='failed' WHERE id=$1 AND status='pending'",
+        [paymentId]
+      ).catch(() => {});
+    }
+    return res.status(error.definitive ? 400 : 503).json({
+      error: error.message || "Unable to start PayPal checkout. Please try again."
+    });
+  }
+});
+
+async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount, verifiedCurrency) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const paymentResult = await client.query(
+      "SELECT * FROM membership_payments WHERE paypal_order_id=$1 FOR UPDATE",
+      [orderId]
+    );
+    if (!paymentResult.rows.length) throw new Error("PayPal payment record was not found.");
+    const payment = paymentResult.rows[0];
+
+    if (payment.payment_provider !== "paypal") throw new Error("This payment was not created through PayPal.");
+    if (payment.status === "success" && payment.membership_id) {
+      await client.query("COMMIT");
+      return payment.membership_id;
+    }
+
+    const packageInfo = PACKAGES[payment.package_name];
+    const expectedAmount = Number(payment.amount_usd).toFixed(2);
+    const actualAmount = Number(verifiedAmount).toFixed(2);
+    if (!packageInfo || !payment.amount_usd || verifiedCurrency !== "USD" || actualAmount !== expectedAmount) {
+      throw new Error("The captured PayPal amount or currency does not match this package.");
+    }
+    if (!captureId) throw new Error("PayPal did not return a capture reference.");
+
+    const duplicate = await client.query(
+      "SELECT id FROM membership_payments WHERE paypal_capture_id=$1 AND id<>$2 LIMIT 1",
+      [captureId, payment.id]
+    );
+    if (duplicate.rows.length) throw new Error("This PayPal capture has already been used.");
+
+    await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [payment.tutor_id]);
+    await client.query(
+      "UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active'",
+      [payment.tutor_id]
+    );
+
+    const membershipResult = await client.query(
+      `INSERT INTO tutor_memberships
+       (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
+       VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days')
+       RETURNING id`,
+      [payment.tutor_id, payment.package_name, packageInfo.amount, packageInfo.dailyLimit]
+    );
+    const membershipId = membershipResult.rows[0].id;
+
+    await client.query(
+      `UPDATE membership_payments
+       SET status='success', paypal_capture_id=$2, membership_id=$3, verified_at=NOW()
+       WHERE id=$1`,
+      [payment.id, captureId, membershipId]
+    );
+
+    await client.query(
+      `UPDATE wallet_transactions
+       SET status='available',
+           description='One-time $3 teacher membership reward. Unlocked after first verified package payment.'
+       WHERE tutor_id=$1 AND transaction_type='membership_reward' AND status='locked'`,
+      [payment.tutor_id]
+    );
+
+    await client.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [
+        payment.tutor_id,
+        "Membership activated",
+        "Your " + payment.package_name + " membership is active. Your $3 membership reward is now available.",
+        "membership_activated",
+        membershipId
+      ]
+    );
+    await client.query("COMMIT");
+    return membershipId;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+app.post("/api/membership/paypal/capture", requireTutor, async (req, res) => {
+  try {
+    const orderId = cleanText(req.body && req.body.orderId, 120);
+    if (!orderId) return res.status(400).json({ error: "PayPal order reference is required." });
+
+    const found = await pool.query(
+      `SELECT id, package_name, amount_usd, currency, status, membership_id,
+              paypal_capture_id
+       FROM membership_payments
+       WHERE paypal_order_id=$1 AND tutor_id=$2 AND payment_provider='paypal'`,
+      [orderId, req.session.user.id]
+    );
+    if (!found.rows.length) {
+      return res.status(404).json({ error: "PayPal payment record was not found for your account." });
+    }
+    const payment = found.rows[0];
+    if (payment.status === "success" && payment.membership_id) {
+      const membership = await getMembership(req.session.user.id);
+      return res.json({
+        payment: { package_name: payment.package_name, status: "success", currency: "USD",
+          amount_usd: payment.amount_usd, paypal_capture_id: payment.paypal_capture_id },
+        membershipActive: Boolean(membership),
+        membership
+      });
+    }
+    if (payment.status !== "pending") {
+      return res.status(409).json({ error: "This PayPal payment is no longer pending." });
+    }
+
+    const order = await paypalApiRequest(
+      "/v2/checkout/orders/" + encodeURIComponent(orderId),
+      "GET"
+    );
+    const purchaseUnit = Array.isArray(order.purchase_units) ? order.purchase_units[0] : null;
+    if (!purchaseUnit ||
+        String(purchaseUnit.reference_id || "") !== String(payment.id) ||
+        String(purchaseUnit.custom_id || "") !== String(payment.id)) {
+      return res.status(400).json({ error: "The PayPal order does not match this package payment." });
+    }
+
+    const orderAmount = purchaseUnit.amount || {};
+    if (String(orderAmount.currency_code || "") !== "USD" ||
+        Number(orderAmount.value).toFixed(2) !== Number(payment.amount_usd).toFixed(2)) {
+      return res.status(400).json({ error: "The PayPal order amount does not match the selected package." });
+    }
+
+    let capturedOrder = order;
+    if (order.status === "APPROVED") {
+      capturedOrder = await paypalApiRequest(
+        "/v2/checkout/orders/" + encodeURIComponent(orderId) + "/capture",
+        "POST",
+        {},
+        "TE-MEMBERSHIP-" + payment.id + "-CAPTURE"
+      );
+    } else if (order.status !== "COMPLETED") {
+      return res.status(409).json({ error: "PayPal has not approved this payment yet." });
+    }
+
+    const capture = capturedOrder.purchase_units &&
+      capturedOrder.purchase_units[0] &&
+      capturedOrder.purchase_units[0].payments &&
+      capturedOrder.purchase_units[0].payments.captures &&
+      capturedOrder.purchase_units[0].payments.captures[0];
+
+    if (capturedOrder.status !== "COMPLETED" || !capture || capture.status !== "COMPLETED") {
+      return res.status(409).json({ error: "PayPal has not confirmed a completed payment. No package has been activated." });
+    }
+
+    const captureAmount = capture.amount || {};
+    if (String(captureAmount.currency_code || "") !== "USD" ||
+        Number(captureAmount.value).toFixed(2) !== Number(payment.amount_usd).toFixed(2)) {
+      return res.status(400).json({ error: "The captured PayPal amount does not match this package." });
+    }
+
+    await activateVerifiedPayPalPayment(
+      orderId,
+      capture.id,
+      captureAmount.value,
+      captureAmount.currency_code
+    );
+
+    const membership = await getMembership(req.session.user.id);
+    return res.json({
+      payment: {
+        package_name: payment.package_name,
+        status: "success",
+        currency: "USD",
+        amount_usd: payment.amount_usd,
+        paypal_capture_id: capture.id
+      },
+      membershipActive: Boolean(membership),
+      membership
+    });
+  } catch (error) {
+    console.error("PayPal capture error:", error.message);
+    return res.status(error.definitive ? 400 : 503).json({
+      error: error.message || "Unable to verify the PayPal payment. Please check your payment status before retrying."
+    });
+  }
+});
+
+// =====================================================
 // PAYMENT STATUS
 // =====================================================
 
@@ -2737,6 +3139,7 @@ app.use("/api", (req, res) => {
 initDb()
   .then(async () => {
     await ensureMpesaColumns();
+    await ensurePayPalColumns();
     // Recover callbacks that arrived while the service was restarting.
     setInterval(retryPendingMpesaCallbacks, 30000);
     retryPendingMpesaCallbacks();
