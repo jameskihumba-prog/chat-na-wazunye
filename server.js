@@ -249,6 +249,38 @@ function requireLearner(req, res, next) {
   next();
 }
 
+// Approval is checked against the database on every protected action so a
+// stale browser session cannot bypass an administrator's decision.
+async function requireApprovedAccount(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: "Please log in first." });
+  }
+  const email = String(req.session.user.email || "").trim().toLowerCase();
+  if (email === "jameskihumba@gmail.com") return next();
+  try {
+    const result = await pool.query(
+      "SELECT approval_status FROM users WHERE id=$1",
+      [req.session.user.id]
+    );
+    if (!result.rows.length) return res.status(401).json({ error: "Please log in again." });
+    const status = result.rows[0].approval_status || "pending";
+    req.session.user.approval_status = status;
+    if (status !== "approved") {
+      return res.status(403).json({
+        error: status === "rejected"
+          ? "Your account application was not approved. Please contact support."
+          : "Your account is awaiting administrator approval.",
+        approvalRequired: true,
+        approvalStatus: status
+      });
+    }
+    next();
+  } catch (error) {
+    console.error("Account approval check error:", error.message);
+    return res.status(500).json({ error: "Unable to verify account approval." });
+  }
+}
+
 // =====================================================
 // TEACHER SAVED PAYMENT METHODS
 // Private to the signed-in teacher. No default method.
@@ -384,6 +416,7 @@ async function requireActiveTutor(req, res, next) {
     });
   }
 
+  return requireApprovedAccount(req, res, async () => {
   try {
     const result = await pool.query(
       `SELECT id, package_name, expires_at, daily_limit
@@ -414,6 +447,7 @@ async function requireActiveTutor(req, res, next) {
       error: "Unable to verify your membership."
     });
   }
+  });
 }
 
 // =====================================================
@@ -548,7 +582,7 @@ app.post("/api/register", async (req, res) => {
       `INSERT INTO users
        (full_name, email, phone, country, password_hash, role)
        VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, full_name, email, country, role`,
+       RETURNING id, full_name, email, country, role, approval_status`,
       [
         name,
         normalizedEmail,
@@ -604,8 +638,8 @@ app.post("/api/register", async (req, res) => {
     await client.query("COMMIT");
 
     return res.status(201).json({
-      message: "Your Teach & Earn account has been created.",
-      user,
+      message: "Your Teach & Earn account has been created. Your account is awaiting administrator approval.",
+      user: { ...user, approval_status: user.email.toLowerCase() === "jameskihumba@gmail.com" ? "approved" : (user.approval_status || "pending") },
       reward: userRole === "tutor"
         ? {
             amount: 3,
@@ -652,7 +686,7 @@ app.post("/api/login", async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, full_name, email, country, role, password_hash
+      `SELECT id, full_name, email, country, role, password_hash, approval_status
        FROM users
        WHERE email = $1`,
       [email]
@@ -681,7 +715,8 @@ app.post("/api/login", async (req, res) => {
       full_name: user.full_name,
       email: user.email,
       country: user.country,
-      role: user.role
+      role: user.role,
+      approval_status: user.email.toLowerCase() === "jameskihumba@gmail.com" ? "approved" : (user.approval_status || "pending")
     };
 
     req.session.regenerate((sessionError) => {
@@ -808,15 +843,20 @@ app.use("/api/admin", adminRoutes);
 // CURRENT SESSION AND LOGOUT
 // =====================================================
 
-app.get("/api/me", (req, res) => {
+app.get("/api/me", async (req, res) => {
   if (!req.session.user) {
     return res.status(401).json({ error: "Not logged in." });
   }
-
-  return res.json({
-    loggedIn: true,
-    user: req.session.user
-  });
+  try {
+    const email = String(req.session.user.email || "").trim().toLowerCase();
+    const result = await pool.query("SELECT approval_status FROM users WHERE id=$1", [req.session.user.id]);
+    const approvalStatus = email === "jameskihumba@gmail.com" ? "approved" : (result.rows[0]?.approval_status || "pending");
+    req.session.user.approval_status = approvalStatus;
+    return res.json({ loggedIn: true, user: req.session.user });
+  } catch (error) {
+    console.error("Current session approval lookup:", error.message);
+    return res.status(500).json({ error: "Unable to load your account status." });
+  }
 });
 
 app.post("/api/logout", (req, res) => {
@@ -1033,7 +1073,7 @@ app.get(
 // Free feature. The selected teacher receives the request.
 // =====================================================
 
-app.post("/api/learner/lesson-requests", requireLearner, async (req, res) => {
+app.post("/api/learner/lesson-requests", requireLearner, requireApprovedAccount, async (req, res) => {
   const tutorId = validId(req.body && req.body.tutorId);
   const requestedLanguage = cleanText(req.body && req.body.language, 100);
   const learningGoals = cleanText(req.body && req.body.learningGoals, 2000);
@@ -1293,6 +1333,7 @@ app.get(
 app.patch(
   "/api/tutor/lesson-requests/:id",
   requireTutor,
+  requireApprovedAccount,
   async (req, res) => {
     const requestId = validId(req.params.id);
     const status = cleanText(req.body.status, 20).toLowerCase();
@@ -1570,7 +1611,7 @@ app.get("/api/marketplace", async (req, res) => {
 // LEARNER CREATES A REAL MARKETPLACE REQUEST
 // =====================================================
 
-app.post("/api/learner-requests", requireLearner, async (req, res) => {
+app.post("/api/learner-requests", requireLearner, requireApprovedAccount, async (req, res) => {
   try {
     const {
       subject,
@@ -2351,7 +2392,7 @@ async function ensurePayPalColumns() {
 // PACKAGE CHECKOUT - M-PESA STK PUSH
 // =====================================================
 
-app.post("/api/membership/checkout", requireTutor, async (req, res) => {
+app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async (req, res) => {
   let paymentId = null;
   try {
     configCheck();
@@ -2629,7 +2670,7 @@ async function retryPendingMpesaCallbacks() {
 // only after PayPal confirms a completed capture for the expected amount.
 // =====================================================
 
-app.get("/api/membership/paypal/config", requireTutor, (req, res) => {
+app.get("/api/membership/paypal/config", requireTutor, requireApprovedAccount, (req, res) => {
   try {
     const settings = getPayPalSettings();
     return res.json({
@@ -2643,7 +2684,7 @@ app.get("/api/membership/paypal/config", requireTutor, (req, res) => {
   }
 });
 
-app.post("/api/membership/paypal/create-order", requireTutor, async (req, res) => {
+app.post("/api/membership/paypal/create-order", requireTutor, requireApprovedAccount, async (req, res) => {
   let paymentId = null;
   try {
     getPayPalSettings();
@@ -2845,7 +2886,7 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
   }
 }
 
-app.post("/api/membership/paypal/cancel", requireTutor, async (req, res) => {
+app.post("/api/membership/paypal/cancel", requireTutor, requireApprovedAccount, async (req, res) => {
   const orderId = cleanText(req.body && req.body.orderId, 120);
   if (!orderId) return res.status(400).json({ error: "PayPal order reference is required." });
   try {
@@ -2864,7 +2905,7 @@ app.post("/api/membership/paypal/cancel", requireTutor, async (req, res) => {
   }
 });
 
-app.post("/api/membership/paypal/capture", requireTutor, async (req, res) => {
+app.post("/api/membership/paypal/capture", requireTutor, requireApprovedAccount, async (req, res) => {
   try {
     const orderId = cleanText(req.body && req.body.orderId, 120);
     if (!orderId) return res.status(400).json({ error: "PayPal order reference is required." });
@@ -2969,7 +3010,7 @@ app.post("/api/membership/paypal/capture", requireTutor, async (req, res) => {
 // PAYMENT STATUS
 // =====================================================
 
-app.get("/api/membership/payment-status/:checkoutRequestId", requireTutor, async (req, res) => {
+app.get("/api/membership/payment-status/:checkoutRequestId", requireTutor, requireApprovedAccount, async (req, res) => {
   try {
     const checkoutRequestId = cleanText(req.params.checkoutRequestId, 150);
     const result = await pool.query(

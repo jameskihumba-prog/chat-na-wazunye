@@ -664,9 +664,13 @@
         return;
       }
 
-      // Logged-in teacher goes directly to packages.
+      // Pending teachers can browse, but must be approved before packages access.
       if (result.user.role === "tutor") {
-        window.location.assign(PACKAGE_URL);
+        if (result.user.approval_status !== "approved") {
+          window.location.assign("/dashboard.html?approval=" + encodeURIComponent(result.user.approval_status || "pending"));
+        } else {
+          window.location.assign(PACKAGE_URL);
+        }
         return;
       }
 
