@@ -69,6 +69,7 @@ app.get("/api/ads", async (req, res) => {
   const placement = ["homepage", "dashboard"].includes(req.query.placement) ? req.query.placement : null;
   if (!placement) return res.status(400).json({ error: "Invalid advertisement placement." });
   try {
+    await pool.query("UPDATE website_ads SET is_active=FALSE,last_displayed_at=NULL,last_displayed_placement=NULL,updated_at=NOW() WHERE is_active=TRUE AND ends_at IS NOT NULL AND ends_at<=NOW()");
     const result = await pool.query(
       `SELECT id,title,message,link_url,media_url,icon,placements,speed,background,accent,text_color
        FROM website_ads
