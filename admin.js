@@ -86,6 +86,59 @@ router.delete("/ads/:id", async (req, res) => {
 });
 
 
+
+// AI campaign drafting is available only to authenticated administrators.
+const aiDraftWindows = new Map();
+router.post("/ads/draft", async (req, res) => {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: "AI drafting is not configured yet. Add OPENAI_API_KEY to the Render service environment variables." });
+
+  const adminId = String(req.session.user.id);
+  const now = Date.now();
+  const recent = (aiDraftWindows.get(adminId) || []).filter(time => now - time < 10 * 60 * 1000);
+  if (recent.length >= 6) return res.status(429).json({ error: "Please wait a few minutes before drafting another campaign." });
+  recent.push(now);
+  aiDraftWindows.set(adminId, recent);
+
+  const goal = cleanAdText(req.body && req.body.goal, 240);
+  const audience = cleanAdText(req.body && req.body.audience, 240);
+  const offer = cleanAdText(req.body && req.body.offer, 500);
+  const tone = ["exciting", "professional", "friendly", "urgent", "inspiring"].includes(req.body && req.body.tone)
+    ? req.body.tone : "exciting";
+  if (!goal) return res.status(400).json({ error: "Describe what this campaign should achieve." });
+
+  try {
+    const upstream = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "gpt-4.1-mini",
+        instructions: "You write compelling, truthful advertisements for Teach & Earn, a language-learning marketplace connecting language teachers and learners, with a focus on African and Asian languages. Return only valid JSON with keys headline, message, icon, call_to_action. headline must be at most 90 characters; message at most 220 characters and suitable for a scrolling website ticker; icon must be one emoji; call_to_action must be at most 24 characters. Be vivid and persuasive but never invent prices, guarantees, earnings, deadlines, or offers. Do not use people-photo instructions. Use plain text only.",
+        input: "Create one campaign advert. Campaign goal: " + goal + "\nTarget audience: " + (audience || "People interested in language learning") + "\nOffer or details: " + (offer || "No specific offer supplied; promote the platform honestly.") + "\nTone: " + tone + "\nWrite in concise, natural language."
+      })
+    });
+    const payload = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      console.error("AI ad drafting provider error:", upstream.status, payload.error && payload.error.type);
+      return res.status(502).json({ error: "The AI service could not create this draft. Please try again shortly." });
+    }
+    const outputText = (payload.output || []).flatMap(item => item.content || [])
+      .filter(item => item.type === "output_text").map(item => item.text).join("\n").trim();
+    let draft;
+    try { draft = JSON.parse(outputText); } catch (_) { throw new Error("The AI returned an unreadable draft."); }
+    const headline = cleanAdText(draft.headline, 90);
+    const message = cleanAdText(draft.message, 220);
+    const icon = cleanAdText(draft.icon, 12) || "✨";
+    const callToAction = cleanAdText(draft.call_to_action, 24) || "LEARN MORE";
+    if (!headline || !message) throw new Error("The AI returned an incomplete draft.");
+    res.set("Cache-Control", "no-store");
+    return res.json({ draft: { headline, message, icon, call_to_action: callToAction } });
+  } catch (error) {
+    console.error("AI ad drafting error:", error.message);
+    return res.status(502).json({ error: "Unable to create a campaign draft right now. Please try again." });
+  }
+});
+
 router.get("/overview", async (req, res) => {
   try {
     await pool.query("CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
