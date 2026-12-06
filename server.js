@@ -6,6 +6,7 @@ const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
 const adminRoutes = require("./admin");
+const supportRoutes = require("./support");
 
 const PgSession = connectPgSimple(session);
 const app = express();
@@ -120,6 +121,13 @@ app.post("/api/ads/:id/displayed", async (req, res) => {
     console.error("Advertisement display confirmation:", error.message);
     return res.status(500).json({ error: "Unable to confirm advertisement display." });
   }
+});
+
+app.get("/admin-support.html", (req, res, next) => {
+  if (!req.session || !req.session.user) return res.redirect("/login.html?next=%2Fadmin-support.html");
+  return adminRoutes.requireAdmin(req, res, () => {
+    res.sendFile(path.join(__dirname, "public", "admin-support.html"));
+  });
 });
 
 app.get("/admin.html", (req, res, next) => {
@@ -3164,6 +3172,8 @@ app.post(
   }
 );
 
+app.use("/api/support", supportRoutes);
+
 // =====================================================
 // UNKNOWN API ROUTES
 // =====================================================
@@ -3178,10 +3188,29 @@ app.use("/api", (req, res) => {
 // START SERVER
 // =====================================================
 
+async function ensureSupportTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      sender_role VARCHAR(10) NOT NULL CHECK (sender_role IN ('user','admin')),
+      message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 2000),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      read_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS support_messages_user_idx
+      ON support_messages (user_id, created_at, id);
+    CREATE INDEX IF NOT EXISTS support_messages_unread_idx
+      ON support_messages (sender_role, read_at, created_at)
+      WHERE read_at IS NULL;
+  `);
+}
+
 initDb()
   .then(async () => {
     await ensureMpesaColumns();
     await ensurePayPalColumns();
+    await ensureSupportTables();
     // Recover callbacks that arrived while the service was restarting.
     setInterval(retryPendingMpesaCallbacks, 30000);
     retryPendingMpesaCallbacks();
