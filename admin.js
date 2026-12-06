@@ -36,10 +36,11 @@ function cleanAdPayload(body = {}) {
   if (!safeUrl(mediaUrl)) throw new Error("Images must use HTTPS or an uploaded poster.");
   return { title, message, linkUrl: linkUrl || null, mediaUrl: mediaUrl || null,
     icon: cleanAdText(body.icon || "✨", 12), placements, speed, background, accent, textColor,
-    isActive: body.is_active === true, startsAt: body.starts_at || null, endsAt: body.ends_at || null };
+    isActive: body.is_active === true, runDurationHours: [24,72,168].includes(Number(body.run_duration_hours)) ? Number(body.run_duration_hours) : 24 };
 }
 router.get("/ads", async (req, res) => {
   try {
+    await pool.query("UPDATE website_ads SET is_active=FALSE,last_displayed_at=NULL,last_displayed_placement=NULL,updated_at=NOW() WHERE is_active=TRUE AND ends_at IS NOT NULL AND ends_at<=NOW()");
     const result = await pool.query("SELECT * FROM website_ads ORDER BY updated_at DESC, id DESC");
     res.json({ ads: result.rows });
   } catch (error) {
@@ -73,9 +74,9 @@ router.post("/ads", async (req, res) => {
     }
 
     const result = await client.query(
-      `INSERT INTO website_ads (title,message,link_url,media_url,icon,placements,speed,background,accent,text_color,is_active,starts_at,ends_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE,$11,$12) RETURNING *`,
-      [ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.startsAt,ad.endsAt]
+      `INSERT INTO website_ads (title,message,link_url,media_url,icon,placements,speed,background,accent,text_color,is_active,starts_at,ends_at,run_duration_hours)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE,NULL,NULL,$11) RETURNING *`,
+      [ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.runDurationHours]
     );
     await client.query("COMMIT");
     return res.status(201).json({ ad: result.rows[0], duplicate: false });
@@ -96,7 +97,7 @@ router.patch("/ads/:id/status", async (req, res) => {
   if (!Number.isInteger(id) || id < 1 || typeof req.body.is_active !== "boolean") return res.status(400).json({ error: "Invalid advertisement status." });
   try {
     const result = await pool.query(
-      "UPDATE website_ads SET is_active=$2,last_displayed_at=NULL,last_displayed_placement=NULL,updated_at=NOW() WHERE id=$1 RETURNING id,is_active,last_displayed_at",
+      "UPDATE website_ads SET is_active=$2,last_displayed_at=NULL,last_displayed_placement=NULL,ends_at=CASE WHEN $2 THEN NOW()+(COALESCE(run_duration_hours,24)*INTERVAL '1 hour') ELSE ends_at END,updated_at=NOW() WHERE id=$1 RETURNING id,is_active,last_displayed_at,ends_at,run_duration_hours",
       [id, req.body.is_active]
     );
     if (!result.rows.length) return res.status(404).json({ error: "Advertisement not found." });
@@ -112,9 +113,9 @@ router.put("/ads/:id", async (req, res) => {
   try {
     const ad = cleanAdPayload(req.body);
     const result = await pool.query(
-      `UPDATE website_ads SET title=$2,message=$3,link_url=$4,media_url=$5,icon=$6,placements=$7,speed=$8,background=$9,accent=$10,text_color=$11,is_active=FALSE,last_displayed_at=NULL,last_displayed_placement=NULL,starts_at=$12,ends_at=$13,updated_at=NOW()
+      `UPDATE website_ads SET title=$2,message=$3,link_url=$4,media_url=$5,icon=$6,placements=$7,speed=$8,background=$9,accent=$10,text_color=$11,is_active=FALSE,last_displayed_at=NULL,last_displayed_placement=NULL,starts_at=NULL,ends_at=NULL,run_duration_hours=$12,updated_at=NOW()
        WHERE id=$1 AND is_active=FALSE RETURNING *`,
-      [id,ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.startsAt,ad.endsAt]);
+      [id,ad.title,ad.message,ad.linkUrl,ad.mediaUrl,ad.icon,ad.placements,ad.speed,ad.background,ad.accent,ad.textColor,ad.runDurationHours]);
     if (!result.rows.length) {
       const existing = await pool.query("SELECT is_active FROM website_ads WHERE id=$1", [id]);
       if (!existing.rows.length) return res.status(404).json({ error: "Advertisement not found." });
