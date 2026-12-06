@@ -622,7 +622,7 @@ app.post("/api/register", async (req, res) => {
           user.id,
           REWARD_USD,
           "MEMBERSHIP-REWARD-" + user.id,
-          "One-time new teacher membership reward. Locked until first successful package payment."
+          "One-time $3 welcome reward. Locked until the teacher completes a first job and receives verified customer payment."
         ]
       );
 
@@ -645,7 +645,7 @@ app.post("/api/register", async (req, res) => {
             amount: 3,
             currency: "USD",
             status: "locked",
-            message: "Your $3 membership reward is waiting in your wallet. Purchase your first package to unlock withdrawal."
+            message: "Your $3 welcome reward is waiting in your wallet. It becomes withdrawable after your first completed job receives verified customer payment."
           }
         : null
     });
@@ -2520,19 +2520,11 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
       [payment.id, receiptNumber, membershipId]
     );
 
-    // This is a one-time registration reward; only a locked reward is unlocked.
-    await client.query(
-      `UPDATE wallet_transactions SET status='available',
-       description='One-time $3 teacher membership reward. Unlocked after first verified package payment.'
-       WHERE tutor_id=$1 AND transaction_type='membership_reward' AND status='locked'`,
-      [payment.tutor_id]
-    );
-
     await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        VALUES ($1,$2,$3,$4,$5)`,
       [payment.tutor_id, "Membership activated",
-       "Your " + payment.package_name + " membership is active. Your $3 membership reward is now available.",
+       "Your " + payment.package_name + " membership is active. Your $3 welcome reward remains locked until your first completed job receives verified customer payment.",
        "membership_activated", membershipId]
     );
     await client.query("COMMIT");
@@ -2858,20 +2850,12 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
     );
 
     await client.query(
-      `UPDATE wallet_transactions
-       SET status='available',
-           description='One-time $3 teacher membership reward. Unlocked after first verified package payment.'
-       WHERE tutor_id=$1 AND transaction_type='membership_reward' AND status='locked'`,
-      [payment.tutor_id]
-    );
-
-    await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        VALUES ($1,$2,$3,$4,$5)`,
       [
         payment.tutor_id,
         "Membership activated",
-        "Your " + payment.package_name + " membership is active. Your $3 membership reward is now available.",
+        "Your " + payment.package_name + " membership is active. Your $3 welcome reward remains locked until your first completed job receives verified customer payment.",
         "membership_activated",
         membershipId
       ]
