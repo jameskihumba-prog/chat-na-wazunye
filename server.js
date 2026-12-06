@@ -87,6 +87,32 @@ app.get("/api/ads", async (req, res) => {
   }
 });
 
+app.post("/api/ads/:id/displayed", async (req, res) => {
+  const id = Number(req.params.id);
+  const placement = req.body && req.body.placement;
+  if (!Number.isSafeInteger(id) || id < 1 || !["homepage", "dashboard"].includes(placement)) {
+    return res.status(400).json({ error: "Invalid advertisement display confirmation." });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE website_ads
+       SET last_displayed_at=NOW(), last_displayed_placement=$2
+       WHERE id=$1 AND is_active=TRUE
+         AND placements @> ARRAY[$2]::TEXT[]
+         AND (starts_at IS NULL OR starts_at <= NOW())
+         AND (ends_at IS NULL OR ends_at > NOW())
+       RETURNING id,last_displayed_at,last_displayed_placement`,
+      [id, placement]
+    );
+    if (!result.rows.length) return res.status(409).json({ error: "Advertisement is not currently eligible for this placement." });
+    res.set("Cache-Control", "no-store");
+    return res.json({ confirmed: true, display: result.rows[0] });
+  } catch (error) {
+    console.error("Advertisement display confirmation:", error.message);
+    return res.status(500).json({ error: "Unable to confirm advertisement display." });
+  }
+});
+
 app.get("/admin.html", (req, res, next) => {
   if (!req.session || !req.session.user) {
     return res.redirect("/login.html?next=%2Fadmin.html");
