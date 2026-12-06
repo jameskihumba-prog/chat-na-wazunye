@@ -154,7 +154,33 @@ h2 {
 /* ACCOUNT */
 
 .account-tools{display:flex;align-items:center;gap:9px;flex-shrink:0}
-.basic-profile-panel{margin-top:-3px}
+.basic-profile-panel{margin-top:-3px;padding:13px}
+.basic-profile-panel h2{font-size:15px;margin-bottom:5px}
+.basic-profile-panel>.muted{font-size:11px;margin-bottom:9px!important}
+.basic-profile-grid{gap:9px 11px}
+.basic-profile-field label{font-size:11px;margin-bottom:4px}
+.basic-profile-field input{padding:8px 9px;font-size:12px;min-height:36px}
+.basic-profile-actions{gap:7px;margin-top:9px}
+.basic-profile-actions .button{padding:7px 10px;font-size:10px}
+.profile-settings-divider{height:1px;background:var(--border);margin:13px 0}
+.profile-payment-settings{margin-top:2px}
+.profile-payment-settings .payment-panel{padding:0;margin:0;border:0;box-shadow:none;background:transparent}
+.profile-payment-settings .payment-heading h2{font-size:14px}
+.profile-payment-settings .payment-heading p{font-size:10px}
+.profile-payment-settings .payment-icon{width:34px;height:34px;border-radius:10px;font-size:16px}
+.profile-payment-settings .payment-toggle{padding:6px 9px;font-size:10px;border-radius:7px}
+.profile-payment-settings .payment-note{padding:7px 9px;font-size:10px;margin-top:8px}
+.profile-payment-settings .payment-list{gap:7px;margin-top:9px}
+.profile-payment-settings .payment-method-card{padding:9px;border-radius:9px}
+.profile-payment-settings .payment-method-delete{padding:5px 7px;font-size:9px}
+.profile-payment-settings .payment-editor{margin-top:9px;padding:10px;border-radius:10px}
+.profile-payment-settings .payment-fields{gap:8px}
+.profile-payment-settings .payment-field label{font-size:10px;margin-bottom:3px}
+.profile-payment-settings .payment-field input,.profile-payment-settings .payment-field select,.profile-payment-settings .payment-field textarea{min-height:35px;padding:7px 9px;font-size:11px}
+.profile-payment-settings .payment-actions{gap:7px;margin-top:9px}
+.profile-payment-settings .payment-actions .button{padding:7px 9px;font-size:10px}
+@media(max-width:520px){.basic-profile-panel{padding:10px}.basic-profile-grid{gap:8px}.profile-payment-settings .payment-list{grid-template-columns:1fr}}
+
 .basic-profile-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:13px}
 .basic-profile-field{min-width:0}
 .basic-profile-field label{display:block;color:var(--dark);font-size:12px;font-weight:700;margin-bottom:5px}
@@ -1113,6 +1139,35 @@ footer {
         <span class="muted" id="basicProfileStatus" role="status" aria-live="polite"></span>
       </div>
     </form>
+    <div class="profile-payment-settings" id="profilePaymentSettings" hidden>
+      <div class="profile-settings-divider"></div>
+      <section class="payment-panel" id="paymentMethodsPanel">
+      <div class="payment-heading">
+        <div class="payment-heading-copy">
+          <div class="payment-icon">🌐</div>
+          <div><h2>Payment Methods</h2><p>Save the ways you want to receive your earnings.</p></div>
+        </div>
+        <button class="button secondary payment-toggle" type="button" id="togglePaymentEditor" aria-expanded="false" aria-controls="paymentEditor">＋ Add method</button>
+      </div>
+      <div class="payment-note">You can save more than one method. None is set as default — choose your preferred method when requesting a withdrawal. Saving details does not send money automatically.</div>
+      <div id="paymentMethodsList" class="payment-list"><div class="payment-empty">Loading your saved payment methods...</div></div>
+      <div class="payment-editor" id="paymentEditor" hidden>
+        <form id="paymentMethodForm">
+          <div class="payment-fields">
+            <div class="payment-field full"><label for="paymentMethodType">Payment method</label><select id="paymentMethodType" required>
+              <option value="">Choose a method</option>
+              <option value="paypal">PayPal</option><option value="wise">Wise</option><option value="payoneer">Payoneer</option><option value="skrill">Skrill</option>
+              <option value="international_bank">International bank transfer</option><option value="international_mobile_money">International mobile money</option><option value="mpesa">M-Pesa</option>
+              <option value="bitcoin">Bitcoin</option><option value="usdt_trc20">USDT (TRC20)</option><option value="usdt_erc20">USDT (ERC20)</option><option value="usdc">USDC</option>
+            </select></div>
+            <div id="paymentDynamicFields" class="payment-fields full"></div>
+          </div>
+          <div class="payment-actions"><button class="button" id="savePaymentMethod" type="submit">Save payment method</button><button class="button secondary" id="cancelPaymentEditor" type="button">Cancel</button><span id="paymentMethodStatus" class="muted" role="status" aria-live="polite"></span></div>
+        </form>
+      </div>
+      </section>
+    </div>
+
   </section>
 
   <!-- LEARNER DASHBOARD -->
@@ -1322,33 +1377,6 @@ footer {
       <span class="marketplace-arrow">➜</span>
     </a>
 
-
-    <!-- PAYMENT METHODS -->
-    <section class="panel payment-panel" id="paymentMethodsPanel">
-      <div class="payment-heading">
-        <div class="payment-heading-copy">
-          <div class="payment-icon">🌐</div>
-          <div><h2>Payment Methods</h2><p>Save the ways you want to receive your earnings.</p></div>
-        </div>
-        <button class="button secondary payment-toggle" type="button" id="togglePaymentEditor" aria-expanded="false" aria-controls="paymentEditor">＋ Add method</button>
-      </div>
-      <div class="payment-note">You can save more than one method. None is set as default — choose your preferred method when requesting a withdrawal. Saving details does not send money automatically.</div>
-      <div id="paymentMethodsList" class="payment-list"><div class="payment-empty">Loading your saved payment methods...</div></div>
-      <div class="payment-editor" id="paymentEditor" hidden>
-        <form id="paymentMethodForm">
-          <div class="payment-fields">
-            <div class="payment-field full"><label for="paymentMethodType">Payment method</label><select id="paymentMethodType" required>
-              <option value="">Choose a method</option>
-              <option value="paypal">PayPal</option><option value="wise">Wise</option><option value="payoneer">Payoneer</option><option value="skrill">Skrill</option>
-              <option value="international_bank">International bank transfer</option><option value="international_mobile_money">International mobile money</option><option value="mpesa">M-Pesa</option>
-              <option value="bitcoin">Bitcoin</option><option value="usdt_trc20">USDT (TRC20)</option><option value="usdt_erc20">USDT (ERC20)</option><option value="usdc">USDC</option>
-            </select></div>
-            <div id="paymentDynamicFields" class="payment-fields full"></div>
-          </div>
-          <div class="payment-actions"><button class="button" id="savePaymentMethod" type="submit">Save payment method</button><button class="button secondary" id="cancelPaymentEditor" type="button">Cancel</button><span id="paymentMethodStatus" class="muted" role="status" aria-live="polite"></span></div>
-        </form>
-      </div>
-    </section>
 
     <!-- TRANSACTIONS -->
 
@@ -1664,6 +1692,7 @@ function showLearnerDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = true;
   document.getElementById("learnerDashboard").hidden = false;
   document.getElementById("teacherDashboard").hidden = true;
+  document.getElementById("profilePaymentSettings").hidden = true;
 
   renderAccount(user, "learner");
   loadBasicProfile("learner");
@@ -1674,6 +1703,7 @@ function showTeacherDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = false;
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherDashboard").hidden = false;
+  document.getElementById("profilePaymentSettings").hidden = false;
 
   renderAccount(user, "tutor");
   loadBasicProfile("tutor");
