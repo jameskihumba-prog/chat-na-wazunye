@@ -1262,6 +1262,49 @@ footer {
   }
 }
 
+
+/* Give Languages and Payment methods full-width, easy-to-tap tabs.
+   Their expanded content opens as a full-screen green detail view. */
+.profile-edit-tabs{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.profile-edit-tab:nth-child(2),
+.profile-edit-tab:nth-child(4){
+  grid-column:1 / -1;
+}
+.profile-edit-tab:nth-child(2)>summary,
+.profile-edit-tab:nth-child(4)>summary{
+  min-height:76px;
+  width:100%;
+  padding:14px 18px;
+  font-size:15px;
+}
+.profile-edit-tab:nth-child(2) .profile-tab-icon,
+.profile-edit-tab:nth-child(4) .profile-tab-icon{
+  width:42px;
+  height:42px;
+  font-size:20px;
+}
+.profile-edit-tab.is-detail-screen{
+  width:100vw;
+  max-width:100vw;
+}
+.profile-edit-tab.is-detail-screen .profile-tab-content{
+  width:100%;
+  max-width:none;
+}
+@media(max-width:520px){
+  .profile-edit-tabs{grid-template-columns:1fr}
+  .profile-edit-tab:nth-child(2),
+  .profile-edit-tab:nth-child(4){grid-column:1}
+  .profile-edit-tab:nth-child(2)>summary,
+  .profile-edit-tab:nth-child(4)>summary{
+    min-height:72px;
+    padding:12px 14px;
+    font-size:14px;
+  }
+}
+
 </style>
 </head>
 
@@ -2460,12 +2503,9 @@ document.getElementById("logoutButton").addEventListener(
   }
 );
 
-/* START */
 
-loadDashboard();
-</script>
-<script src="/userbar.js" defer>
-/* Expand detailed profile sections to a full-screen editor without resizing their tabs. */
+/* Open Languages, Availability and Payment methods in a full-screen detail view.
+   Keep the tab triggers at their normal size when the detail view is closed. */
 document.querySelectorAll("#basicProfilePanel .profile-edit-tab").forEach(tab => {
   const summary = tab.querySelector(":scope > summary");
   if (!summary) return;
@@ -2489,7 +2529,11 @@ document.addEventListener("keydown", event => {
   }
 });
 
+/* START */
+
+loadDashboard();
 </script>
+<script src="/userbar.js" defer>
 
 </body>
 </html>
