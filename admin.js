@@ -231,7 +231,7 @@ router.get("/analytics", async (req, res) => {
     const [registrations, requests, revenue, countries, languages, visitTotals, visitsByDay, popularPages] = await Promise.all([
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(u.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN users u ON u.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(r.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN tutor_lesson_requests r ON r.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
-      pool.query("SELECT COALESCE(SUM(amount_kes),0)::numeric AS total_kes, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending FROM membership_payments"),
+      pool.query("SELECT COALESCE(SUM(amount_kes) FILTER (WHERE currency='KES'),0)::numeric AS total_kes, COALESCE(SUM(amount_usd) FILTER (WHERE currency='USD'),0)::numeric AS total_usd, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending FROM membership_payments"),
       pool.query("SELECT COALESCE(country,'Not provided') AS label, COUNT(*)::int AS count FROM users GROUP BY country ORDER BY count DESC LIMIT 8"),
       pool.query("SELECT language AS label, COUNT(*)::int AS count FROM tutor_lesson_requests GROUP BY language ORDER BY count DESC LIMIT 8"),
       pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 FROM website_page_views"),
@@ -334,7 +334,7 @@ router.get("/payments", async (req, res) => {
   try {
     const [lessonPayments, membershipPayments] = await Promise.all([
       pool.query("SELECT p.id,p.amount,p.currency,p.status,p.payment_reference,p.created_at,l.full_name AS learner_name,t.full_name AS tutor_name FROM payments p LEFT JOIN users l ON l.id=p.payer_id LEFT JOIN users t ON t.id=p.tutor_id ORDER BY p.created_at DESC LIMIT 300"),
-      pool.query("SELECT mp.id,mp.package_name,mp.amount_kes,mp.phone,mp.status,mp.mpesa_receipt_number,mp.created_at,mp.verified_at,u.full_name AS tutor_name,u.email AS tutor_email FROM membership_payments mp LEFT JOIN users u ON u.id=mp.tutor_id ORDER BY mp.created_at DESC LIMIT 300")
+      pool.query("SELECT mp.id,mp.package_name,CASE WHEN mp.currency='USD' THEN mp.amount_usd ELSE mp.amount_kes END AS amount,mp.amount_kes,mp.amount_usd,mp.currency,mp.payment_provider,mp.phone,mp.status,mp.mpesa_receipt_number,mp.paypal_order_id,mp.paypal_capture_id,mp.created_at,mp.verified_at,u.full_name AS tutor_name,u.email AS tutor_email FROM membership_payments mp LEFT JOIN users u ON u.id=mp.tutor_id ORDER BY mp.created_at DESC LIMIT 300")
     ]);
     res.json({ lessonPayments: lessonPayments.rows, membershipPayments: membershipPayments.rows });
   } catch (error) { console.error("Admin payments:", error.message); res.status(500).json({ error: "Unable to load payment records." }); }
