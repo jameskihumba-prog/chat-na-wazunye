@@ -2392,7 +2392,7 @@ async function ensurePayPalColumns() {
 // PACKAGE CHECKOUT - M-PESA STK PUSH
 // =====================================================
 
-app.post("/api/membership/checkout", requireTutor, async (req, res) => {
+app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async (req, res) => {
   let paymentId = null;
   try {
     configCheck();
@@ -2670,7 +2670,7 @@ async function retryPendingMpesaCallbacks() {
 // only after PayPal confirms a completed capture for the expected amount.
 // =====================================================
 
-app.get("/api/membership/paypal/config", requireTutor, (req, res) => {
+app.get("/api/membership/paypal/config", requireTutor, requireApprovedAccount, (req, res) => {
   try {
     const settings = getPayPalSettings();
     return res.json({
@@ -2684,7 +2684,7 @@ app.get("/api/membership/paypal/config", requireTutor, (req, res) => {
   }
 });
 
-app.post("/api/membership/paypal/create-order", requireTutor, async (req, res) => {
+app.post("/api/membership/paypal/create-order", requireTutor, requireApprovedAccount, async (req, res) => {
   let paymentId = null;
   try {
     getPayPalSettings();
@@ -2886,7 +2886,7 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
   }
 }
 
-app.post("/api/membership/paypal/cancel", requireTutor, async (req, res) => {
+app.post("/api/membership/paypal/cancel", requireTutor, requireApprovedAccount, async (req, res) => {
   const orderId = cleanText(req.body && req.body.orderId, 120);
   if (!orderId) return res.status(400).json({ error: "PayPal order reference is required." });
   try {
@@ -2905,7 +2905,7 @@ app.post("/api/membership/paypal/cancel", requireTutor, async (req, res) => {
   }
 });
 
-app.post("/api/membership/paypal/capture", requireTutor, async (req, res) => {
+app.post("/api/membership/paypal/capture", requireTutor, requireApprovedAccount, async (req, res) => {
   try {
     const orderId = cleanText(req.body && req.body.orderId, 120);
     if (!orderId) return res.status(400).json({ error: "PayPal order reference is required." });
@@ -3010,7 +3010,7 @@ app.post("/api/membership/paypal/capture", requireTutor, async (req, res) => {
 // PAYMENT STATUS
 // =====================================================
 
-app.get("/api/membership/payment-status/:checkoutRequestId", requireTutor, async (req, res) => {
+app.get("/api/membership/payment-status/:checkoutRequestId", requireTutor, requireApprovedAccount, async (req, res) => {
   try {
     const checkoutRequestId = cleanText(req.params.checkoutRequestId, 150);
     const result = await pool.query(
