@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06452f">
+<title>Private Dashboard Preview | Teach &amp; Earn</title>
+<style>
+:root{color-scheme:light;--green:#087b50;--dark:#06452f;--gold:#e7b64b;--muted:#66766d;--line:#e1ebe5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 16px;background:linear-gradient(145deg,#eef7f1,#f7faf8);font-family:Arial,Helvetica,sans-serif;color:#18372b}
+main{width:min(100%,620px);margin:6vh auto 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{font-size:22px;font-weight:800;color:var(--dark)}.brand span{color:var(--gold)}
+.private{font-size:11px;font-weight:800;letter-spacing:.04em;color:#17633a;background:#e0f4e7;border-radius:999px;padding:7px 10px}
+h1{font-size:clamp(25px,6vw,34px);line-height:1.15;color:var(--dark);margin:0 0 9px}
+.intro{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 22px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin:13px 0;box-shadow:0 8px 24px rgba(15,60,39,.06)}
+.panel h2{font-size:18px;color:var(--dark);margin:0 0 7px}
+.panel p{font-size:13px;line-height:1.55;color:var(--muted);margin:0 0 16px}
+a.button{display:flex;align-items:center;justify-content:center;min-height:48px;padding:12px 16px;border-radius:11px;background:linear-gradient(110deg,#087b50,#06452f);color:white;text-decoration:none;font-size:14px;font-weight:800}
+a.button:focus-visible{outline:3px solid #e7b64b;outline-offset:3px}
+.note{font-size:12px;line-height:1.6;color:var(--muted);padding:4px 2px}
+@media(max-width:420px){body{padding:17px 12px}main{margin-top:3vh}.panel{padding:16px}.brand{font-size:19px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Teach <span>&amp;</span> Earn</div><div class="private">PRIVATE ADMIN PREVIEW</div></header>
+<h1>Dashboard Preview</h1>
+<p class="intro">This private page is for reviewing the platform while improvements are being prepared. Your existing public dashboards remain unchanged.</p>
+<section class="panel">
+<h2>Teacher Dashboard</h2>
+<p>Open the current Teacher Dashboard. It has not been redesigned or modified as part of this preview-page change.</p>
+<a class="button" href="/dashboard.html">Open Teacher Dashboard</a>
+</section>
+<section class="panel">
+<h2>Admin Dashboard</h2>
+<p>Continue to the existing administration area to manage Teach &amp; Earn.</p>
+<a class="button" href="/admin.html">Open Admin Dashboard</a>
+</section>
+<p class="note">Access to this preview page is checked by the server and limited to the platform owner account.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Learning Templates | Teach &amp; Earn</title>
+<style>
+:root{--green:#087b50;--dark:#06452f;--gold:#e7b64b;--text:#18372b;--muted:#718078;--border:#e1eae4;--bg:#f5faf6}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{background:#fff;padding:13px max(16px,calc((100% - 980px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center;box-shadow:0 2px 12px #0000000b}
+.brand{font-weight:900;font-size:20px;color:var(--dark)}.brand span{color:var(--gold)}a{color:var(--green);font-weight:700;text-decoration:none}
+main{width:min(100% - 28px,980px);margin:22px auto 48px}.hero{background:linear-gradient(120deg,#063e2c,#087b50,#15a878);color:white;padding:24px;border-radius:16px;margin-bottom:16px}
+h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px}.hero p{margin:0;color:#e1f2e8;font-size:14px}
+.panel{background:#fff;border:1px solid var(--border);border-radius:14px;padding:17px;margin:14px 0}
+h2{font-size:18px;color:var(--dark);margin:0 0 12px}.row{display:flex;gap:12px;flex-wrap:wrap}.field{flex:1;min-width:190px}
+label{display:block;font-size:12px;font-weight:800;margin:0 0 5px;color:var(--dark)}
+input,select,textarea{width:100%;border:1px solid #ccd9d0;border-radius:9px;padding:11px;font:inherit;font-size:14px;color:var(--text);background:#fff}
+textarea{min-height:76px;resize:vertical}.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--green);color:white;font-weight:800;font-size:13px;cursor:pointer}
+.btn.secondary{background:#e8f4ec;color:var(--dark)}.btn:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.lesson{border:1px solid var(--border);border-radius:12px;padding:14px;margin:12px 0;background:#fcfefc}
+.lesson-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}.lesson h3{font-size:15px;margin:0;color:var(--dark)}.duration{font-size:11px;font-weight:900;background:#e5f5eb;color:#17633a;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.lesson-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lesson-fields .wide{grid-column:1/-1}
+.saved-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding:12px 0}.saved-item:first-child{border-top:0}
+.muted{font-size:12px;color:var(--muted)}.notice{font-size:13px;padding:11px;border-radius:9px;background:#fff8e8;color:#765619;margin-top:10px}
+#status{font-size:13px;margin-top:10px;min-height:20px;color:var(--dark)}
+@media(max-width:620px){header{padding:12px 15px}.hero{padding:20px}.lesson-fields{grid-template-columns:1fr}.lesson-fields .wide{grid-column:auto}.saved-item{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><div class="brand">Teach <span>&amp;</span> Earn</div><a href="/teacher-learning-hub.html">← Learning Hub</a></header>
+<main>
+<section class="hero"><h1>Ready-made Learning Templates</h1><p>Build a five-lesson language course. Every lesson is planned for exactly 60 minutes.</p></section>
+<section class="panel" id="editorPanel">
+<h2>Start a learning course</h2>
+<div class="row">
+<div class="field"><label for="template">Course template</label><select id="template"><option value="foundations">Beginner Foundations</option><option value="conversation">Everyday Conversation</option><option value="fluency">Intermediate Fluency</option></select></div>
+<div class="field"><label for="language">Language</label><input id="language" maxlength="80" placeholder="e.g. Swahili, Kikuyu, Zulu, Chinese"></div>
+<div class="field"><label for="level">Learner level</label><select id="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+</div>
+<div class="field" style="margin-top:12px"><label for="courseTitle">Course title</label><input id="courseTitle" maxlength="120" placeholder="e.g. Beginner Swahili — First Conversations"></div>
+<div class="notice">Course structure: 5 lessons × 60 minutes = 5 hours of guided learning. Adjust the lesson content to suit the learner, while keeping each lesson one hour.</div>
+<div id="lessons"></div>
+<div class="actions"><button class="btn" id="saveBtn" type="button">Save lesson plan</button><button class="btn secondary" id="newBtn" type="button">Start new plan</button></div>
+<div id="status" role="status" aria-live="polite"></div>
+</section>
+<section class="panel"><h2>My saved lesson plans</h2><p class="muted">Load a saved plan to reuse or edit it.</p><div id="savedPlans" class="muted">Loading saved plans…</div></section>
+</main>
+<script>
+const templates={
+foundations:[
+["Greetings and introductions","Greet someone and introduce yourself using simple phrases.","10 min: review; 15 min: model greetings; 20 min: paired introductions; 10 min: role-play; 5 min: recap.","Learner gives a greeting and introduces themselves.","Practise five greetings and a short self-introduction."],
+["Pronunciation and useful sounds","Recognise and pronounce key sounds and syllables in the language.","10 min: warm-up; 15 min: sound demonstration; 20 min: repetition and minimal pairs; 10 min: guided reading aloud; 5 min: recap.","Learner reads a short list of words clearly.","Record or practise ten words aloud."],
+["Everyday words and simple sentences","Use common words to build simple meaningful sentences.","10 min: recall; 15 min: vocabulary; 20 min: sentence building; 10 min: question-and-answer practice; 5 min: recap.","Learner makes five simple sentences.","Write or say five new sentences."],
+["Asking and answering questions","Ask and answer basic questions about people and daily life.","10 min: review; 15 min: question patterns; 20 min: interview practice; 10 min: speaking task; 5 min: recap.","Learner asks and answers five basic questions.","Prepare answers to five everyday questions."],
+["Everyday conversation review","Hold a short conversation using the language from lessons 1–4.","10 min: warm-up; 15 min: useful phrases; 20 min: conversation role-play; 10 min: final speaking task; 5 min: feedback.","Complete a short conversation with minimal prompting.","Practise the conversation and note three goals for the next course."]
+],
+conversation:[
+["Meeting people","Start, maintain and close a polite everyday conversation.","10 min: warm-up; 15 min: conversation phrases; 20 min: introductions role-play; 10 min: feedback; 5 min: recap.","Complete a two-minute introduction conversation.","Practise an introduction and greeting."],
+["Family, home and community","Describe family members, home and familiar places.","10 min: review; 15 min: vocabulary; 20 min: guided descriptions; 10 min: questions; 5 min: recap.","Describe a familiar person or place in five sentences.","Prepare a short description of home or family."],
+["Shopping and common services","Ask about prices, quantities and basic services.","10 min: warm-up; 15 min: useful expressions; 20 min: shop role-play; 10 min: listening task; 5 min: recap.","Complete a simple buying-and-selling role-play.","Practise a shopping dialogue."],
+["Directions, time and plans","Ask for directions, discuss time and make simple plans.","10 min: review; 15 min: key phrases; 20 min: map and schedule activity; 10 min: role-play; 5 min: recap.","Ask for and give simple directions and make a plan.","Describe a plan for the coming week."],
+["Real-life conversation practice","Combine familiar topics in a natural conversation.","10 min: warm-up; 15 min: conversation strategies; 20 min: scenario practice; 10 min: assessment; 5 min: feedback.","Hold a guided conversation covering at least three topics.","Review vocabulary and record areas to improve."]
+],
+fluency:[
+["Expressing opinions","State an opinion and support it with simple reasons.","10 min: warm-up; 15 min: opinion phrases; 20 min: guided discussion; 10 min: feedback; 5 min: recap.","Give an opinion with two supporting reasons.","Prepare a short opinion on a familiar topic."],
+["Narrating past experiences","Describe past events in a clear sequence.","10 min: review; 15 min: time expressions; 20 min: storytelling; 10 min: follow-up questions; 5 min: recap.","Tell a short story in a logical sequence.","Prepare a one-minute personal story."],
+["Solving everyday problems","Explain a problem and suggest practical solutions.","10 min: warm-up; 15 min: useful vocabulary; 20 min: problem-solving role-play; 10 min: discussion; 5 min: recap.","Explain a scenario and suggest two solutions.","Practise phrases for asking for help."],
+["Listening for detail","Understand key information and respond to follow-up questions.","10 min: prediction; 15 min: listening strategy; 20 min: listening and notes; 10 min: response task; 5 min: recap.","Summarise a short spoken message and answer questions.","Listen to a short clip or speaker and note key points."],
+["Fluent conversation assessment","Use learned language confidently across familiar situations.","10 min: warm-up; 15 min: review; 20 min: extended conversation; 10 min: assessment; 5 min: next steps.","Complete an extended conversation and self-assess progress.","Set three personal language-learning goals."]
+]};
+let editingId=null;
+const $=id=>document.getElementById(id);
+function renderLessons(items){
+ $("lessons").innerHTML="";
+ items.forEach((item,index)=>{
+  const card=document.createElement("article");card.className="lesson";
+  const fields=[["title","Lesson title",item[0]],["objectives","Learning objectives",item[1]],["activities","Teaching activities (60 minutes total)",item[2]],["assessment","Short assessment",item[3]],["homework","Practice before next lesson",item[4]]];
+  card.innerHTML='<div class="lesson-head"><h3>Lesson '+(index+1)+'</h3><span class="duration">60 minutes</span></div><div class="lesson-fields"></div>';
+  const grid=card.querySelector(".lesson-fields");
+  fields.forEach(([key,label,value])=>{
+   const wrap=document.createElement("div");if(key!=="title")wrap.className="wide";
+   const lab=document.createElement("label");lab.textContent=label;
+   const input=key==="title"?document.createElement("input"):document.createElement("textarea");
+   input.dataset.field=key;input.value=value;input.maxLength=key==="title"?160:1200;
+   wrap.append(lab,input);grid.append(wrap);
+  });
+  $("lessons").append(card);
+ });
+}
+function currentLessons(){return [...document.querySelectorAll(".lesson")].map(card=>{
+ const result={durationMinutes:60};card.querySelectorAll("[data-field]").forEach(el=>result[el.dataset.field]=el.value.trim());return result;
+});}
+function loadTemplate(){
+ const key=$("template").value, items=templates[key];
+ $("level").value=key==="fluency"?"Intermediate":"Beginner";
+ $("courseTitle").value=($("language").value.trim()||"Language")+" — "+$("template").selectedOptions[0].text;
+ renderLessons(items);editingId=null;$("status").textContent="";
+}
+$("template").addEventListener("change",loadTemplate);
+$("language").addEventListener("input",()=>{if(!editingId)$("courseTitle").value=($("language").value.trim()||"Language")+" — "+$("template").selectedOptions[0].text;});
+$("newBtn").addEventListener("click",()=>{editingId=null;$("template").value="foundations";$("language").value="";loadTemplate();});
+async function api(url,options={}){
+ const response=await fetch(url,{credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},...options});
+ const data=await response.json().catch(()=>({error:"Unexpected server response."}));
+ if(response.status===401){location.href="/login.html";throw new Error("Please log in.");}
+ if(response.status===402){location.href="/packages.html?required=teacher-learning-templates";throw new Error("An active package is required.");}
+ if(response.status===403){location.href="/packages.html?required=premium-learning-templates";throw new Error(data.error||"Premium package required.");}
+ if(!response.ok)throw new Error(data.error||"Request failed.");
+ return data;
+}
+async function loadSaved(){
+ try{
+  const data=await api("/api/tutor/learning-templates/plans");
+  const root=$("savedPlans");root.innerHTML="";
+  if(!data.plans.length){root.textContent="You have not saved any lesson plans yet.";return;}
+  data.plans.forEach(plan=>{
+   const row=document.createElement("div");row.className="saved-item";
+   const info=document.createElement("div");const title=document.createElement("strong");title.textContent=plan.title;
+   const meta=document.createElement("div");meta.className="muted";meta.textContent=plan.language+" · "+plan.level+" · 5 lessons";
+   info.append(title,meta);const button=document.createElement("button");button.className="btn secondary";button.type="button";button.textContent="Load and edit";
+   button.addEventListener("click",()=>loadPlan(plan));row.append(info,button);root.append(row);
+  });
+ }catch(error){$("savedPlans").textContent=error.message;}
+}
+function loadPlan(plan){
+ editingId=plan.id;$("courseTitle").value=plan.title;$("language").value=plan.language;$("level").value=plan.level;
+ $("template").value=plan.templateKey in templates?plan.templateKey:"foundations";
+ renderLessons(plan.lessons.map(lesson=>[lesson.title,lesson.objectives,lesson.activities,lesson.assessment,lesson.homework]));
+ $("status").textContent="Saved plan loaded. Edit it and save your changes.";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+$("saveBtn").addEventListener("click",async()=>{
+ const title=$("courseTitle").value.trim(),language=$("language").value.trim(),lessons=currentLessons();
+ if(!title||!language){$("status").textContent="Enter a course title and language first.";return;}
+ if(lessons.length!==5||lessons.some(l=>!l.title||!l.objectives||!l.activities||!l.assessment||!l.homework)){ $("status").textContent="Complete all fields in all five lessons before saving.";return;}
+ const button=$("saveBtn");button.disabled=true;$("status").textContent="Saving your lesson plan…";
+ try{
+  const result=await api("/api/tutor/learning-templates/plans",{method:"POST",body:JSON.stringify({id:editingId,title,language,level:$("level").value,templateKey:$("template").value,lessons})});
+  editingId=result.plan.id;$("status").textContent="Lesson plan saved. You can load it again from My saved lesson plans.";
+  await loadSaved();
+ }catch(error){$("status").textContent=error.message;}
+ finally{button.disabled=false;}
+});
+loadTemplate();loadSaved();
+</script></body></html>

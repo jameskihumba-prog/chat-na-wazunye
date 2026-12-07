@@ -6,6 +6,7 @@ const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
 const { createRegisteredAccount } = require("./register-account");
+const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const adminRoutes = require("./admin");
 const supportRoutes = require("./support");
 
@@ -131,6 +132,22 @@ app.get("/admin-support.html", (req, res, next) => {
   });
 });
 
+app.get("/admin-preview.html", (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fadmin-preview.html");
+  }
+
+  const email = String(req.session.user.email || "").trim().toLowerCase();
+  if (email !== String(SPECIAL_OWNER_EMAIL).trim().toLowerCase()) {
+    return res.status(403).send("You are not authorised to access the private dashboard preview.");
+  }
+
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+  return res.sendFile(path.join(__dirname, "public", "admin-preview.html"));
+});
+
 app.get("/admin.html", (req, res, next) => {
   if (!req.session || !req.session.user) {
     return res.redirect("/login.html?next=%2Fadmin.html");
@@ -196,6 +213,52 @@ app.use(async (req, res, next) => {
   } catch (err) {
     console.error("Website analytics unavailable:", err.message);
     next();
+  }
+});
+
+// Teacher Learning Hub: only teachers with a currently active, verified package may enter.
+app.get("/teacher-learning-hub.html", async (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fteacher-learning-hub.html");
+  }
+  if (req.session.user.role !== "tutor") {
+    return res.status(403).send("Only teacher accounts can access the Teacher Learning Hub.");
+  }
+
+  try {
+    const membership = await getMembership(req.session.user.id);
+    if (!membership) {
+      return res.redirect("/packages.html?required=teacher-learning-hub");
+    }
+
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.set("Pragma", "no-cache");
+    res.set("Expires", "0");
+    return res.sendFile(path.join(__dirname, "public", "teacher-learning-hub.html"));
+  } catch (error) {
+    console.error("Teacher Learning Hub access check:", error.message);
+    return res.status(500).send("Unable to verify your package. Please try again.");
+  }
+});
+
+app.get("/teacher-learning-templates.html", async (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fteacher-learning-templates.html");
+  }
+  if (req.session.user.role !== "tutor") {
+    return res.status(403).send("Only teacher accounts can access Learning Templates.");
+  }
+  try {
+    const membership = await getMembership(req.session.user.id);
+    if (!membership) return res.redirect("/packages.html?required=teacher-learning-hub");
+    if (String(membership.package_name || "").trim().toLowerCase() !== "premium") {
+      return res.redirect("/packages.html?required=premium-learning-templates");
+    }
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.sendFile(path.join(__dirname, "public", "teacher-learning-templates.html"));
+  } catch (error) {
+    console.error("Learning Templates page access check:", error.message);
+    return res.status(500).send("Unable to verify your package. Please try again.");
   }
 });
 
@@ -462,6 +525,18 @@ async function requireActiveTutor(req, res, next) {
       error: "Unable to verify your membership."
     });
   }
+  });
+}
+
+async function requirePremiumTutor(req, res, next) {
+  return requireActiveTutor(req, res, () => {
+    if (String(req.membership.package_name || "").trim().toLowerCase() !== "premium") {
+      return res.status(403).json({
+        error: "Ready-made Learning Templates are available with the Premium package.",
+        redirectTo: "/packages.html?required=premium-learning-templates"
+      });
+    }
+    return next();
   });
 }
 
@@ -2137,6 +2212,109 @@ app.get("/api/tutor/dashboard", requireTutor, async (req, res) => {
   }
 });
 
+// Teacher Learning Hub membership and Premium feature access.
+app.get("/api/tutor/learning-hub", requireActiveTutor, (req, res) => {
+  const membership = req.membership;
+  const premiumAccess =
+    String(membership.package_name || "").trim().toLowerCase() === "premium";
+
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    membership: {
+      packageName: membership.package_name,
+      expiresAt: membership.expires_at
+    },
+    premiumAccess
+  });
+});
+
+// Premium-only saved lesson plans. Every plan belongs to its creating teacher.
+app.get("/api/tutor/learning-templates/plans", requirePremiumTutor, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, title, language, level, template_key AS "templateKey",
+              lessons, created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM tutor_lesson_plans
+       WHERE tutor_id = $1
+       ORDER BY updated_at DESC, id DESC`,
+      [req.session.user.id]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ plans: result.rows });
+  } catch (error) {
+    console.error("Load teacher lesson plans:", error.message);
+    return res.status(500).json({ error: "Unable to load saved lesson plans." });
+  }
+});
+
+app.post("/api/tutor/learning-templates/plans", requirePremiumTutor, async (req, res) => {
+  const body = req.body || {};
+  const title = cleanText(body.title, 120);
+  const language = cleanText(body.language, 80);
+  const level = cleanText(body.level, 20);
+  const templateKey = cleanText(body.templateKey, 30);
+  const lessons = body.lessons;
+  const allowedLevels = ["Beginner", "Intermediate", "Advanced"];
+  const allowedTemplates = ["foundations", "conversation", "fluency"];
+  if (!title || !language || !allowedLevels.includes(level) ||
+      !allowedTemplates.includes(templateKey) || !Array.isArray(lessons) ||
+      lessons.length !== 5) {
+    return res.status(400).json({ error: "Provide a title, language, level and exactly five lessons." });
+  }
+
+  const cleanedLessons = [];
+  for (const lesson of lessons) {
+    if (!lesson || typeof lesson !== "object" || Array.isArray(lesson) ||
+        Number(lesson.durationMinutes) !== 60) {
+      return res.status(400).json({ error: "Each lesson must be a valid 60-minute lesson." });
+    }
+    const cleaned = {
+      durationMinutes: 60,
+      title: cleanText(lesson.title, 160),
+      objectives: cleanText(lesson.objectives, 1200),
+      activities: cleanText(lesson.activities, 1200),
+      assessment: cleanText(lesson.assessment, 1200),
+      homework: cleanText(lesson.homework, 1200)
+    };
+    if (Object.entries(cleaned).some(([key, value]) => key !== "durationMinutes" && !value)) {
+      return res.status(400).json({ error: "Complete every field in all five lessons." });
+    }
+    cleanedLessons.push(cleaned);
+  }
+
+  try {
+    let result;
+    if (body.id !== undefined && body.id !== null && body.id !== "") {
+      const planId = validId(body.id);
+      if (!planId) return res.status(400).json({ error: "Invalid saved lesson plan." });
+      result = await pool.query(
+        `UPDATE tutor_lesson_plans
+         SET title=$1, language=$2, level=$3, template_key=$4,
+             lessons=$5::jsonb, updated_at=NOW()
+         WHERE id=$6 AND tutor_id=$7
+         RETURNING id, title, language, level, template_key AS "templateKey",
+                   lessons, created_at AS "createdAt", updated_at AS "updatedAt"`,
+        [title, language, level, templateKey, JSON.stringify(cleanedLessons), planId, req.session.user.id]
+      );
+      if (!result.rows.length) return res.status(404).json({ error: "Saved lesson plan not found." });
+    } else {
+      result = await pool.query(
+        `INSERT INTO tutor_lesson_plans
+           (tutor_id, title, language, level, template_key, lessons)
+         VALUES ($1,$2,$3,$4,$5,$6::jsonb)
+         RETURNING id, title, language, level, template_key AS "templateKey",
+                   lessons, created_at AS "createdAt", updated_at AS "updatedAt"`,
+        [req.session.user.id, title, language, level, templateKey, JSON.stringify(cleanedLessons)]
+      );
+    }
+    res.set("Cache-Control", "no-store");
+    return res.status(body.id ? 200 : 201).json({ plan: result.rows[0] });
+  } catch (error) {
+    console.error("Save teacher lesson plan:", error.message);
+    return res.status(500).json({ error: "Unable to save this lesson plan. Please try again." });
+  }
+});
+
 // =====================================================
 // M-PESA DARAJA CONFIGURATION
 // =====================================================
@@ -2368,8 +2546,14 @@ app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async
     const tutorId = req.session.user.id;
 
     const activeMembership = await getMembership(tutorId);
-    if (activeMembership) {
-      return res.status(409).json({ error: "You already have an active membership.", membership: activeMembership });
+    if (activeMembership && !(
+      packageName === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
+      return res.status(409).json({
+        error: "While your package is active, you may upgrade from Basic or Plus to Premium only. Your current package will be forfeited after Premium payment is verified.",
+        membership: activeMembership
+      });
     }
 
     const pendingCheck = await pool.query(
@@ -2458,19 +2642,37 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
     if (!packageInfo || Number(payment.amount_kes) !== packageInfo.amount || Number(verifiedAmount) !== packageInfo.amount) {
       throw new Error("Verified M-Pesa amount does not match the selected package.");
     }
-    if (!receiptNumber) throw new Error("Safaricom receipt number is missing.");
-
-    const duplicate = await client.query(
-      `SELECT id FROM membership_payments WHERE mpesa_receipt_number=$1 AND id<>$2 LIMIT 1`,
-      [receiptNumber, payment.id]
-    );
-    if (duplicate.rows.length) throw new Error("This M-Pesa receipt has already been used.");
-
-    // Serialize membership activations for the same teacher.
+    if (!receiptN    // Serialize activations and re-check upgrade eligibility after payment verification.
     await client.query(`SELECT id FROM users WHERE id=$1 FOR UPDATE`, [payment.tutor_id]);
-    await client.query(`UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active'`, [payment.tutor_id]);
+    const activeResult = await client.query(
+      `SELECT id, package_name FROM tutor_memberships
+       WHERE tutor_id=$1 AND status='active' AND expires_at>NOW()
+       ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
+      [payment.tutor_id]
+    );
+    const activeMembership = activeResult.rows[0] || null;
+    if (activeMembership && !(
+      payment.package_name === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
+      throw new Error(
+        "Only an upgrade from an active Basic or Plus package to Premium is allowed. The captured payment needs a refund review."
+      );
+    }
+
+    // The old package is forfeited only after the new payment is verified.
+    await client.query(
+      `UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active'`,
+      [payment.tutor_id]
+    );
 
     const membershipResult = await client.query(
+      `INSERT INTO tutor_memberships
+       (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
+       VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
+      [payment.tutor_id, payment.package_name, payment.amount_kes, packageInfo.dailyLimit]
+    );
+rshipResult = await client.query(
       `INSERT INTO tutor_memberships
        (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
        VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
@@ -2662,12 +2864,12 @@ app.post("/api/membership/paypal/create-order", requireTutor, requireApprovedAcc
 
     const tutorId = req.session.user.id;
     const activeMembership = await getMembership(tutorId);
-    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
-    if (activeMembership && packageRank[packageName] <= packageRank[activeMembership.package_name]) {
+    if (activeMembership && !(
+      packageName === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
       return res.status(409).json({
-        error: activeMembership.package_name === packageName
-          ? "You already have this package active. Choose a higher package to upgrade."
-          : "You can only upgrade to a higher package while your membership is active.",
+        error: "While your package is active, you may upgrade from Basic or Plus to Premium only. Your current package will be forfeited after Premium payment is verified.",
         membership: activeMembership
       });
     }
@@ -2793,12 +2995,12 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
       [payment.tutor_id]
     );
     const activeMembership = activeResult.rows[0] || null;
-    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
-    if (activeMembership && packageRank[payment.package_name] <= packageRank[activeMembership.package_name]) {
+    if (activeMembership && !(
+      payment.package_name === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
       throw new Error(
-        activeMembership.package_name === payment.package_name
-          ? "This package is already active. The captured payment needs a refund review."
-          : "A higher or equal package is already active. The captured payment needs a refund review."
+        "Only an upgrade from an active Basic or Plus package to Premium is allowed. The captured payment needs a refund review."
       );
     }
     await client.query(

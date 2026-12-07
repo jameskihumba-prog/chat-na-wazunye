@@ -888,6 +888,18 @@
     .mpesa-summary { padding: 13px 15px; margin: 16px 0; border-radius: 12px; background: #edf8f1; border: 1px solid #d5ebdc; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
     .mpesa-summary strong { color: var(--dark); }
     .mpesa-summary span { color: var(--green); font-weight: 900; font-size: 19px; }
+    .package-upgrade-warning {
+      margin: 10px 0;
+      padding: 11px 12px;
+      border: 1px solid #f0d49a;
+      border-left: 4px solid #c58a22;
+      border-radius: 9px;
+      background: #fff8e9;
+      color: #765014;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .package-upgrade-warning[hidden] { display: none !important; }
     .mpesa-field-label { display: block; margin: 15px 0 7px; color: #294638; font-size: 13px; font-weight: 800; }
     #mpesaPhone { display: block; width: 100%; min-height: 48px; border: 1px solid #cbd9d0; border-radius: 10px; padding: 12px 14px; font-size: 16px; outline: none; }
     #mpesaPhone:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(8,123,80,.12); }
@@ -1619,6 +1631,7 @@
         <strong id="choicePackageName">Selected package</strong>
         <span id="choiceKesAmount">KES 0</span>
       </div>
+      <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
       <p id="choiceUsdAmount" class="payment-choice-usd"></p>
       <div class="mpesa-actions">
         <button type="button" id="chooseMpesa">Pay with M-Pesa</button>
@@ -1800,6 +1813,29 @@
         "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
       document.getElementById("choiceUsdAmount").textContent =
         "PayPal price: USD $" + paypalPackagePrices[selectedPackage];
+      const upgradeWarning = document.getElementById("packageUpgradeWarning");
+      upgradeWarning.hidden = true;
+      upgradeWarning.textContent = "";
+      if (selectedPackage === "Premium") {
+        try {
+          const dashboardResponse = await fetch("/api/tutor/dashboard", {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+          });
+          if (dashboardResponse.ok) {
+            const dashboard = await dashboardResponse.json();
+            const currentPackage = dashboard.membership && dashboard.membership.package_name;
+            if (dashboard.membershipActive && ["Basic", "Plus"].includes(currentPackage)) {
+              upgradeWarning.textContent =
+                "Important: upgrading from " + currentPackage + " to Premium will forfeit your current package immediately after the Premium payment is verified. Unused days and benefits will not be transferred or refunded. Your new 30-day Premium period starts after verification.";
+              upgradeWarning.hidden = false;
+            }
+          }
+        } catch (error) {
+          console.warn("Unable to check current package before checkout:", error.message);
+        }
+      }
       document.getElementById("choosePayPal").disabled = true;
       document.getElementById("paymentChoiceStatus").textContent = "Checking PayPal availability…";
       const modal = document.getElementById("paymentChoiceModal");

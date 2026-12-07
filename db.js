@@ -336,6 +336,29 @@ async function initDb() {
       -- DIRECT LEARNER-TO-TEACHER LESSON REQUESTS
       -- =================================================
 
+      -- =================================================
+      -- PREMIUM TEACHER LESSON PLANS
+      -- Each saved course contains exactly five 60-minute lessons.
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS tutor_lesson_plans (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title VARCHAR(120) NOT NULL,
+        language VARCHAR(80) NOT NULL,
+        level VARCHAR(20) NOT NULL CHECK (level IN ('Beginner','Intermediate','Advanced')),
+        template_key VARCHAR(30) NOT NULL CHECK (template_key IN ('foundations','conversation','fluency')),
+        lessons JSONB NOT NULL CHECK (
+          jsonb_typeof(lessons) = 'array'
+          AND jsonb_array_length(lessons) = 5
+        ),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS tutor_lesson_plans_owner_idx
+        ON tutor_lesson_plans (tutor_id, updated_at DESC);
+
       CREATE TABLE IF NOT EXISTS tutor_lesson_requests (
         id SERIAL PRIMARY KEY,
         learner_id INTEGER NOT NULL
