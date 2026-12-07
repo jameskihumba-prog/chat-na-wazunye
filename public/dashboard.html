@@ -2411,7 +2411,7 @@ function openLearnerRequestModal(request){
     const submit=document.createElement("button");
     submit.type="button";
     submit.className="teacher-arrangement-submit";
-    submit.textContent="Send My Arrangements";
+    submit.textContent="Accept & Send My Arrangements";
     const status=document.createElement("p");
     status.className="teacher-arrangement-status";
     status.hidden=true;
@@ -2433,17 +2433,17 @@ function openLearnerRequestModal(request){
         });
         const result=await response.json();
         if(!response.ok)throw new Error(result.error||"Unable to send your arrangements.");
-        status.textContent="Your teaching arrangements have been sent to the learner. The request is still awaiting their response.";
+        status.textContent="Request accepted! Your teaching arrangements have been sent to the learner.";
         status.classList.remove("error");
         status.hidden=false;
-        submit.textContent="Arrangements Sent";
+        submit.textContent="Request Accepted";
         await loadTeacherLessonRequests();
       }catch(error){
         status.textContent=error.message||"Unable to send your arrangements.";
         status.classList.add("error");
         status.hidden=false;
         submit.disabled=false;
-        submit.textContent="Send My Arrangements";
+        submit.textContent="Accept & Send My Arrangements";
       }
     });
     arrangementActions.append(submit,status);
