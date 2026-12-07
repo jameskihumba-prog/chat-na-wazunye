@@ -1468,6 +1468,102 @@ footer {
   }
 }
 
+
+/* COLOURFUL, COMPACT TEACHER DASHBOARD */
+#teacherDashboard { color:#18372b; }
+body:has(#teacherDashboard:not([hidden])) {
+  background:linear-gradient(145deg,#f2f8ff 0%,#f4fbf6 48%,#fff8ed 100%);
+}
+#teacherDashboard .panel {
+  padding:13px;
+  margin-bottom:10px;
+  border:1px solid #e1eaf3;
+  border-top:3px solid #4b8de0;
+  border-radius:13px;
+  box-shadow:0 4px 13px rgba(38,73,112,.07);
+}
+#teacherDashboard #teacherRequestsPanel {
+  border-top-color:#16a085;
+  background:linear-gradient(145deg,#fff 0%,#f0fbf7 100%);
+}
+#teacherDashboard .membership-panel {
+  border-top-color:#e7b64b;
+  background:linear-gradient(145deg,#fff 0%,#fffaf0 100%);
+}
+#teacherDashboard .reward-panel {
+  border-top-color:#9b78dc;
+  background:linear-gradient(145deg,#fff 0%,#f8f4ff 100%);
+}
+#teacherDashboard .panel h2,
+#teacherDashboard .section-title { font-size:15px; margin-bottom:7px; }
+#teacherDashboard .muted { font-size:11px; line-height:1.4; }
+#teacherDashboard .membership-grid { gap:7px; }
+#teacherDashboard .membership-item {
+  padding:9px;
+  border-radius:10px;
+  border-color:#dce9f1;
+  background:linear-gradient(145deg,#fff,#f2f8ff);
+}
+#teacherDashboard .membership-item:nth-child(2) { background:linear-gradient(145deg,#fff,#f2f0ff); border-color:#e4dcfa; }
+#teacherDashboard .membership-item:nth-child(3) { background:linear-gradient(145deg,#fff,#effaf5); border-color:#d7eee2; }
+#teacherDashboard .membership-item:nth-child(4) { background:linear-gradient(145deg,#fff,#fff7e9); border-color:#f1e4c9; }
+#teacherDashboard .membership-item small { font-size:9px; }
+#teacherDashboard .membership-item strong { font-size:12px; }
+#teacherDashboard .membership-bottom { gap:8px; margin-top:8px; }
+#teacherDashboard .membership-bottom .notice { padding:8px 10px; font-size:10px; }
+#teacherDashboard .button { padding:7px 10px; font-size:11px; border-radius:8px; }
+#teacherDashboard .section-title { margin:12px 0 7px; }
+#teacherDashboard .wallet-grid { gap:7px; }
+#teacherDashboard .wallet-card {
+  padding:10px;
+  border-radius:11px;
+  border-color:#dce8f2;
+  background:linear-gradient(145deg,#fff,#f1f7ff);
+}
+#teacherDashboard .wallet-card.available { background:linear-gradient(145deg,#e9fbf1,#d9f5e5); border-color:#bce6ce; }
+#teacherDashboard .wallet-card:nth-child(2) { background:linear-gradient(145deg,#f2efff,#fff); border-color:#ddd4f5; }
+#teacherDashboard .wallet-card:nth-child(3) { background:linear-gradient(145deg,#fff6e7,#fff); border-color:#f0dfbd; }
+#teacherDashboard .wallet-label { font-size:10px; }
+#teacherDashboard .wallet-value { font-size:18px; }
+#teacherDashboard .wallet-description { font-size:9px; line-height:1.35; }
+#teacherDashboard .reward-grid { gap:7px; }
+#teacherDashboard .reward-item {
+  padding:9px;
+  border-radius:10px;
+  background:linear-gradient(145deg,#fff,#f2edff);
+  border:1px solid #e4dcf7;
+}
+#teacherDashboard .reward-item:nth-child(2) { background:linear-gradient(145deg,#fff,#fff4e7); border-color:#f1dfc4; }
+#teacherDashboard .reward-item small { font-size:9px; }
+#teacherDashboard .reward-value { font-size:15px; }
+#teacherDashboard .notice { padding:8px 10px; margin-bottom:8px; font-size:10px; }
+#teacherDashboard .empty { padding:12px; font-size:11px; border-radius:10px; }
+#teacherDashboard .marketplace-link {
+  padding:11px 13px;
+  margin:10px 0;
+  border-radius:12px;
+  background:linear-gradient(110deg,#087b50,#147db5 58%,#7654bd);
+  box-shadow:0 5px 14px rgba(32,93,140,.16);
+}
+#teacherDashboard .marketplace-icon { font-size:23px; }
+#teacherDashboard .marketplace-title { font-size:13px; }
+#teacherDashboard .marketplace-description { font-size:10px; line-height:1.4; }
+@media(max-width:520px) {
+  #teacherDashboard .panel { padding:10px; margin-bottom:8px; border-radius:11px; }
+  #teacherDashboard .panel h2,
+  #teacherDashboard .section-title { font-size:13px; margin-bottom:6px; }
+  #teacherDashboard .membership-grid { gap:6px; }
+  #teacherDashboard .membership-item { padding:7px; }
+  #teacherDashboard .membership-item small { font-size:8px; }
+  #teacherDashboard .membership-item strong { font-size:11px; }
+  #teacherDashboard .wallet-grid { gap:6px; }
+  #teacherDashboard .wallet-card { padding:8px; }
+  #teacherDashboard .wallet-value { font-size:16px; }
+  #teacherDashboard .wallet-description { font-size:8px; }
+  #teacherDashboard .membership-bottom .button { align-self:flex-start; }
+  #teacherDashboard .reward-item { padding:7px; }
+}
+
 </style>
 </head>
 
