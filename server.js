@@ -1410,6 +1410,132 @@ app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) =>
   }
 });
 
+// Teacher sends a follow-up question to a learner after accepting their request.
+app.post("/api/tutor/accepted-lesson-requests/:id/follow-up", requireTutor, requireApprovedAccount, async (req, res) => {
+  const requestId = validId(req.params.id);
+  const message = cleanText(req.body && req.body.message, 1500);
+
+  if (!requestId) {
+    return res.status(400).json({ error: "Invalid lesson request." });
+  }
+  if (!message || message.length < 5) {
+    return res.status(400).json({ error: "Write a follow-up message of at least 5 characters." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const requestResult = await client.query(
+      `SELECT r.id, r.learner_id, r.language, u.full_name AS teacher_name
+       FROM tutor_lesson_requests r
+       JOIN users u ON u.id = r.tutor_id
+       WHERE r.id = $1 AND r.tutor_id = $2 AND r.status = 'accepted'
+       FOR UPDATE OF r`,
+      [requestId, req.session.user.id]
+    );
+    if (!requestResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Accepted learner request not found." });
+    }
+
+    const request = requestResult.rows[0];
+    const title = "Your teacher has a follow-up question";
+    const notificationMessage =
+      request.teacher_name + " has a follow-up question about your " +
+      request.language + " learning request: " + message;
+
+    await client.query(
+      `INSERT INTO notifications
+       (user_id, title, message, notification_type, related_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [request.learner_id, title, notificationMessage, "lesson_request_follow_up", request.id]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ message: "Your follow-up request has been sent to the learner." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {
+      console.error("Follow-up rollback error:", rollbackError.message);
+    }
+    console.error("Teacher learner follow-up error:", error.message);
+    return res.status(500).json({ error: "Unable to send the follow-up request. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
+// Teacher sends proposed teaching arrangements before accepting a learner request.
+app.post("/api/tutor/lesson-requests/:id/offer", requireTutor, requireApprovedAccount, async (req, res) => {
+  const requestId = validId(req.params.id);
+  const paymentMethod = cleanText(req.body && req.body.paymentMethod, 30);
+  const paymentTerms = cleanText(req.body && req.body.paymentTerms, 80);
+  const allowedMethods = ["PayPal", "M-Pesa", "Other"];
+  const allowedTerms = [
+    "Upon completion of full course",
+    "After each lesson",
+    "Weekly"
+  ];
+
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  if (!allowedMethods.includes(paymentMethod) || !allowedTerms.includes(paymentTerms)) {
+    return res.status(400).json({ error: "Please choose a valid payment method and arrangement." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const requestResult = await client.query(
+      `SELECT r.id, r.learner_id, r.language, u.full_name AS teacher_name
+       FROM tutor_lesson_requests r
+       JOIN users u ON u.id = r.tutor_id
+       WHERE r.id = $1 AND r.tutor_id = $2 AND r.status = 'pending'
+       FOR UPDATE OF r`,
+      [requestId, req.session.user.id]
+    );
+    if (!requestResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Pending learner request not found." });
+    }
+
+    const request = requestResult.rows[0];
+    const acceptedResult = await client.query(
+      `UPDATE tutor_lesson_requests
+       SET status = 'accepted', updated_at = NOW()
+       WHERE id = $1 AND tutor_id = $2 AND status = 'pending'
+       RETURNING id`,
+      [requestId, req.session.user.id]
+    );
+    if (!acceptedResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This learner request has already been updated." });
+    }
+
+    const message =
+      request.teacher_name + " has shared their proposed teaching arrangements for your " +
+      request.language + " learning request.\n\n" +
+      "My Teaching Arrangements\n" +
+      "Preferred Payment Method: " + paymentMethod + "\n" +
+      "Preferred Payment Arrangement: " + paymentTerms + "\n\n" +
+      "Please review these arrangements and let your teacher know whether you agree.";
+
+    await client.query(
+      `INSERT INTO notifications
+       (user_id, title, message, notification_type, related_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [request.learner_id, "Your teacher has shared teaching arrangements", message, "lesson_request_offer", request.id]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ message: "The learner request has been accepted and your teaching arrangements have been sent." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {
+      console.error("Teaching arrangement rollback error:", rollbackError.message);
+    }
+    console.error("Teacher teaching arrangement offer error:", error.message);
+    return res.status(500).json({ error: "Unable to send your teaching arrangements. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
 // =====================================================
 // TEACHER ACCEPTS OR DECLINES A REQUEST
 // Free feature. No package required.

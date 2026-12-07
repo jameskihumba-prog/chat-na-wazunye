@@ -778,6 +778,23 @@ th {
 .request-detail{padding:10px 11px;margin:7px 0;border:1px solid var(--border);border-radius:9px;background:#f8fbf9}
 .request-detail small{display:block;color:var(--muted);font-size:10px;font-weight:700;margin-bottom:3px}
 .request-detail p{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+
+.teacher-arrangements{margin-top:13px;padding:14px;border:1px solid #dcebe1;border-radius:12px;background:linear-gradient(145deg,#fff 0%,#f5fbf7 100%)}
+.teacher-arrangements h3{font-size:15px;color:var(--dark);margin-bottom:4px}
+.teacher-arrangements-intro{font-size:11px;color:var(--muted);margin-bottom:12px}
+.teacher-arrangement-field{padding:11px 0;border-top:1px solid #dcebe1}
+.teacher-arrangement-field:first-of-type{border-top:0}
+.teacher-arrangement-label{display:block;font-size:12px;font-weight:800;color:var(--dark);margin-bottom:8px}
+.teacher-arrangement-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.teacher-arrangement-tab{border:1px solid #d7e5dc;border-radius:999px;background:#f7fbf8;color:var(--text);padding:8px 11px;font-size:11px;font-weight:750;cursor:pointer;min-height:35px}
+.teacher-arrangement-tab[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#fff;box-shadow:0 2px 7px #087b5026}
+.teacher-arrangement-actions{border-top:1px solid #dcebe1;padding-top:12px;margin-top:3px}
+.teacher-arrangement-submit{width:100%;border:0;border-radius:9px;background:var(--green);color:#fff;padding:11px 14px;font-size:12px;font-weight:850;cursor:pointer}
+.teacher-arrangement-submit:disabled{opacity:.6;cursor:wait}
+.teacher-arrangement-status{font-size:11px;margin-top:8px;color:var(--green)}
+.teacher-arrangement-status.error{color:#9b2c2c}
+@media(max-width:520px){.teacher-arrangements{padding:12px}.teacher-arrangement-tab{flex:0 0 auto;max-width:100%;white-space:normal;text-align:center}}
+
 .request-modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 .request-confirm-actions{display:flex;gap:9px;margin-top:16px}
 .request-confirm-actions .button{flex:1}
@@ -2348,31 +2365,110 @@ function openLearnerRequestModal(request){
   addRequestDetail(details,"Message from learner",request.message);
   addRequestDetail(details,"Request status",String(request.status||"pending").toUpperCase());
   if(request.status==="pending"){
-    ["accepted","declined"].forEach(nextStatus=>{
-      const button=document.createElement("button");button.type="button";
-      button.className="button"+(nextStatus==="declined"?" secondary":"");
-      button.textContent=nextStatus==="accepted"?"Accept request":"Decline request";
-      button.addEventListener("click",async()=>{
-        if(nextStatus==="accepted"&&!teacherMembershipActive){
-          closeLearnerRequestModal();
-          openPackageConfirmModal();
-          return;
-        }
-        button.disabled=true;
-        try{
-          const update=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{
-            method:"PATCH",credentials:"same-origin",
-            headers:{"Content-Type":"application/json","Accept":"application/json"},
-            body:JSON.stringify({status:nextStatus})
-          });
-          const result=await update.json();
-          if(!update.ok)throw new Error(result.error||"Could not update request.");
-          closeLearnerRequestModal();await loadTeacherLessonRequests();
-          showMessage("Request "+nextStatus+".","success");
-        }catch(error){button.disabled=false;showMessage(error.message,"warning");}
+    const arrangements=document.createElement("section");
+    arrangements.className="teacher-arrangements";
+    const heading=document.createElement("h3");
+    heading.textContent="My Teaching Arrangements";
+    const intro=document.createElement("p");
+    intro.className="teacher-arrangements-intro";
+    intro.textContent="Please review my preferred arrangements for our learning journey.";
+    arrangements.append(heading,intro);
+
+    const choices=[
+      {key:"paymentMethod",label:"1. Preferred Payment Method",options:["PayPal","M-Pesa","Other"],selected:"M-Pesa"},
+      {key:"paymentTerms",label:"2. Preferred Payment Arrangement",options:["Upon completion of full course","After each lesson","Weekly"],selected:"Upon completion of full course"}
+    ];
+    const selections={};
+    choices.forEach(choice=>{
+      selections[choice.key]=choice.selected;
+      const field=document.createElement("div");
+      field.className="teacher-arrangement-field";
+      const label=document.createElement("span");
+      label.className="teacher-arrangement-label";
+      label.textContent=choice.label;
+      const tabs=document.createElement("div");
+      tabs.className="teacher-arrangement-tabs";
+      tabs.setAttribute("role","group");
+      tabs.setAttribute("aria-label",choice.label);
+      choice.options.forEach(option=>{
+        const tab=document.createElement("button");
+        tab.type="button";
+        tab.className="teacher-arrangement-tab";
+        tab.textContent=option;
+        tab.setAttribute("aria-pressed",String(option===choice.selected));
+        tab.addEventListener("click",()=>{
+          selections[choice.key]=option;
+          tabs.querySelectorAll("button").forEach(item=>item.setAttribute("aria-pressed",String(item===tab)));
+        });
+        tabs.appendChild(tab);
       });
-      actions.appendChild(button);
+      field.append(label,tabs);
+      arrangements.appendChild(field);
     });
+
+    const arrangementActions=document.createElement("div");
+    arrangementActions.className="teacher-arrangement-actions";
+    const submit=document.createElement("button");
+    submit.type="button";
+    submit.className="teacher-arrangement-submit";
+    submit.textContent="Accept & Send My Arrangements";
+    const status=document.createElement("p");
+    status.className="teacher-arrangement-status";
+    status.hidden=true;
+    status.setAttribute("role","status");
+    submit.addEventListener("click",async()=>{
+      if(!teacherMembershipActive){
+        closeLearnerRequestModal();
+        openPackageConfirmModal();
+        return;
+      }
+      submit.disabled=true;
+      submit.textContent="Sending…";
+      status.hidden=true;
+      try{
+        const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id)+"/offer",{
+          method:"POST",credentials:"same-origin",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify(selections)
+        });
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.error||"Unable to send your arrangements.");
+        status.textContent="Request accepted! Your teaching arrangements have been sent to the learner.";
+        status.classList.remove("error");
+        status.hidden=false;
+        submit.textContent="Request Accepted";
+        await loadTeacherLessonRequests();
+      }catch(error){
+        status.textContent=error.message||"Unable to send your arrangements.";
+        status.classList.add("error");
+        status.hidden=false;
+        submit.disabled=false;
+        submit.textContent="Accept & Send My Arrangements";
+      }
+    });
+    arrangementActions.append(submit,status);
+    arrangements.appendChild(arrangementActions);
+    details.appendChild(arrangements);
+
+    const decline=document.createElement("button");
+    decline.type="button";
+    decline.className="button secondary";
+    decline.textContent="Decline request";
+    decline.addEventListener("click",async()=>{
+      decline.disabled=true;
+      try{
+        const update=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{
+          method:"PATCH",credentials:"same-origin",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({status:"declined"})
+        });
+        const result=await update.json();
+        if(!update.ok)throw new Error(result.error||"Could not decline request.");
+        closeLearnerRequestModal();await loadTeacherLessonRequests();
+        showMessage("Request declined.","success");
+      }catch(error){decline.disabled=false;showMessage(error.message,"warning");}
+    });
+    actions.appendChild(decline);
   }
   document.getElementById("learnerRequestModal").hidden=false;
 }

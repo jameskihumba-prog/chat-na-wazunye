@@ -59,6 +59,21 @@
     .accepted-view{flex:0 0 auto;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--green);font-size:11px;font-weight:800;padding:7px 9px;cursor:pointer}
     .accepted-details{padding:0 12px 12px;border-top:1px solid var(--border)}
     .accepted-details[hidden],.accepted-content[hidden]{display:none}
+
+    .accepted-followup{margin-top:13px;padding-top:12px;border-top:1px solid var(--border)}
+    .accepted-followup-trigger{border:0;border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-weight:800;padding:9px 13px;cursor:pointer}
+    .accepted-followup-form{margin-top:10px;padding:12px;background:#f5faf6;border:1px solid var(--border);border-radius:10px}
+    .accepted-followup-form[hidden]{display:none}
+    .accepted-followup-form label{display:block;font-size:12px;font-weight:800;color:var(--dark);margin-bottom:6px}
+    .accepted-followup-form textarea{display:block;width:100%;min-height:92px;resize:vertical;border:1px solid #cddbd1;border-radius:8px;padding:10px;font:13px Arial,sans-serif;color:var(--text);background:#fff}
+    .accepted-followup-help{font-size:11px;color:var(--muted);margin:5px 0 9px}
+    .accepted-followup-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+    .accepted-followup-send,.accepted-followup-cancel{border:0;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer}
+    .accepted-followup-send{background:var(--green);color:#fff}
+    .accepted-followup-send:disabled{opacity:.6;cursor:wait}
+    .accepted-followup-cancel{background:#e9efeb;color:var(--text)}
+    .accepted-followup-status{font-size:11px;margin-top:8px;color:var(--green)}
+    .accepted-followup-status.error{color:#9b2c2c}
     @media(max-width:480px){.accepted-row-summary{align-items:flex-start}.accepted-view{padding:7px 8px}}
     @media(max-width:620px){header{padding:12px 15px}.hero{padding:23px 19px}.grid{grid-template-columns:1fr}.feature p{min-height:0}.membership{align-items:flex-start;flex-direction:column}}
   </style>
@@ -232,6 +247,94 @@
           addRequestDetail(details,"Availability",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
           addRequestDetail(details,"Budget",request.budget_usd===null||request.budget_usd===undefined?"Not specified":"$"+Number(request.budget_usd).toFixed(2)+" USD");
           addRequestDetail(details,"Learner message",request.message);
+
+          const followup = document.createElement("div");
+          followup.className = "accepted-followup";
+          const followupToggle = document.createElement("button");
+          followupToggle.type = "button";
+          followupToggle.className = "accepted-followup-trigger";
+          followupToggle.textContent = "Send follow-up";
+          const followupForm = document.createElement("form");
+          followupForm.className = "accepted-followup-form";
+          followupForm.hidden = true;
+          const followupLabel = document.createElement("label");
+          followupLabel.textContent = "Message to the learner";
+          const followupInput = document.createElement("textarea");
+          followupInput.required = true;
+          followupInput.maxLength = 1500;
+          followupInput.placeholder = "Ask the learner to clarify any details you need before arranging lessons.";
+          followupLabel.appendChild(followupInput);
+          const followupHelp = document.createElement("p");
+          followupHelp.className = "accepted-followup-help";
+          followupHelp.textContent = "This message will be sent privately to this learner as a Teach & Earn notification.";
+          const followupActions = document.createElement("div");
+          followupActions.className = "accepted-followup-actions";
+          const sendFollowup = document.createElement("button");
+          sendFollowup.type = "submit";
+          sendFollowup.className = "accepted-followup-send";
+          sendFollowup.textContent = "Send to learner";
+          const cancelFollowup = document.createElement("button");
+          cancelFollowup.type = "button";
+          cancelFollowup.className = "accepted-followup-cancel";
+          cancelFollowup.textContent = "Cancel";
+          const followupStatus = document.createElement("p");
+          followupStatus.className = "accepted-followup-status";
+          followupStatus.setAttribute("role", "status");
+          followupStatus.hidden = true;
+          followupActions.append(sendFollowup, cancelFollowup);
+          followupForm.append(followupLabel, followupHelp, followupActions, followupStatus);
+          followup.append(followupToggle, followupForm);
+          details.appendChild(followup);
+
+          followupToggle.addEventListener("click", () => {
+            followupForm.hidden = !followupForm.hidden;
+            if (!followupForm.hidden) followupInput.focus();
+          });
+          cancelFollowup.addEventListener("click", () => {
+            followupForm.reset();
+            followupStatus.hidden = true;
+            followupForm.hidden = true;
+          });
+          followupForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const message = followupInput.value.trim();
+            if (message.length < 5) {
+              followupStatus.textContent = "Please enter a little more detail.";
+              followupStatus.classList.add("error");
+              followupStatus.hidden = false;
+              return;
+            }
+            sendFollowup.disabled = true;
+            sendFollowup.textContent = "Sending…";
+            followupStatus.hidden = true;
+            try {
+              const response = await fetch("/api/tutor/accepted-lesson-requests/" + encodeURIComponent(request.id) + "/follow-up", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ message })
+              });
+              const result = await response.json();
+              if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+              }
+              if (!response.ok) throw new Error(result.error || "Unable to send the follow-up.");
+              followupInput.value = "";
+              followupStatus.textContent = "Follow-up sent to " + (request.learner_name || "the learner") + ".";
+              followupStatus.classList.remove("error");
+              followupStatus.hidden = false;
+              followupToggle.textContent = "Send another follow-up";
+            } catch (error) {
+              followupStatus.textContent = error.message || "Unable to send the follow-up.";
+              followupStatus.classList.add("error");
+              followupStatus.hidden = false;
+            } finally {
+              sendFollowup.disabled = false;
+              sendFollowup.textContent = "Send to learner";
+            }
+          });
+
           card.appendChild(details);
           button.addEventListener("click",()=>{
             const opening=details.hidden;
