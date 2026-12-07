@@ -1414,10 +1414,21 @@ app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) =>
          r.class_started_at,
          r.created_at,
          r.updated_at,
-         u.full_name AS learner_name,
-         u.country AS learner_country
+         CASE WHEN r.class_started_at IS NULL AND p.lesson_request_id IS NOT NULL
+           AND (p.outline_required OR p.schedule_required)
+           AND (NOT p.outline_required OR p.teacher_outline_available = FALSE OR
+             (p.teacher_outline_available = TRUE AND LENGTH(TRIM(COALESCE(p.course_outline, ''))) > 0))
+           AND (NOT p.schedule_required OR p.teacher_schedule_available IS NOT NULL)
+           THEN NULL ELSE u.full_name END AS learner_name,
+         CASE WHEN r.class_started_at IS NULL AND p.lesson_request_id IS NOT NULL
+           AND (p.outline_required OR p.schedule_required)
+           AND (NOT p.outline_required OR p.teacher_outline_available = FALSE OR
+             (p.teacher_outline_available = TRUE AND LENGTH(TRIM(COALESCE(p.course_outline, ''))) > 0))
+           AND (NOT p.schedule_required OR p.teacher_schedule_available IS NOT NULL)
+           THEN NULL ELSE u.country END AS learner_country
        FROM tutor_lesson_requests r
        JOIN users u ON u.id = r.learner_id
+       LEFT JOIN lesson_preparation p ON p.lesson_request_id = r.id
        WHERE r.tutor_id = $1 AND r.status = 'accepted'
        ORDER BY r.updated_at DESC, r.created_at DESC`,
       [req.session.user.id]
@@ -1446,9 +1457,13 @@ app.post("/api/tutor/accepted-lesson-requests/:id/follow-up", requireTutor, requ
   try {
     await client.query("BEGIN");
     const requestResult = await client.query(
-      `SELECT r.id, r.learner_id, r.language, u.full_name AS teacher_name
+      `SELECT r.id, r.learner_id, r.language, r.class_started_at,
+              u.full_name AS teacher_name,
+              p.outline_required, p.schedule_required,
+              p.teacher_outline_available, p.teacher_schedule_available, p.course_outline
        FROM tutor_lesson_requests r
        JOIN users u ON u.id = r.tutor_id
+       LEFT JOIN lesson_preparation p ON p.lesson_request_id = r.id
        WHERE r.id = $1 AND r.tutor_id = $2 AND r.status = 'accepted'
        FOR UPDATE OF r`,
       [requestId, req.session.user.id]
@@ -1459,6 +1474,15 @@ app.post("/api/tutor/accepted-lesson-requests/:id/follow-up", requireTutor, requ
     }
 
     const request = requestResult.rows[0];
+    const preparationComplete =
+      (request.outline_required === true || request.schedule_required === true) &&
+      (!request.outline_required || request.teacher_outline_available === false ||
+        (request.teacher_outline_available === true && String(request.course_outline || "").trim().length > 0)) &&
+      (!request.schedule_required || request.teacher_schedule_available === true || request.teacher_schedule_available === false);
+    if (!request.class_started_at && preparationComplete) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "Teacher messaging is paused until the scheduled class starts." });
+    }
     const title = "Your teacher has a follow-up question";
     const notificationMessage =
       request.teacher_name + " has a follow-up question about your " +
@@ -1856,6 +1880,7 @@ app.post("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) =
        SELECT r.id, $2, $2, NOW()
        FROM tutor_lesson_requests r
        WHERE r.id=$1 AND r.learner_id=$3 AND r.status='accepted'
+         AND r.class_started_at IS NULL
        ON CONFLICT (lesson_request_id) DO UPDATE
          SET proposed_start_at=EXCLUDED.proposed_start_at,
              confirmed_start_at=EXCLUDED.confirmed_start_at,
