@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#075b3d">
+<title>Private Classroom | Teach &amp; Earn</title>
+<style>
+:root{--green:#087b50;--dark:#06452f;--light:#eaf7f0;--text:#18372b;--muted:#718078;--border:#e2ece6}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f8f5;color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+header{background:linear-gradient(115deg,#06452f,#087b50);color:#fff;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:20px;font-weight:800}.brand span{color:#f5cc70}
+header a{color:var(--dark);background:#fff;text-decoration:none;border-radius:9px;padding:9px 13px;font-size:13px;font-weight:700}
+main{width:min(100% - 24px,850px);margin:22px auto}
+.panel{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 5px 18px rgba(15,60,39,.055);overflow:hidden}
+.room-head{padding:20px;border-bottom:1px solid var(--border)}
+h1{font-size:22px;color:var(--dark);margin:0 0 7px}
+.meta{font-size:13px;color:var(--muted);line-height:1.6}
+.status{display:inline-block;margin-top:10px;padding:5px 10px;border-radius:20px;background:var(--light);color:var(--dark);font-size:11px;font-weight:700}
+.note{margin:14px 20px 0;padding:11px 13px;border-radius:10px;background:#f5f9f6;color:#52685c;font-size:12px;line-height:1.5}
+.messages{height:min(55vh,520px);min-height:280px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.empty{margin:auto;text-align:center;color:var(--muted);font-size:13px;padding:25px}
+.message{max-width:82%;align-self:flex-start;background:#f0f5f1;border:1px solid #e5eee8;border-radius:13px 13px 13px 4px;padding:10px 12px;overflow-wrap:anywhere}
+.message.mine{align-self:flex-end;background:#e6f5ec;border-color:#d4eadc;border-radius:13px 13px 4px 13px}
+.sender{font-size:10px;font-weight:700;color:var(--dark);margin-bottom:4px}
+.message-text{font-size:14px;white-space:pre-wrap;line-height:1.5}
+.time{font-size:10px;color:var(--muted);margin-top:5px;text-align:right}
+.composer{border-top:1px solid var(--border);padding:14px;display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;min-width:0;min-height:48px;max-height:130px;resize:vertical;border:1px solid #d5e4da;border-radius:10px;padding:12px;font:14px Arial;color:var(--text)}
+button{border:0;border-radius:10px;background:var(--green);color:#fff;padding:13px 18px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.feedback{padding:0 16px 13px;color:#a33;font-size:12px}
+@media(max-width:520px){main{margin:12px auto}.room-head{padding:16px}.messages{height:55vh;padding:13px}.message{max-width:90%}.composer{padding:10px}button{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Teach <span>&amp;</span> Earn</div><a href="/dashboard.html">Back to Dashboard</a></header>
+<main>
+<section class="panel" aria-label="Private classroom">
+  <div class="room-head">
+    <h1>Private Learning Classroom</h1>
+    <div class="meta" id="participants">Loading your classroom…</div>
+    <div class="status" id="classStatus">CONNECTING</div>
+  </div>
+  <div class="note" id="roomNote">This conversation is private to the assigned teacher and learner. Lesson templates and the class timer will be added in the next stage.</div>
+  <div class="messages" id="messages" aria-live="polite"><div class="empty">Loading messages…</div></div>
+  <form class="composer" id="messageForm">
+    <textarea id="messageInput" maxlength="3000" placeholder="Write a message to your teacher or learner…" required></textarea>
+    <button id="sendButton" type="submit">Send</button>
+  </form>
+  <div class="feedback" id="feedback" role="status"></div>
+</section>
+</main>
+<script>
+(function(){
+  const params=new URLSearchParams(window.location.search);
+  const requestId=params.get("requestId");
+  const messagesRoot=document.getElementById("messages");
+  const input=document.getElementById("messageInput");
+  const sendButton=document.getElementById("sendButton");
+  const feedback=document.getElementById("feedback");
+  let currentUserId=null;
+  let latestMessageId=0;
+  let polling=false;
+
+  function showError(message){feedback.textContent=message||"";}
+  function formatTime(value){
+    const date=new Date(value);
+    return Number.isNaN(date.getTime())?"":date.toLocaleString();
+  }
+  function renderMessages(messages){
+    const wasNearBottom=messagesRoot.scrollHeight-messagesRoot.scrollTop-messagesRoot.clientHeight<90;
+    messagesRoot.replaceChildren();
+    if(!messages.length){
+      const empty=document.createElement("div");
+      empty.className="empty";
+      empty.textContent="Your classroom is ready. Send the first message to begin learning together.";
+      messagesRoot.appendChild(empty);
+      return;
+    }
+    messages.forEach(message=>{
+      const bubble=document.createElement("article");
+      bubble.className="message"+(Number(message.sender_id)===Number(currentUserId)?" mine":"");
+      const sender=document.createElement("div");sender.className="sender";
+      sender.textContent=Number(message.sender_id)===Number(currentUserId)?"You":(message.sender_name||"Class participant");
+      const body=document.createElement("div");body.className="message-text";body.textContent=message.message||"";
+      const time=document.createElement("div");time.className="time";time.textContent=formatTime(message.created_at);
+      bubble.append(sender,body,time);messagesRoot.appendChild(bubble);
+    });
+    if(wasNearBottom)messagesRoot.scrollTop=messagesRoot.scrollHeight;
+  }
+  async function loadRoom(){
+    if(polling||!requestId||document.visibilityState==="hidden")return;
+    polling=true;
+    try{
+      const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId),{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Unable to open this classroom.");
+      const room=data.classroom||{};
+      document.getElementById("participants").textContent="Teacher: "+room.teacher_name+" · Learner: "+room.learner_name+" · "+room.language;
+      document.getElementById("classStatus").textContent=room.class_started_at?"CLASS STARTED":"CLASSROOM READY";
+      document.getElementById("roomNote").textContent=room.class_started_at
+        ?"Your class has been started. Use this private room to communicate and share learning materials."
+        :"Your private classroom is open. Your teacher can start the lesson from their dashboard.";
+      const messages=Array.isArray(data.messages)?data.messages:[];
+      latestMessageId=messages.reduce((max,item)=>Math.max(max,Number(item.id)||0),latestMessageId);
+      renderMessages(messages);
+      showError("");
+    }catch(error){
+      showError(error.message||"Unable to load classroom.");
+      if(messagesRoot.children.length===0){messagesRoot.textContent="This classroom could not be loaded.";}
+    }finally{polling=false;}
+  }
+  document.getElementById("messageForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const message=input.value.trim();
+    if(!message)return;
+    sendButton.disabled=true;sendButton.textContent="Sending…";showError("");
+    try{
+      const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({message})
+      });
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Unable to send message.");
+      input.value="";
+      await loadRoom();
+    }catch(error){showError(error.message||"Unable to send message.");}
+    finally{sendButton.disabled=false;sendButton.textContent="Send";input.focus();}
+  });
+  async function start(){
+    if(!requestId){showError("This classroom link is missing its lesson request.");messagesRoot.textContent="Please return to your dashboard and open the classroom from your accepted lesson request.";return;}
+    try{
+      const meResponse=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});
+      const me=await meResponse.json();
+      if(!meResponse.ok||!me.loggedIn){window.location.href="/login.html";return;}
+      currentUserId=me.user&&me.user.id;
+      await loadRoom();
+      window.setInterval(loadRoom,5000);
+    }catch(error){showError(error.message||"Please log in to open your classroom.");}
+  }
+  start();
+})();
+</script>
+</body>
+</html>
