@@ -1741,6 +1741,23 @@ app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, re
   if (!requestId || String(req.session.user.role || "").toLowerCase() !== "tutor") {
     return res.status(403).json({ error: "Only the assigned teacher can respond." });
   }
+  const wantsPremiumPreparation = req.body &&
+    (req.body.outlineAvailable === true || req.body.scheduleAvailable === true);
+  if (wantsPremiumPreparation) {
+    try {
+      const membership = await getMembership(req.session.user.id);
+      const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
+      if (packageName !== "plus" && packageName !== "premium") {
+        return res.status(403).json({
+          error: "Course outlines and lesson schedules are premium features included in the Plus package. Upgrade your package to use them.",
+          redirectTo: "/packages.html?required=plus-preparation-features"
+        });
+      }
+    } catch (error) {
+      console.error("Check preparation package access:", error.message);
+      return res.status(500).json({ error: "Unable to verify your package. Please try again." });
+    }
+  }
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -1904,9 +1921,15 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
        LIMIT 100`,
       [requestId]
     );
+    let teacherPlusActive = false;
+    if (String(req.session.user.role || "").toLowerCase() === "tutor") {
+      const membership = await getMembership(userId);
+      const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
+      teacherPlusActive = packageName === "plus" || packageName === "premium";
+    }
     res.set("Cache-Control", "no-store");
     return res.json({
-      classroom: roomResult.rows[0],
+      classroom: { ...roomResult.rows[0], teacher_plus_active: teacherPlusActive },
       messages: messagesResult.rows.reverse()
     });
   } catch (error) {
