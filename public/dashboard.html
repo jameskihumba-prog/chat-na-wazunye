@@ -2480,7 +2480,7 @@ function openLearnerRequestModal(request){
     const submit=document.createElement("button");
     submit.type="button";
     submit.className="teacher-arrangement-submit";
-    submit.textContent="Accept & Send My Arrangements";
+    submit.textContent="Send Teaching Conditions";
     const status=document.createElement("p");
     status.className="teacher-arrangement-status";
     status.hidden=true;
@@ -2502,7 +2502,7 @@ function openLearnerRequestModal(request){
         });
         const result=await response.json();
         if(!response.ok)throw new Error(result.error||"Unable to send your arrangements.");
-        status.textContent="Request accepted! Your teaching arrangements have been sent to the learner.";
+        status.textContent="Teaching conditions sent. Awaiting the learner's response.";
         status.classList.remove("error");
         status.hidden=false;
         submit.textContent="Request Accepted";
@@ -2512,7 +2512,7 @@ function openLearnerRequestModal(request){
         status.classList.add("error");
         status.hidden=false;
         submit.disabled=false;
-        submit.textContent="Accept & Send My Arrangements";
+        submit.textContent="Send Teaching Conditions";
       }
     });
     arrangementActions.append(submit,status);
@@ -2566,6 +2566,39 @@ async function loadLearnerLessonRequests(){
       if(request.created_at)appendRequestText(card,"p","Sent: "+new Date(request.created_at).toLocaleString());
       const status=appendRequestText(card,"span",String(request.status||"pending").toUpperCase());
       status.className="request-status "+String(request.status||"pending").toLowerCase();
+      if(request.payment_method || request.payment_terms){
+        const offer=document.createElement("section");offer.className="request-detail";
+        appendRequestText(offer,"strong","Teacher's proposed teaching conditions");
+        if(request.payment_method)appendRequestText(offer,"p","Payment method: "+request.payment_method);
+        if(request.payment_terms)appendRequestText(offer,"p","Payment arrangement: "+request.payment_terms);
+        card.appendChild(offer);
+      }
+      if(request.status==="offered"){
+        appendRequestText(card,"p","Please review the teacher's conditions and choose whether to accept or decline.");
+        const actions=document.createElement("div");actions.className="request-summary-actions";
+        const accept=document.createElement("button");accept.type="button";accept.className="button primary";accept.textContent="Accept conditions";
+        const decline=document.createElement("button");decline.type="button";decline.className="button secondary";decline.textContent="Decline";
+        const respond=async(choice)=>{
+          accept.disabled=true;decline.disabled=true;
+          try{
+            const answer=await fetch("/api/learner/lesson-requests/"+encodeURIComponent(request.id)+"/response",{
+              method:"PATCH",credentials:"same-origin",
+              headers:{"Content-Type":"application/json","Accept":"application/json"},
+              body:JSON.stringify({status:choice})
+            });
+            const result=await answer.json();
+            if(!answer.ok)throw new Error(result.error||"Unable to submit your response.");
+            await loadLearnerLessonRequests();
+          }catch(error){accept.disabled=false;decline.disabled=false;appendRequestText(card,"p",error.message);}
+        };
+        accept.addEventListener("click",()=>respond("accepted"));
+        decline.addEventListener("click",()=>respond("declined"));
+        actions.append(accept,decline);card.appendChild(actions);
+      } else if(request.status==="accepted") {
+        appendRequestText(card,"p","You accepted these conditions. Your teacher has been notified.");
+      } else if(request.status==="declined") {
+        appendRequestText(card,"p","You declined these conditions.");
+      }
       root.appendChild(card);
     });
   }catch(error){
