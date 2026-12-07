@@ -216,6 +216,31 @@ app.use(async (req, res, next) => {
   }
 });
 
+// Teacher Learning Hub: only teachers with a currently active, verified package may enter.
+app.get("/teacher-learning-hub.html", async (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fteacher-learning-hub.html");
+  }
+  if (req.session.user.role !== "tutor") {
+    return res.status(403).send("Only teacher accounts can access the Teacher Learning Hub.");
+  }
+
+  try {
+    const membership = await getMembership(req.session.user.id);
+    if (!membership) {
+      return res.redirect("/packages.html?required=teacher-learning-hub");
+    }
+
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.set("Pragma", "no-cache");
+    res.set("Expires", "0");
+    return res.sendFile(path.join(__dirname, "public", "teacher-learning-hub.html"));
+  } catch (error) {
+    console.error("Teacher Learning Hub access check:", error.message);
+    return res.status(500).send("Unable to verify your package. Please try again.");
+  }
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
@@ -2152,6 +2177,22 @@ app.get("/api/tutor/dashboard", requireTutor, async (req, res) => {
       error: "Unable to load your dashboard."
     });
   }
+});
+
+// Teacher Learning Hub membership and Premium feature access.
+app.get("/api/tutor/learning-hub", requireActiveTutor, (req, res) => {
+  const membership = req.membership;
+  const premiumAccess =
+    String(membership.package_name || "").trim().toLowerCase() === "premium";
+
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    membership: {
+      packageName: membership.package_name,
+      expiresAt: membership.expires_at
+    },
+    premiumAccess
+  });
 });
 
 // =====================================================
