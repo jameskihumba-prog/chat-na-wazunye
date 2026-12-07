@@ -44,12 +44,16 @@ async function initDb() {
       -- Account approval gate. Existing accounts are reviewed by an administrator;
       -- the platform owner's designated teacher account is always approved.
       ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) NOT NULL DEFAULT 'approved'
         CHECK (approval_status IN ('pending','approved','rejected'));
       ALTER TABLE users
         ADD COLUMN IF NOT EXISTS approval_reviewed_at TIMESTAMPTZ;
       ALTER TABLE users
         ADD COLUMN IF NOT EXISTS approval_reviewed_by TEXT;
+
+      -- Approval is retired: activate every existing tutor and learner account.
+      ALTER TABLE users ALTER COLUMN approval_status SET DEFAULT 'approved';
+      UPDATE users SET approval_status = 'approved' WHERE approval_status <> 'approved';
 
       UPDATE users
       SET approval_status = 'approved',
