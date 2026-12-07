@@ -2644,29 +2644,6 @@ document.addEventListener("keydown", event => {
   }
 });
 
-/* Refresh approval state while the dashboard is open. When an administrator approves
-   this account, the user sees the APPROVED state and unlocked dashboard automatically. */
-let dashboardApprovalStatus = null;
-setInterval(async () => {
-  if (document.hidden) return;
-  try {
-    const response = await fetch("/api/me", {
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { "Accept": "application/json" }
-    });
-    if (!response.ok) return;
-    const data = await response.json();
-    if (!data.loggedIn) return;
-    const latestStatus = String(data.user?.approval_status || "pending");
-    if (dashboardApprovalStatus !== null && latestStatus !== dashboardApprovalStatus) {
-      await loadDashboard();
-    }
-  } catch (error) {
-    console.warn("Approval status refresh skipped:", error.message);
-  }
-}, 20000);
-
 /* START */
 
 loadDashboard();
