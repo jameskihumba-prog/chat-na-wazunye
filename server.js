@@ -291,36 +291,9 @@ function requireLearner(req, res, next) {
   next();
 }
 
-// Approval is checked against the database on every protected action so a
-// stale browser session cannot bypass an administrator's decision.
-async function requireApprovedAccount(req, res, next) {
-  if (!req.session.user) {
-    return res.status(401).json({ error: "Please log in first." });
-  }
-  const email = String(req.session.user.email || "").trim().toLowerCase();
-  if (email === "jameskihumba@gmail.com") return next();
-  try {
-    const result = await pool.query(
-      "SELECT approval_status FROM users WHERE id=$1",
-      [req.session.user.id]
-    );
-    if (!result.rows.length) return res.status(401).json({ error: "Please log in again." });
-    const status = result.rows[0].approval_status || "pending";
-    req.session.user.approval_status = status;
-    if (status !== "approved") {
-      return res.status(403).json({
-        error: status === "rejected"
-          ? "Your account application was not approved. Please contact support."
-          : "Your account is awaiting administrator approval.",
-        approvalRequired: true,
-        approvalStatus: status
-      });
-    }
-    next();
-  } catch (error) {
-    console.error("Account approval check error:", error.message);
-    return res.status(500).json({ error: "Unable to verify account approval." });
-  }
+// Account approval has been retired. Authentication and role checks remain in place.
+function requireApprovedAccount(req, res, next) {
+  return next();
 }
 
 // =====================================================
