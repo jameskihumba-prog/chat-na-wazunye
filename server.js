@@ -1599,8 +1599,8 @@ app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireAppr
     if (preparation.rows.length) {
       const p = preparation.rows[0];
       const requirementsMet =
-        (!p.outline_required || (p.teacher_outline_available === true && !!p.course_outline)) &&
-        (!p.schedule_required || (p.teacher_schedule_available === true && !!p.lesson_schedule));
+        (!p.outline_required || p.teacher_outline_available === true) &&
+        (!p.schedule_required || p.teacher_schedule_available === true);
       if (!requirementsMet || !p.confirmed_start_at || new Date(p.confirmed_start_at).getTime() > Date.now()) {
         await client.query("ROLLBACK");
         return res.status(409).json({
@@ -1741,40 +1741,80 @@ app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, re
   if (!requestId || String(req.session.user.role || "").toLowerCase() !== "tutor") {
     return res.status(403).json({ error: "Only the assigned teacher can respond." });
   }
-  const outlineAvailable = req.body && req.body.outlineAvailable === true;
-  const scheduleAvailable = req.body && req.body.scheduleAvailable === true;
-  const outline = cleanText(req.body && req.body.courseOutline, 6000);
-  const schedule = cleanText(req.body && req.body.lessonSchedule, 3000);
+  const wantsPremiumPreparation = req.body &&
+    (req.body.outlineAvailable === true || req.body.scheduleAvailable === true);
+  if (wantsPremiumPreparation) {
+    try {
+      const membership = await getMembership(req.session.user.id);
+      const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
+      if (packageName !== "plus" && packageName !== "premium") {
+        return res.status(403).json({
+          error: "Course outlines and lesson schedules are available with the Plus and Premium packages. Upgrade your package to use them.",
+          redirectTo: "/packages.html?required=plus-preparation-features"
+        });
+      }
+    } catch (error) {
+      console.error("Check preparation package access:", error.message);
+      return res.status(500).json({ error: "Unable to verify your package. Please try again." });
+    }
+  }
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query("BEGIN");
+    const result = await client.query(
       `UPDATE lesson_preparation p SET
-         teacher_outline_available = $3,
-         teacher_schedule_available = $4,
-         course_outline = CASE WHEN $3 THEN NULLIF($5,'') ELSE NULL END,
-         lesson_schedule = CASE WHEN $4 THEN NULLIF($6,'') ELSE NULL END,
+         teacher_outline_available = CASE WHEN $3::boolean IS NULL THEN p.teacher_outline_available ELSE $3 END,
+         teacher_schedule_available = CASE WHEN $4::boolean IS NULL THEN p.teacher_schedule_available ELSE $4 END,
+         course_outline = NULL,
+         lesson_schedule = NULL,
          updated_at = NOW()
        FROM tutor_lesson_requests r
        WHERE p.lesson_request_id = r.id AND r.id = $1 AND r.tutor_id = $2
        RETURNING p.*`,
-      [requestId, req.session.user.id, outlineAvailable, scheduleAvailable, outline, schedule]
+      [requestId, req.session.user.id,
+       req.body && typeof req.body.outlineAvailable === "boolean" ? req.body.outlineAvailable : null,
+       req.body && typeof req.body.scheduleAvailable === "boolean" ? req.body.scheduleAvailable : null]
     );
-    if (!result.rows.length) return res.status(404).json({ error: "The learner has not submitted a preparation request." });
+    if (!result.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "The learner has not submitted a preparation request." });
+    }
     const p = result.rows[0];
-    await pool.query(
+    const answers = [];
+    if (p.outline_required && p.teacher_outline_available !== null) {
+      answers.push("Course outline: " + (p.teacher_outline_available ? "Yes, I have." : "No, I don't have."));
+    }
+    if (p.schedule_required && p.teacher_schedule_available !== null) {
+      answers.push("Lesson schedule: " + (p.teacher_schedule_available ? "Yes, I have." : "No, I don't have."));
+    }
+    for (const answer of answers) {
+      await client.query(
+        `INSERT INTO lesson_chat_messages (lesson_request_id, sender_id, message)
+         VALUES ($1, $2, $3)`,
+        [requestId, req.session.user.id, answer]
+      );
+    }
+    const responseMessage = answers.join(" ");
+    await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        SELECT learner_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
-      [requestId, "Teacher responded to your preparation request", "Your teacher has responded to your course outline and lesson schedule request. Return to the classroom to review the response.", "lesson_preparation", requestId]
+      [requestId, "Teacher answered your preparation questions", responseMessage + " Open the classroom to view the answers.", "lesson_preparation", requestId]
     );
-    if ((p.outline_required && !p.teacher_outline_available) || (p.schedule_required && !p.teacher_schedule_available)) {
-      return res.json({ preparation: p, message: "Your response was saved. The learner has been notified that some required preparation is still outstanding, so the class remains blocked." });
-    }
-    if ((p.outline_required && !p.course_outline) || (p.schedule_required && !p.lesson_schedule)) {
-      return res.status(400).json({ error: "Please provide the requested outline and schedule details before confirming availability." });
-    }
-    return res.json({ preparation: p, message: "Your response was saved and the learner has been notified." });
+    await client.query("COMMIT");
+    const outstanding = (p.outline_required && p.teacher_outline_available !== true) ||
+      (p.schedule_required && p.teacher_schedule_available !== true);
+    return res.json({
+      preparation: p,
+      message: outstanding
+        ? "Your answers were sent to the learner. Any item answered No remains outstanding."
+        : "Your answers were sent to the classroom chat and the learner has been notified."
+    });
   } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {}
     console.error("Respond to lesson preparation error:", error.message);
     return res.status(500).json({ error: "Unable to save your response." });
+  } finally {
+    client.release();
   }
 });
 
@@ -1791,8 +1831,8 @@ app.post("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) =
       `UPDATE lesson_preparation p SET proposed_start_at=$3, confirmed_start_at=NULL, updated_at=NOW()
        FROM tutor_lesson_requests r
        WHERE p.lesson_request_id=r.id AND r.id=$1 AND r.learner_id=$2 AND r.status='accepted'
-         AND (NOT p.outline_required OR (p.teacher_outline_available=TRUE AND p.course_outline IS NOT NULL))
-         AND (NOT p.schedule_required OR (p.teacher_schedule_available=TRUE AND p.lesson_schedule IS NOT NULL))
+         AND (NOT p.outline_required OR p.teacher_outline_available=TRUE)
+         AND (NOT p.schedule_required OR p.teacher_schedule_available=TRUE)
        RETURNING p.*`,
       [requestId, req.session.user.id, proposed.toISOString()]
     );
@@ -1881,9 +1921,15 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
        LIMIT 100`,
       [requestId]
     );
+    let teacherPlusActive = false;
+    if (String(req.session.user.role || "").toLowerCase() === "tutor") {
+      const membership = await getMembership(userId);
+      const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
+      teacherPlusActive = packageName === "plus" || packageName === "premium";
+    }
     res.set("Cache-Control", "no-store");
     return res.json({
-      classroom: roomResult.rows[0],
+      classroom: { ...roomResult.rows[0], teacher_plus_active: teacherPlusActive },
       messages: messagesResult.rows.reverse()
     });
   } catch (error) {
