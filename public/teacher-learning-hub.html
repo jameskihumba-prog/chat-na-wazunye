@@ -47,14 +47,19 @@
     </section>
 
     <section class="membership" aria-live="polite">
-      <div><small>Your package status</small><strong id="packageName">Checking access…</strong></div>
+      <div><small>Hub access status</small><strong id="packageName">Checking access…</strong></div>
       <span class="pill" id="packageStatus">Verifying access</span>
     </section>
 
     <section>
       <h2>Teaching tools</h2>
-      <p class="intro">Your package determines which tools are available to you.</p>
+      <p class="intro">Your Learning Library and teaching resources are gathered here.</p>
       <div class="grid">
+        <article class="feature library-feature">
+          <div class="icon">📚</div><h3>Learning Library</h3>
+          <p>Explore language lessons, vocabulary, conversation, grammar, reading and listening resources.</p>
+          <div class="feature-foot"><span class="tag ready">Available here</span><a class="upgrade" href="/learning-library.html">Open Library</a></div>
+        </article>
         <article class="feature">
           <div class="icon">🗂️</div><h3>Ready-made Learning Templates</h3>
           <p>Use prepared lesson structures and learning activities for your language classes.</p>
@@ -85,21 +90,13 @@
         const response=await fetch("/api/tutor/learning-hub",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
         const data=await response.json();
         if(response.status===401){window.location.href="/login.html";return;}
-        if(response.status===402){window.location.href="/packages.html?required=teacher-learning-hub";return;}
+        if(response.status===403){window.location.href="/dashboard.html?hub=package-active";return;}
         if(!response.ok)throw new Error(data.error||"Unable to verify your access.");
-        const membership=data.membership||{};
-        document.getElementById("packageName").textContent=membership.package_name||"Active package";
-        document.getElementById("packageStatus").textContent="Active package";
-        document.getElementById("premiumNote").textContent="Your active package gives you access to the Teacher Learning Hub. Premium-only tools require the Premium package.";
-        if(data.premiumAccess){
-          const templatesAction=document.getElementById("templatesAction");
-          if(templatesAction){templatesAction.href="/teacher-learning-templates.html";templatesAction.textContent="Open templates";}
-          document.getElementById("premiumNote").textContent="Your Premium package includes these premium tools. Feature activation will follow as each tool is completed.";
-          document.querySelectorAll(".premium-feature").forEach(el=>{el.textContent="Premium included";el.classList.add("ready");});
-          document.querySelectorAll(".premium-action").forEach(el=>{el.textContent="Included";});
-        }
+        document.getElementById("packageName").textContent="No active package";
+        document.getElementById("packageStatus").textContent="Hub access available";
+        document.getElementById("premiumNote").textContent="The Teacher Learning Hub and Learning Library are available while you do not have an active package. Activate a package to use package-based teaching features.";
       }catch(error){
-        document.getElementById("packageName").textContent="Could not verify package";
+        document.getElementById("packageName").textContent="Could not verify access";
         document.getElementById("packageStatus").textContent="Access check failed";
         document.getElementById("premiumNote").textContent=error.message+" Please return to your dashboard and try again.";
       }
