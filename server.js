@@ -2426,12 +2426,12 @@ app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async
     const tutorId = req.session.user.id;
 
     const activeMembership = await getMembership(tutorId);
-    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
-    if (activeMembership && packageRank[packageName] <= packageRank[activeMembership.package_name]) {
+    if (activeMembership && !(
+      packageName === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
       return res.status(409).json({
-        error: activeMembership.package_name === packageName
-          ? "You already have this package active. Choose a higher package to upgrade."
-          : "You can only upgrade to a higher package while your membership is active.",
+        error: "While your package is active, you may upgrade from Basic or Plus to Premium only. Your current package will be forfeited after Premium payment is verified.",
         membership: activeMembership
       });
     }
@@ -2531,12 +2531,12 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
       [payment.tutor_id]
     );
     const activeMembership = activeResult.rows[0] || null;
-    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
-    if (activeMembership && packageRank[payment.package_name] <= packageRank[activeMembership.package_name]) {
+    if (activeMembership && !(
+      payment.package_name === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
       throw new Error(
-        activeMembership.package_name === payment.package_name
-          ? "This package is already active. The captured payment needs a refund review."
-          : "A higher or equal package is already active. The captured payment needs a refund review."
+        "Only an upgrade from an active Basic or Plus package to Premium is allowed. The captured payment needs a refund review."
       );
     }
 
@@ -2744,12 +2744,12 @@ app.post("/api/membership/paypal/create-order", requireTutor, requireApprovedAcc
 
     const tutorId = req.session.user.id;
     const activeMembership = await getMembership(tutorId);
-    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
-    if (activeMembership && packageRank[packageName] <= packageRank[activeMembership.package_name]) {
+    if (activeMembership && !(
+      packageName === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
       return res.status(409).json({
-        error: activeMembership.package_name === packageName
-          ? "You already have this package active. Choose a higher package to upgrade."
-          : "You can only upgrade to a higher package while your membership is active.",
+        error: "While your package is active, you may upgrade from Basic or Plus to Premium only. Your current package will be forfeited after Premium payment is verified.",
         membership: activeMembership
       });
     }
@@ -2875,12 +2875,12 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
       [payment.tutor_id]
     );
     const activeMembership = activeResult.rows[0] || null;
-    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
-    if (activeMembership && packageRank[payment.package_name] <= packageRank[activeMembership.package_name]) {
+    if (activeMembership && !(
+      payment.package_name === "Premium" &&
+      ["Basic", "Plus"].includes(activeMembership.package_name)
+    )) {
       throw new Error(
-        activeMembership.package_name === payment.package_name
-          ? "This package is already active. The captured payment needs a refund review."
-          : "A higher or equal package is already active. The captured payment needs a refund review."
+        "Only an upgrade from an active Basic or Plus package to Premium is allowed. The captured payment needs a refund review."
       );
     }
     await client.query(
