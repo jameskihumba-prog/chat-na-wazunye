@@ -1908,6 +1908,41 @@ app.patch("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) 
 // One private chat per accepted teacher-learner request.
 // =====================================================
 
+app.patch("/api/classrooms/:requestId/course-outline", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const userId = Number(req.session.user.id);
+  if (!requestId || String(req.session.user.role || "").toLowerCase() !== "tutor") {
+    return res.status(403).json({ error: "Only the assigned teacher can prepare the course outline." });
+  }
+  const courseOutline = cleanText(req.body && req.body.courseOutline, 8000);
+  if (!courseOutline) return res.status(400).json({ error: "Enter the course outline before saving." });
+  try {
+    const membership = await getMembership(userId);
+    const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
+    if (packageName !== "plus" && packageName !== "premium") {
+      return res.status(403).json({
+        error: "Course outlines are available with the Plus and Premium packages.",
+        redirectTo: "/packages.html?required=plus-preparation-features"
+      });
+    }
+    const result = await pool.query(
+      `INSERT INTO lesson_preparation (lesson_request_id, course_outline, updated_at)
+       SELECT id, $3, NOW()
+       FROM tutor_lesson_requests
+       WHERE id=$1 AND tutor_id=$2 AND status='accepted'
+       ON CONFLICT (lesson_request_id) DO UPDATE
+         SET course_outline=EXCLUDED.course_outline, updated_at=NOW()
+       RETURNING course_outline`,
+      [requestId, userId, courseOutline]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Accepted classroom not found." });
+    return res.json({ course_outline: result.rows[0].course_outline, message: "Course outline saved. The learner can access it when the class starts." });
+  } catch (error) {
+    console.error("Save classroom course outline error:", error.message);
+    return res.status(500).json({ error: "Unable to save the course outline." });
+  }
+});
+
 app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
   const userId = Number(req.session.user.id);
