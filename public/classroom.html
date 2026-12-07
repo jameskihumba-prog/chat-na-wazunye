@@ -259,6 +259,25 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
 @media(max-width:480px){#plusUpgradeModal .upgrade-dialog,#preparationInfoModal .upgrade-dialog{padding:18px 17px 16px;border-radius:16px}#plusUpgradeModal h3,#preparationInfoModal h3{font-size:17px}#plusUpgradeModal p,#preparationInfoModal p{font-size:13px}}
 
  .prep-item,.prep-teacher-item{display:flex;flex-direction:column;gap:8px;padding:12px;margin:9px 0;border:1px solid #dce9e9;border-radius:13px;background:#fbfefd}.prep-item button{align-self:flex-start;min-width:130px}.prep-item button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Clear, mobile-friendly first-class scheduling */
+.schedule-card{display:grid;gap:10px;margin:16px 0 4px;padding:18px;border:1px solid #dcebe1;border-radius:18px;background:linear-gradient(145deg,#f7fcf8,#fff);box-shadow:0 8px 24px rgba(10,76,47,.06)}
+.schedule-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:4px}
+.schedule-icon,.teacher-wait-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#e2f4e9;color:#087b50;font-size:21px;font-weight:800}
+.schedule-heading h3{margin:0 0 4px;color:#06452f;font-size:16px}
+.schedule-heading p,.teacher-wait-card p{margin:0;color:#65786e;font-size:12px;line-height:1.6}
+.schedule-card label{margin-top:4px;color:#294d3a;font-size:12px;font-weight:800}
+.schedule-card input{width:100%;min-height:48px;padding:12px 13px;border:1px solid #cfdfd4;border-radius:12px;background:#fff;color:#18372b;font:16px inherit;outline:none}
+.schedule-card input:focus{border-color:#42a879;box-shadow:0 0 0 4px rgba(8,123,80,.10)}
+.schedule-card button{margin-top:5px;min-height:48px;background:linear-gradient(120deg,#087b50,#09633f);box-shadow:0 5px 14px rgba(8,123,80,.16)}
+.schedule-hint{margin:0;color:#7b8b82;font-size:11px;text-align:center}
+.schedule-confirmed,.teacher-wait-card{display:flex;align-items:flex-start;gap:12px;margin:14px 0;padding:15px;border:1px solid #cfe8d8;border-radius:15px;background:#eff9f2;color:#164a32}
+.schedule-confirmed strong,.teacher-wait-card strong{display:block;margin:1px 0 4px;color:#075b3d;font-size:14px}
+.schedule-confirmed p{margin:0;color:#496c58;font-size:13px;line-height:1.5}
+.schedule-check{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#d5efdf;color:#087b50;font-weight:900}
+.teacher-wait-card{margin-top:12px}
+@media(max-width:520px){.schedule-card{padding:15px;border-radius:16px}.schedule-card input{font-size:16px}.schedule-heading h3{font-size:15px}}
+
 </style>
 </head>
 <body>
