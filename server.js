@@ -1784,6 +1784,10 @@ app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, re
          lesson_schedule = CASE WHEN p.teacher_schedule_available IS NULL AND $4::boolean IS NOT NULL THEN NULL ELSE p.lesson_schedule END,
          updated_at = NOW()
        WHERE p.lesson_request_id = $1
+         AND EXISTS (
+           SELECT 1 FROM tutor_lesson_requests r
+           WHERE r.id = p.lesson_request_id AND r.tutor_id = $2
+         )
        RETURNING p.*`,
       [requestId, req.session.user.id, outlineAnswer, scheduleAnswer]
     );
