@@ -241,12 +241,25 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
   }
 });
 
-app.get("/teacher-learning-templates.html", requireActiveTutor, (req, res) => {
-  if (String(req.membership.package_name || "").trim().toLowerCase() !== "premium") {
-    return res.redirect("/packages.html?required=premium-learning-templates");
+app.get("/teacher-learning-templates.html", async (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fteacher-learning-templates.html");
   }
-  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-  return res.sendFile(path.join(__dirname, "public", "teacher-learning-templates.html"));
+  if (req.session.user.role !== "tutor") {
+    return res.status(403).send("Only teacher accounts can access Learning Templates.");
+  }
+  try {
+    const membership = await getMembership(req.session.user.id);
+    if (!membership) return res.redirect("/packages.html?required=teacher-learning-hub");
+    if (String(membership.package_name || "").trim().toLowerCase() !== "premium") {
+      return res.redirect("/packages.html?required=premium-learning-templates");
+    }
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.sendFile(path.join(__dirname, "public", "teacher-learning-templates.html"));
+  } catch (error) {
+    console.error("Learning Templates page access check:", error.message);
+    return res.status(500).send("Unable to verify your package. Please try again.");
+  }
 });
 
 app.use(express.static(path.join(__dirname, "public")));
