@@ -262,6 +262,20 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
   }
 });
 
+// Shared Learning Library: available to signed-in learners and teachers.
+app.get("/learning-library.html", (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Flearning-library.html");
+  }
+  if (!["learner", "tutor"].includes(String(req.session.user.role || "").toLowerCase())) {
+    return res.status(403).send("This page is available to learner and teacher accounts.");
+  }
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+  return res.sendFile(path.join(__dirname, "public", "learning-library.html"));
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
