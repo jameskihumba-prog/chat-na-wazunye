@@ -573,8 +573,13 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       renderMessages(messages);
       showError("");
     }catch(error){
-      showError(error.message||"Unable to load classroom.");
-      if(messagesRoot.children.length===0){messagesRoot.textContent="This classroom could not be loaded.";}
+      const message=error.message||"Unable to load classroom.";
+      const preparationStatus=document.getElementById("preparationStatus");
+      if(preparationStatus)preparationStatus.textContent="Unable to load preparation details: "+message;
+      const preparationContent=document.getElementById("preparationContent");
+      if(preparationContent)preparationContent.textContent="Please wait a moment and try again. The page will retry automatically.";
+      showError(message);
+      if(messagesRoot.children.length===0){messagesRoot.textContent="This classroom could not be loaded. The page will retry automatically.";}
     }finally{polling=false;}
   }
   document.getElementById("startLessonButton").addEventListener("click",async()=>{
@@ -617,7 +622,12 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       currentUserRole=String(me.user&&me.user.role||"").toLowerCase();
       await loadRoom();
       window.setInterval(loadRoom,5000);
-    }catch(error){showError(error.message||"Please log in to open your classroom.");}
+    }catch(error){
+      const message=error.message||"Please log in to open your classroom.";
+      const preparationStatus=document.getElementById("preparationStatus");
+      if(preparationStatus)preparationStatus.textContent="Unable to load preparation details: "+message;
+      showError(message);
+    }
   }
   start();
 })();
