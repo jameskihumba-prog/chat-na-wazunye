@@ -1564,6 +1564,61 @@ body:has(#teacherDashboard:not([hidden])) {
   #teacherDashboard .reward-item { padding:7px; }
 }
 
+
+
+/* Clear, mobile-first profile editor and visible language selection */
+.basic-profile-panel{
+  position:fixed;z-index:1100;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(760px,calc(100% - 24px));max-height:min(90vh,90dvh);overflow-y:auto;
+  margin:0;padding:18px;background:#fff;border:2px solid #86c9a3;border-radius:18px;
+  box-shadow:0 22px 65px rgba(5,45,28,.3);overscroll-behavior:contain;
+}
+.basic-profile-panel::before{content:"";position:fixed;z-index:-1;inset:-100vh -100vw;background:rgba(5,29,19,.58)}
+.basic-profile-panel>h2{position:sticky;top:-18px;z-index:4;padding:8px 0;background:#ecfdf5;color:#14532d}
+.basic-profile-panel>.muted{display:block;font-size:12px;margin-bottom:12px!important}
+.profile-edit-tabs{display:grid;grid-template-columns:1fr;gap:10px;padding:10px;border:1px solid #86c9a3;border-radius:14px;background:#f0fdf4}
+.profile-edit-tab{border:1px solid #a7d8b8;border-radius:12px;background:#fff;overflow:hidden}
+.profile-edit-tab>summary{min-height:54px;padding:12px 14px;font-size:14px;color:#14532d}
+.profile-edit-tab.language-edit-tab{border:2px solid #15803d;box-shadow:0 3px 12px rgba(21,128,61,.10)}
+.profile-edit-tab.language-edit-tab>summary{background:#dcfce7;font-size:15px;min-height:58px}
+.profile-edit-tab.language-edit-tab[open]>summary{border-bottom:1px solid #a7d8b8}
+.profile-edit-tab .profile-tab-content{padding:14px}
+.language-help{font-size:12px;color:#52665a;margin:0 0 9px}
+.language-picker{display:grid;gap:10px;padding:12px;border:1px solid #b7d8c2;border-radius:12px;background:#fbfffc}
+.language-picker input[type=search]{width:100%;min-height:48px;padding:12px 14px;border:2px solid #86c9a3;border-radius:10px;font:inherit;font-size:15px;background:#fff;color:#18372b}
+.language-picker input[type=search]:focus{outline:3px solid rgba(21,128,61,.15);border-color:#15803d}
+.language-popular{display:flex;flex-wrap:wrap;gap:7px}
+.language-popular-label{width:100%;font-size:12px;font-weight:800;color:#14532d}
+.language-quick-option{min-height:39px;padding:8px 12px;border:1px solid #a7d8b8;border-radius:22px;background:#fff;color:#14532d;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.language-quick-option[aria-pressed=true]{background:#15803d;border-color:#15803d;color:#fff}
+.language-results{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:260px;overflow-y:auto;margin:0;padding:2px}
+.language-results.has-query{display:grid}
+.language-option{display:flex;align-items:center;gap:9px;min-height:43px;padding:9px 10px;border:1px solid #dcebe1;border-radius:9px;background:#fff;font-size:13px;cursor:pointer}
+.language-option input{width:18px;height:18px;flex-shrink:0;accent-color:#15803d}
+.language-option:has(input:checked){background:#ecfdf5;border-color:#15803d}
+.language-selected-wrap{padding-top:9px;border-top:1px solid #dcebe1}
+.language-selected-wrap>strong{font-size:12px;color:#14532d}
+.language-selected{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;min-height:28px}
+.language-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #86c9a3;border-radius:22px;background:#dcfce7;color:#14532d;font-size:12px;font-weight:700}
+.language-chip button{width:22px;height:22px;border:0;border-radius:50%;background:#bbf7d0;color:#14532d;font-size:17px;line-height:1;cursor:pointer}
+.language-empty{grid-column:1/-1;padding:12px;border-radius:9px;background:#f3f8f5;color:#52665a;font-size:12px}
+.language-status{display:block;color:#52665a;font-size:12px}
+.basic-profile-actions{position:sticky;bottom:-18px;z-index:3;padding:12px 0 2px;background:#fff;border-top:1px solid #dcebe1}
+.basic-profile-actions #saveBasicProfile{min-width:150px;min-height:44px;font-size:14px}
+.basic-profile-actions #closeBasicProfile{min-height:44px;font-size:13px}
+@media(max-width:520px){
+ .basic-profile-panel{width:calc(100% - 16px);max-height:92vh;max-height:92dvh;padding:12px;border-radius:15px}
+ .basic-profile-panel>h2{top:-12px;font-size:17px}
+ .profile-edit-tabs{padding:7px;gap:8px}
+ .profile-edit-tab.language-edit-tab>summary{min-height:54px;font-size:14px}
+ .profile-edit-tab .profile-tab-content{padding:10px}
+ .language-picker{padding:9px;gap:9px}
+ .language-results{grid-template-columns:1fr;max-height:34vh}
+ .language-quick-option{min-height:42px;padding:9px 11px}
+ .basic-profile-actions{bottom:-12px}
+}
+@media(prefers-reduced-motion:reduce){.language-quick-option{transition:none}}
+
 </style>
 </head>
 
@@ -1631,21 +1686,26 @@ body:has(#teacherDashboard:not([hidden])) {
         </div>
           </div>
         </details>
-        <details class="profile-edit-tab">
-          <summary><span class="profile-tab-icon">🌍</span><span>Languages</span><span class="profile-tab-arrow">＋</span></summary>
+        <details class="profile-edit-tab language-edit-tab" open>
+          <summary><span class="profile-tab-icon">🌍</span><span>Languages — select here</span><span class="profile-tab-arrow">＋</span></summary>
           <div class="profile-tab-content">
         <div class="basic-profile-field">
-          <label id="profileLanguagesLabel">Languages</label>
+          <label id="profileLanguagesLabel" for="profileLanguageSearch">Choose the languages you teach or want to learn</label>
+          <p class="language-help">Tap a popular language below, or type in the search box. You can select several.</p>
           <div class="language-picker" id="profileLanguagesPicker" data-language-picker>
-            <input type="search" data-language-search
-              placeholder="🔎 Search languages..." autocomplete="off"
+            <input id="profileLanguageSearch" type="search" data-language-search
+              placeholder="Search languages (e.g. Swahili, Kikuyu, French)..." autocomplete="off"
               aria-label="Search languages">
+            <div class="language-popular" data-language-popular aria-label="Popular languages"></div>
             <div class="language-results" data-language-results
-              role="group" aria-label="Available languages"></div>
-            <div class="language-selected" data-language-selected aria-live="polite"></div>
+              role="group" aria-label="Language search results"></div>
+            <div class="language-selected-wrap">
+              <strong>Selected languages</strong>
+              <div class="language-selected" data-language-selected aria-live="polite"></div>
+            </div>
             <button type="button" class="button secondary"
               data-language-add hidden>Add language</button>
-            <span class="language-status" data-language-status></span>
+            <span class="language-status" data-language-status role="status" aria-live="polite"></span>
           </div>
         </div>
           </div>
@@ -2779,13 +2839,12 @@ document.getElementById("logoutButton").addEventListener(
 );
 
 
-/* Open Languages, Availability and Payment methods in a full-screen detail view.
-   Keep the tab triggers at their normal size when the detail view is closed. */
+/* Keep language selection directly inside the profile editor.
+   Only the longer availability/payment sections use the full-screen detail view. */
 document.querySelectorAll("#basicProfilePanel .profile-edit-tab").forEach(tab => {
   const summary = tab.querySelector(":scope > summary");
   if (!summary) return;
   const isDetailSection = tab.classList.contains("payment-edit-tab") ||
-    summary.textContent.includes("Languages") ||
     summary.textContent.includes("Availability");
   if (!isDetailSection) return;
   tab.addEventListener("toggle", () => {
