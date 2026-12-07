@@ -242,14 +242,21 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
 }
 
 
-#plusUpgradeModal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(13,34,43,.58)}
-#plusUpgradeModal.is-open{display:flex}
-#plusUpgradeModal .upgrade-dialog{width:min(100%,420px);padding:23px;border-radius:18px;background:#fff;box-shadow:0 18px 55px rgba(0,0,0,.24);text-align:center}
-#plusUpgradeModal h3{margin:0 0 10px;color:#164b58;font-size:20px}
-#plusUpgradeModal p{margin:0 0 19px;color:#526477;font-size:14px;line-height:1.6}
-#plusUpgradeModal .upgrade-actions{display:flex;gap:10px}
-#plusUpgradeModal button{flex:1;padding:12px 10px;border-radius:10px}
-#plusUpgradeModal .upgrade-later{background:#edf2f4;color:#344b58;box-shadow:none}
+/* Preparation feature popups: anchored to the answer button that opened them. */
+#plusUpgradeModal,#preparationInfoModal{position:fixed;inset:0;z-index:1100;display:none;pointer-events:none;background:transparent}
+#plusUpgradeModal.is-open,#preparationInfoModal.is-open{display:block}
+#plusUpgradeModal .upgrade-dialog,#preparationInfoModal .upgrade-dialog{position:fixed;left:12px;top:12px;width:min(390px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow-y:auto;box-sizing:border-box;padding:22px 22px 19px;border:1.5px solid #b9d8d0;border-radius:19px;background:linear-gradient(145deg,#ffffff 0%,#f6fcf9 100%);box-shadow:0 16px 42px rgba(12,48,39,.22),0 3px 10px rgba(12,48,39,.09);text-align:left;pointer-events:auto;font-family:inherit}
+#plusUpgradeModal .upgrade-dialog:after,#preparationInfoModal .upgrade-dialog:after{content:"";position:absolute;left:var(--arrow-left,50%);width:13px;height:13px;background:#f9fdfb;border-right:1.5px solid #b9d8d0;border-bottom:1.5px solid #b9d8d0;transform:translateX(-50%) rotate(45deg);bottom:-7px}
+#plusUpgradeModal .upgrade-dialog.is-below:after,#preparationInfoModal .upgrade-dialog.is-below:after{top:-7px;bottom:auto;transform:translateX(-50%) rotate(225deg)}
+#plusUpgradeModal h3,#preparationInfoModal h3{display:flex;align-items:center;gap:9px;margin:0 0 10px;color:#105b46;font-size:19px;font-weight:800;line-height:1.25;letter-spacing:-.2px}
+#plusUpgradeModal h3:before,#preparationInfoModal h3:before{content:"✦";display:inline-grid;place-items:center;flex:0 0 31px;width:31px;height:31px;border-radius:10px;background:#e1f4eb;color:#12805d;font-size:17px}
+#plusUpgradeModal p,#preparationInfoModal p{margin:0 0 14px;color:#425b55;font-size:13.5px;line-height:1.65}
+#preparationInfoModal p strong{color:#155a46}
+#plusUpgradeModal .upgrade-actions,#preparationInfoModal .upgrade-actions{display:flex;gap:9px;margin-top:17px}
+#plusUpgradeModal button,#preparationInfoModal button{flex:1;min-height:42px;padding:11px 12px;border:1px solid #147452;border-radius:11px;background:#147452;color:#fff;font-size:13px;font-weight:750;box-shadow:0 3px 8px rgba(20,116,82,.16);cursor:pointer}
+#plusUpgradeModal .upgrade-later,#preparationInfoModal .upgrade-later{border-color:#d6e3de;background:#f0f5f2;color:#38564d;box-shadow:none}
+#plusUpgradeModal button:focus-visible,#preparationInfoModal button:focus-visible{outline:3px solid #93d7bc;outline-offset:2px}
+@media(max-width:480px){#plusUpgradeModal .upgrade-dialog,#preparationInfoModal .upgrade-dialog{padding:18px 17px 16px;border-radius:16px}#plusUpgradeModal h3,#preparationInfoModal h3{font-size:17px}#plusUpgradeModal p,#preparationInfoModal p{font-size:13px}}
 
  .prep-item,.prep-teacher-item{display:flex;flex-direction:column;gap:8px;padding:12px;margin:9px 0;border:1px solid #dce9e9;border-radius:13px;background:#fbfefd}.prep-item button{align-self:flex-start;min-width:130px}.prep-item button:disabled{opacity:.55;cursor:not-allowed}
 </style>
@@ -371,14 +378,14 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       teacherForm.querySelectorAll("[data-choice]").forEach(button=>button.addEventListener("click",()=>{
         const choice=button.getAttribute("data-choice");
         if((choice==="outlineAvailable"||choice==="scheduleAvailable")&&!room.teacher_plus_active){
-          openPlusUpgradeModal();
+          openPlusUpgradeModal(button);
           return;
         }
         const key=button.getAttribute("data-choice");
         const group=key.startsWith("outline")?"outline":"schedule";
         teacherForm.querySelectorAll('[data-choice^="'+group+'"]').forEach(b=>{b.setAttribute("aria-pressed","false");b.classList.remove("selected");});
         button.setAttribute("aria-pressed","true");button.classList.add("selected");
-        if(key==="outlineUnavailable"||key==="scheduleUnavailable")openPreparationInfoModal();
+        if(key==="outlineUnavailable"||key==="scheduleUnavailable")openPreparationInfoModal(button);
       }));
       teacherForm.addEventListener("submit",submitTeacherPreparation);
     }
@@ -391,30 +398,51 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     const scheduleForm=document.getElementById("firstScheduleForm");
     if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
   }
-  function openPlusUpgradeModal(){
-    const modal=document.getElementById("plusUpgradeModal");
-    if(!modal)return;
-    modal.classList.add("is-open");
-    modal.setAttribute("aria-hidden","false");
+  function positionPreparationPopup(modal,anchor){
+    const card=modal&&modal.querySelector(".upgrade-dialog");
+    if(!modal||!card||!anchor)return;
+    card.classList.remove("is-below");
+    card.style.left="12px";card.style.top="12px";
+    const anchorRect=anchor.getBoundingClientRect();
+    const cardRect=card.getBoundingClientRect();
+    const gap=12,edge=12;
+    let top=anchorRect.top-cardRect.height-gap;
+    const below=top<edge;
+    if(below){top=anchorRect.bottom+gap;card.classList.add("is-below");}
+    top=Math.max(edge,Math.min(top,window.innerHeight-cardRect.height-edge));
+    const left=Math.max(edge,Math.min(anchorRect.left+(anchorRect.width-cardRect.width)/2,window.innerWidth-cardRect.width-edge));
+    const arrowLeft=Math.max(18,Math.min(anchorRect.left+anchorRect.width/2-left,cardRect.width-18));
+    card.style.left=left+"px";card.style.top=top+"px";card.style.setProperty("--arrow-left",arrowLeft+"px");
   }
-  function closePlusUpgradeModal(){
-    const modal=document.getElementById("plusUpgradeModal");
+  function showAnchoredPreparationPopup(id,anchor){
+    const modal=document.getElementById(id);
     if(!modal)return;
-    modal.classList.remove("is-open");
-    modal.setAttribute("aria-hidden","true");
+    modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");
+    positionPreparationPopup(modal,anchor);
+    modal._anchorButton=anchor;
   }
-  function openPreparationInfoModal(){
-    const modal=document.getElementById("preparationInfoModal");
+  function hidePreparationPopup(id){
+    const modal=document.getElementById(id);
     if(!modal)return;
-    modal.classList.add("is-open");
-    modal.setAttribute("aria-hidden","false");
+    modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
+    modal._anchorButton=null;
   }
-  function closePreparationInfoModal(){
-    const modal=document.getElementById("preparationInfoModal");
-    if(!modal)return;
-    modal.classList.remove("is-open");
-    modal.setAttribute("aria-hidden","true");
-  }
+  function openPlusUpgradeModal(anchor){showAnchoredPreparationPopup("plusUpgradeModal",anchor);}
+  function closePlusUpgradeModal(){hidePreparationPopup("plusUpgradeModal");}
+  function openPreparationInfoModal(anchor){showAnchoredPreparationPopup("preparationInfoModal",anchor);}
+  function closePreparationInfoModal(){hidePreparationPopup("preparationInfoModal");}
+  window.addEventListener("resize",()=>{
+    ["plusUpgradeModal","preparationInfoModal"].forEach(id=>{
+      const modal=document.getElementById(id);
+      if(modal&&modal.classList.contains("is-open"))positionPreparationPopup(modal,modal._anchorButton);
+    });
+  },{passive:true});
+  window.addEventListener("scroll",()=>{
+    ["plusUpgradeModal","preparationInfoModal"].forEach(id=>{
+      const modal=document.getElementById(id);
+      if(modal&&modal.classList.contains("is-open"))positionPreparationPopup(modal,modal._anchorButton);
+    });
+  },{passive:true,capture:true});
   document.getElementById("confirmPlusUpgrade").addEventListener("click",()=>{
     window.location.href="/packages.html?required=plus-preparation-features";
   });
