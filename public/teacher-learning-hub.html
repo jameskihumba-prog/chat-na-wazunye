@@ -47,7 +47,7 @@
     </section>
 
     <section class="membership" aria-live="polite">
-      <div><small>Your active package</small><strong id="packageName">Checking package…</strong></div>
+      <div><small>Your package status</small><strong id="packageName">Checking access…</strong></div>
       <span class="pill" id="packageStatus">Verifying access</span>
     </section>
 
@@ -85,10 +85,11 @@
         const response=await fetch("/api/tutor/learning-hub",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
         const data=await response.json();
         if(response.status===401){window.location.href="/login.html";return;}
-        if(response.status===402){window.location.href="/packages.html?required=teacher-learning-hub";return;}
-        if(!response.ok)throw new Error(data.error||"Unable to verify your package.");
-        document.getElementById("packageName").textContent=data.membership.packageName+" package";
-        document.getElementById("packageStatus").textContent=data.premiumAccess?"Premium active":"Package active";
+        if(response.status===403){window.location.href="/dashboard.html?hub=subscription-active";return;}
+        if(!response.ok)throw new Error(data.error||"Unable to verify your access.");
+        document.getElementById("packageName").textContent="No active package";
+        document.getElementById("packageStatus").textContent="Free access";
+        document.getElementById("premiumNote").textContent="You can explore the Teacher Learning Hub without an active package. Subscribe to a package to unlock paid teaching tools; Premium-only features require Premium.";
         if(data.premiumAccess){
           const templatesAction=document.getElementById("templatesAction");
           if(templatesAction){templatesAction.href="/teacher-learning-templates.html";templatesAction.textContent="Open templates";}

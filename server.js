@@ -216,7 +216,7 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Teacher Learning Hub: only teachers with a currently active, verified package may enter.
+// Teacher Learning Hub: available only to teachers without an active package.
 app.get("/teacher-learning-hub.html", async (req, res) => {
   if (!req.session || !req.session.user) {
     return res.redirect("/login.html?next=%2Fteacher-learning-hub.html");
@@ -227,8 +227,8 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
 
   try {
     const membership = await getMembership(req.session.user.id);
-    if (!membership) {
-      return res.redirect("/packages.html?required=teacher-learning-hub");
+    if (membership) {
+      return res.redirect("/dashboard.html?hub=subscription-active");
     }
 
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
@@ -2226,20 +2226,21 @@ app.get("/api/tutor/dashboard", requireTutor, async (req, res) => {
   }
 });
 
-// Teacher Learning Hub membership and Premium feature access.
-app.get("/api/tutor/learning-hub", requireActiveTutor, (req, res) => {
-  const membership = req.membership;
-  const premiumAccess =
-    String(membership.package_name || "").trim().toLowerCase() === "premium";
-
-  res.set("Cache-Control", "no-store");
-  return res.json({
-    membership: {
-      packageName: membership.package_name,
-      expiresAt: membership.expires_at
-    },
-    premiumAccess
-  });
+// Teacher Learning Hub is reserved for teachers without an active package.
+app.get("/api/tutor/learning-hub", requireTutor, async (req, res) => {
+  try {
+    const membership = await getMembership(req.session.user.id);
+    res.set("Cache-Control", "no-store");
+    if (membership) {
+      return res.status(403).json({
+        error: "The Teacher Learning Hub is available only to teachers without an active package."
+      });
+    }
+    return res.json({ membership: null, premiumAccess: false });
+  } catch (error) {
+    console.error("Teacher Learning Hub API access check:", error.message);
+    return res.status(500).json({ error: "Unable to verify your package." });
+  }
 });
 
 // Premium-only saved lesson plans. Every plan belongs to its creating teacher.
