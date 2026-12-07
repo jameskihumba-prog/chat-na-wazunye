@@ -2426,8 +2426,14 @@ app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async
     const tutorId = req.session.user.id;
 
     const activeMembership = await getMembership(tutorId);
-    if (activeMembership) {
-      return res.status(409).json({ error: "You already have an active membership.", membership: activeMembership });
+    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
+    if (activeMembership && packageRank[packageName] <= packageRank[activeMembership.package_name]) {
+      return res.status(409).json({
+        error: activeMembership.package_name === packageName
+          ? "You already have this package active. Choose a higher package to upgrade."
+          : "You can only upgrade to a higher package while your membership is active.",
+        membership: activeMembership
+      });
     }
 
     const pendingCheck = await pool.query(
@@ -2516,19 +2522,37 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
     if (!packageInfo || Number(payment.amount_kes) !== packageInfo.amount || Number(verifiedAmount) !== packageInfo.amount) {
       throw new Error("Verified M-Pesa amount does not match the selected package.");
     }
-    if (!receiptNumber) throw new Error("Safaricom receipt number is missing.");
-
-    const duplicate = await client.query(
-      `SELECT id FROM membership_payments WHERE mpesa_receipt_number=$1 AND id<>$2 LIMIT 1`,
-      [receiptNumber, payment.id]
-    );
-    if (duplicate.rows.length) throw new Error("This M-Pesa receipt has already been used.");
-
-    // Serialize membership activations for the same teacher.
+    if (!receiptN    // Serialize activations and re-check upgrade eligibility after payment verification.
     await client.query(`SELECT id FROM users WHERE id=$1 FOR UPDATE`, [payment.tutor_id]);
-    await client.query(`UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active'`, [payment.tutor_id]);
+    const activeResult = await client.query(
+      `SELECT id, package_name FROM tutor_memberships
+       WHERE tutor_id=$1 AND status='active' AND expires_at>NOW()
+       ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
+      [payment.tutor_id]
+    );
+    const activeMembership = activeResult.rows[0] || null;
+    const packageRank = { Basic: 1, Plus: 2, Premium: 3 };
+    if (activeMembership && packageRank[payment.package_name] <= packageRank[activeMembership.package_name]) {
+      throw new Error(
+        activeMembership.package_name === payment.package_name
+          ? "This package is already active. The captured payment needs a refund review."
+          : "A higher or equal package is already active. The captured payment needs a refund review."
+      );
+    }
+
+    // The old package is forfeited only after the new payment is verified.
+    await client.query(
+      `UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active'`,
+      [payment.tutor_id]
+    );
 
     const membershipResult = await client.query(
+      `INSERT INTO tutor_memberships
+       (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
+       VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
+      [payment.tutor_id, payment.package_name, payment.amount_kes, packageInfo.dailyLimit]
+    );
+rshipResult = await client.query(
       `INSERT INTO tutor_memberships
        (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
        VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
