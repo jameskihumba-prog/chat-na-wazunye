@@ -267,7 +267,7 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
 .schedule-heading h3{margin:0 0 4px;color:#06452f;font-size:16px}
 .schedule-heading p,.teacher-wait-card p{margin:0;color:#65786e;font-size:12px;line-height:1.6}
 .schedule-card label{margin-top:4px;color:#294d3a;font-size:12px;font-weight:800}
-.schedule-card input{width:100%;min-height:48px;padding:12px 13px;border:1px solid #cfdfd4;border-radius:12px;background:#fff;color:#18372b;font:16px inherit;outline:none}
+.schedule-card input{width:100%;min-height:48px;padding:12px 13px;border:1px solid #cfdfd4;border-radius:12px;background:#fff;color:#18372b;font:16px Arial,sans-serif;outline:none}
 .schedule-card input:focus{border-color:#42a879;box-shadow:0 0 0 4px rgba(8,123,80,.10)}
 .schedule-card button{margin-top:5px;min-height:48px;background:linear-gradient(120deg,#087b50,#09633f);box-shadow:0 5px 14px rgba(8,123,80,.16)}
 .schedule-hint{margin:0;color:#7b8b82;font-size:11px;text-align:center}
@@ -384,7 +384,7 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
         if(!input.value.trim()||input.value===preparationDraft){input.value=draft;preparationDraft=draft;}
       }
       if(room.confirmed_start_at)html+='<div class="schedule-confirmed"><span class="schedule-check">✓</span><div><strong>First class confirmed</strong><p>'+esc(new Date(room.confirmed_start_at).toLocaleString())+'</p></div></div>';
-      html+='<form id="firstScheduleForm" class="schedule-card"><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>'+(room.confirmed_start_at?'Change class date or time':'Choose your first class')+'</h3><p>Select a future date and a start time. Your selection is confirmed immediately.</p></div></div><label for="firstClassDate">Class date</label><input id="firstClassDate" type="date" name="classDate" required min="'+localDateValue()+'" value="'+(room.confirmed_start_at?localDateValue(room.confirmed_start_at):'')+'"><label for="firstClassTime">Start time</label><input id="firstClassTime" type="time" name="classTime" required value="'+(room.confirmed_start_at?localTimeValue(room.confirmed_start_at):'')+'"><button type="submit">'+(room.confirmed_start_at?'Update confirmed time':'Confirm class time')+'</button><p class="schedule-hint">Only future dates and times can be selected.</p></form>';
+      if(!room.class_started_at)html+='<form id="firstScheduleForm" class="schedule-card"><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>'+(room.confirmed_start_at?'Change class date or time':'Choose your first class')+'</h3><p>Select a future date and a start time. Your selection is confirmed immediately.</p></div></div><label for="firstClassDate">Class date</label><input id="firstClassDate" type="date" name="classDate" required min="'+localDateValue()+'" value="'+(room.confirmed_start_at?localDateValue(room.confirmed_start_at):'')+'"><label for="firstClassTime">Start time</label><input id="firstClassTime" type="time" name="classTime" required value="'+(room.confirmed_start_at?localTimeValue(room.confirmed_start_at):'')+'"><button type="submit">'+(room.confirmed_start_at?'Update confirmed time':'Confirm class time')+'</button><p class="schedule-hint">Only future dates and times can be selected.</p></form>';
     } else if(role==="tutor"){
       if(room.teacher_dormant){
         status.textContent=room.confirmed_start_at
