@@ -1609,7 +1609,7 @@ app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireAppr
     const agreedStart = preparation.rows[0] && preparation.rows[0].confirmed_start_at;
     if (!agreedStart) {
       await client.query("ROLLBACK");
-      return res.status(409).json({ error: "The learner must submit an available date and time and the teacher must confirm it first." });
+      return res.status(409).json({ error: "The learner must choose a future class date and time first." });
     }
     if (new Date(agreedStart).getTime() > Date.now()) {
       await client.query("ROLLBACK");
@@ -1845,20 +1845,20 @@ app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, re
 app.post("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
   const role = String(req.session.user.role || "").toLowerCase();
-  if (!requestId || role !== "learner") return res.status(403).json({ error: "Only the learner can propose a class time." });
+  if (!requestId || role !== "learner") return res.status(403).json({ error: "Only the learner can set the first class time." });
   const proposed = new Date(req.body && req.body.startAt);
   if (!req.body || !req.body.startAt || Number.isNaN(proposed.getTime()) || proposed.getTime() <= Date.now()) {
     return res.status(400).json({ error: "Choose a valid future date and time." });
   }
   try {
     const result = await pool.query(
-      `INSERT INTO lesson_preparation (lesson_request_id, proposed_start_at, updated_at)
-       SELECT r.id, $2, NOW()
+      `INSERT INTO lesson_preparation (lesson_request_id, proposed_start_at, confirmed_start_at, updated_at)
+       SELECT r.id, $2, $2, NOW()
        FROM tutor_lesson_requests r
        WHERE r.id=$1 AND r.learner_id=$3 AND r.status='accepted'
        ON CONFLICT (lesson_request_id) DO UPDATE
          SET proposed_start_at=EXCLUDED.proposed_start_at,
-             confirmed_start_at=NULL,
+             confirmed_start_at=EXCLUDED.confirmed_start_at,
              updated_at=NOW()
        RETURNING *`,
       [requestId, proposed.toISOString(), req.session.user.id]
@@ -1867,19 +1867,20 @@ app.post("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) =
     await pool.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        SELECT tutor_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
-      [requestId, "Learner proposed a first class time", "The learner proposed a date and time for the first class. Please confirm or discuss another time in the classroom.", "lesson_schedule", requestId]
+      [requestId, "First class time confirmed", "The learner selected " + proposed.toLocaleString() + ". The first class time is automatically confirmed. You can start the class when the scheduled time arrives.", "lesson_schedule", requestId]
     );
-    return res.json({ preparation: result.rows[0], message: "Your proposed class time has been sent to the teacher." });
+    return res.json({ preparation: result.rows[0], message: "Your first class time is confirmed automatically." });
   } catch (error) {
-    console.error("Propose lesson time error:", error.message);
-    return res.status(500).json({ error: "Unable to propose this class time." });
+    console.error("Set first class time error:", error.message);
+    return res.status(500).json({ error: "Unable to confirm this class time." });
   }
 });
 
 app.patch("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) => {
+  return res.status(403).json({ error: "The learner manages first-class scheduling. Teachers cannot change or confirm the selected time." });
   const requestId = validId(req.params.requestId);
   if (!requestId || String(req.session.user.role || "").toLowerCase() !== "tutor") {
-    return res.status(403).json({ error: "Only the teacher can confirm the proposed time." });
+    return res.status(403).json({ error: "Only the learner can manage the class time." });
   }
   try {
     const suggestedStart = req.body && req.body.startAt ? new Date(req.body.startAt) : null;
@@ -2005,12 +2006,24 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     }
     const classroom = { ...roomResult.rows[0] };
     const viewerRole = String(req.session.user.role || "").toLowerCase();
+    const hasPreparationRequests = classroom.outline_required === true || classroom.schedule_required === true;
+    const teacherPreparationComplete = hasPreparationRequests &&
+      (!classroom.outline_required || classroom.teacher_outline_available === true || classroom.teacher_outline_available === false) &&
+      (!classroom.schedule_required || classroom.teacher_schedule_available === true || classroom.teacher_schedule_available === false);
+    const teacherDormant = viewerRole === "tutor" && !classroom.class_started_at && teacherPreparationComplete;
     if (viewerRole === "learner" && !classroom.class_started_at) classroom.course_outline = null;
     if (viewerRole === "tutor" && !teacherPlusActive) classroom.course_outline = null;
+    let visibleMessages = messagesResult.rows.reverse();
+    if (viewerRole === "tutor" && !classroom.class_started_at) {
+      classroom.learner_name = null;
+      delete classroom.learner_id;
+      classroom.course_outline = null;
+      visibleMessages = [];
+    }
     res.set("Cache-Control", "no-store");
     return res.json({
-      classroom: { ...classroom, teacher_plus_active: teacherPlusActive },
-      messages: messagesResult.rows.reverse()
+      classroom: { ...classroom, teacher_plus_active: teacherPlusActive, teacher_dormant: teacherDormant },
+      messages: visibleMessages
     });
   } catch (error) {
     console.error("Load private classroom error:", error.message);
