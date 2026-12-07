@@ -1658,60 +1658,54 @@ app.post("/api/classrooms/:requestId/preparation", requireLogin, async (req, res
   if (!requestId || String(req.session.user.role || "").toLowerCase() !== "learner") {
     return res.status(403).json({ error: "Only the assigned learner can request preparation." });
   }
-  const outlineRequired = req.body && req.body.outlineRequired === true;
-  const scheduleRequired = req.body && req.body.scheduleRequired === true;
-  const reason = cleanText(req.body && req.body.reason, 1000);
-  if ((!outlineRequired && !scheduleRequired) || !reason) {
-    return res.status(400).json({ error: "Select at least one requirement and explain why it matters to you." });
+  const item = String(req.body && req.body.item || "").toLowerCase();
+  if (item !== "outline" && item !== "schedule") {
+    return res.status(400).json({ error: "Choose either the course outline or lesson schedule." });
   }
-
+  const isOutline = item === "outline";
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const requestResult = await client.query(
-      `SELECT id, tutor_id
-       FROM tutor_lesson_requests
-       WHERE id = $1 AND status = 'accepted' AND learner_id = $2
-       FOR UPDATE`,
+      `SELECT id, tutor_id FROM tutor_lesson_requests
+       WHERE id = $1 AND status = 'accepted' AND learner_id = $2 FOR UPDATE`,
       [requestId, req.session.user.id]
     );
     if (!requestResult.rows.length) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Accepted lesson request not found." });
     }
-
-    // The primary key on lesson_request_id and DO NOTHING make this a one-time submission,
-    // including when two requests arrive at nearly the same time.
+    const existing = await client.query(
+      "SELECT outline_required, schedule_required FROM lesson_preparation WHERE lesson_request_id=$1 FOR UPDATE",
+      [requestId]
+    );
+    if (existing.rows.length && (isOutline ? existing.rows[0].outline_required : existing.rows[0].schedule_required)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This preparation item has already been requested." });
+    }
     const result = await client.query(
       `INSERT INTO lesson_preparation
-       (lesson_request_id, outline_required, schedule_required, learner_reason, updated_at)
-       VALUES ($1, $2, $3, $4, NOW())
-       ON CONFLICT (lesson_request_id) DO NOTHING
+       (lesson_request_id, outline_required, schedule_required, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (lesson_request_id) DO UPDATE SET
+         outline_required = lesson_preparation.outline_required OR EXCLUDED.outline_required,
+         schedule_required = lesson_preparation.schedule_required OR EXCLUDED.schedule_required,
+         updated_at = NOW()
        RETURNING *`,
-      [requestId, outlineRequired, scheduleRequired, reason]
+      [requestId, isOutline, !isOutline]
     );
-    if (!result.rows.length) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({
-        error: "Your preparation request has already been sent. You cannot submit it again."
-      });
-    }
-
-    const selectedItems = [
-      outlineRequired ? "course outline" : null,
-      scheduleRequired ? "lesson schedule" : null
-    ].filter(Boolean).join(" and ");
+    const label = isOutline ? "course outline" : "lesson schedule";
     await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        VALUES ($1,$2,$3,$4,$5)`,
-      [requestResult.rows[0].tutor_id, "Learner requested lesson preparation",
-       "The learner requested: " + selectedItems + ". Please respond in the private classroom.",
+      [requestResult.rows[0].tutor_id, "Learner requested " + label,
+       "The learner has requested the " + label + ". Please respond in the private classroom.",
        "lesson_preparation", requestId]
     );
     await client.query("COMMIT");
     return res.status(201).json({
       preparation: result.rows[0],
-      message: "Your preparation request has been sent. Your selections are now locked."
+      message: "Your " + label + " request has been sent."
     });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) {}
