@@ -2251,7 +2251,7 @@ function showLearnerDashboard(user) {
 
 function showTeacherDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = false;
-  document.getElementById("teacherLearningHubLink").hidden = true;
+  document.getElementById("teacherLearningHubLink").hidden = false;
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherDashboard").hidden = false;
   document.getElementById("profilePaymentSettings").hidden = false;
@@ -2724,19 +2724,6 @@ async function loadDashboard() {
       throw new Error(
         dashboardData.error || "Unable to load teacher dashboard."
       );
-    }
-
-    try {
-      const hubAccessResponse = await fetch("/api/tutor/learning-hub", {
-        method: "GET",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { "Accept": "application/json" }
-      });
-      document.getElementById("teacherLearningHubLink").hidden = !hubAccessResponse.ok;
-    } catch (hubError) {
-      document.getElementById("teacherLearningHubLink").hidden = true;
-      console.warn("Teacher Learning Hub access check:", hubError.message);
     }
 
     renderTeacherData(dashboardData, loggedInUser);
