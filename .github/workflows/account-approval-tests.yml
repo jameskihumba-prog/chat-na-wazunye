@@ -22,6 +22,6 @@ jobs:
         run: node --check server.js
       - name: Check classroom JavaScript syntax
         run: |
-          node -e 'const fs = require("node:fs"); const html = fs.readFileSync("public/classroom.html", "utf8"); const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]); if (!scripts.length) throw new Error("No inline scripts found"); scripts.forEach(source => new Function(source)); console.log("Classroom JavaScript syntax OK");'
+          node -e 'const fs = require("node:fs"); const html = fs.readFileSync("public/classroom.html", "utf8"); const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]); if (!scripts.length) throw new Error("No inline scripts found"); scripts.forEach(source => new Function(source)); console.log("Classroom JavaScript syntax OK");'
       - name: Run tests
         run: npm test
