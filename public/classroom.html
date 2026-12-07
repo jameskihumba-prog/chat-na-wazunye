@@ -126,6 +126,85 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,123,80,.35);outlin
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+
+/* Colorful learning-room theme: teal, mint and lavender */
+:root{
+  --green:#087b70;--dark:#123f55;--light:#e5f7f2;--text:#20364b;
+  --muted:#68798b;--border:#dce7ee;--accent:#7561b8;
+}
+body{
+  background:
+    radial-gradient(ellipse at 8% 12%,rgba(83,190,166,.18),transparent 34%),
+    radial-gradient(ellipse at 94% 26%,rgba(143,126,210,.15),transparent 32%),
+    linear-gradient(145deg,#f2faf8 0%,#f5f4fc 52%,#f7fafc 100%);
+  color:#20364b;
+}
+header{
+  background:linear-gradient(110deg,#123f55 0%,#087b70 58%,#287f91 100%);
+  border-bottom:1px solid rgba(255,255,255,.2);
+  box-shadow:0 8px 26px rgba(18,63,85,.2);
+}
+header a{color:#174e57;background:#f4fffb;border-color:rgba(255,255,255,.65)}
+.room-head{
+  background:linear-gradient(118deg,#e2f7ef 0%,#e8f2ff 58%,#f2edff 100%);
+  border-bottom:1px solid #dce9ed;
+}
+.room-head:after{background:linear-gradient(135deg,rgba(35,151,130,.13),rgba(123,101,190,.12))}
+h1{color:#164b58}
+.status{
+  color:#145c58;background:#d7f3e9;border-color:#bce8d8;
+}
+.start-lesson,button:not(.choice-button){
+  background:linear-gradient(110deg,#087b70,#267f9a);
+  box-shadow:0 5px 14px rgba(8,123,112,.2);
+}
+.note{
+  background:linear-gradient(110deg,#f0faf6,#f3f2fc);
+  border-color:#dfe9ed;color:#435b6b;
+}
+.messages{
+  background:
+    radial-gradient(ellipse at 0% 0%,rgba(101,194,169,.08),transparent 45%),
+    radial-gradient(ellipse at 100% 100%,rgba(142,125,205,.08),transparent 42%),
+    #f8fbfc;
+}
+.message{
+  background:linear-gradient(145deg,#fff 0%,#f1f0ff 100%);
+  border-color:#e2def5;
+  box-shadow:0 5px 16px rgba(66,62,112,.07);
+  border-radius:19px 19px 19px 6px;
+}
+.message.mine{
+  background:linear-gradient(135deg,#087b70 0%,#267c91 100%);
+  border-color:#087b70;
+  box-shadow:0 6px 17px rgba(8,123,112,.17);
+  border-radius:19px 19px 6px 19px;
+}
+.message.mine .sender{color:#d4fff0}
+.message.mine .message-text{color:#fff}
+.message.mine .time{color:rgba(255,255,255,.76)}
+.message:not(.mine) .sender{color:#6755a1}
+.message:not(.mine) .message-text{color:#28344d}
+.message:not(.mine) .time{color:#7b7890}
+.composer{background:linear-gradient(110deg,#fff 0%,#f7fbff 100%);border-top-color:#e0e9ef}
+textarea{
+  background:#fbfdff;border-color:#d8e5eb;color:#20364b;
+}
+textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156,145,.13)}
+.choice-button{background:#f1f0fc;color:#55458a;border-color:#d9d3f0}
+.choice-button.selected{background:#6655a7;color:#fff;border-color:#6655a7}
+#preparationPanel{
+  background:linear-gradient(145deg,#fff 0%,#f5fbf9 55%,#f8f6ff 100%)!important;
+  border-color:#dce9e9!important;
+}
+#preparationPanel h2{color:#164b58!important}
+.empty{border-color:#cbdedc;background:rgba(255,255,255,.82);color:#637487}
+@media(prefers-reduced-motion:no-preference){
+  .message{transition:box-shadow .18s,transform .18s}
+  .message:hover{box-shadow:0 8px 22px rgba(43,79,91,.11);transform:translateY(-1px)}
+}
+
 </style>
 </head>
 <body>
