@@ -29,8 +29,13 @@
     function remove(value){selected.delete(key(value));render();}
     function render(){
       const query=key(search.value);
-      const matches=catalogue.filter(language=>!query || key(language).includes(query)).slice(0,18);
       results.replaceChildren();
+      results.classList.toggle("has-query",Boolean(query));
+      if(!query){
+        addButton.hidden=true;
+        status.textContent=selected.size?selected.size+" language"+(selected.size===1?"":"s")+" selected":"Type to search for a language. Suggestions will appear as you type.";
+      } else {
+      const matches=catalogue.filter(language=>key(language).includes(query)).slice(0,18);
       if(!matches.length){
         const empty=document.createElement("p");
         empty.className="language-empty";
@@ -59,7 +64,8 @@
       const exact=catalogue.some(language=>key(language)===key(custom));
       addButton.hidden=!custom || exact || selected.has(key(custom));
       addButton.textContent=custom?'Add "'+custom+'"':"Add language";
-      status.textContent=selected.size?selected.size+" language"+(selected.size===1?"":"s")+" selected":"Search and select languages, or add your own.";
+      status.textContent=selected.size?selected.size+" language"+(selected.size===1?"":"s")+" selected":"Choose a suggestion or add your own language.";
+      }
     }
     search.addEventListener("input",render);
     addButton.addEventListener("click",()=>{if(add(search.value))search.value="";render();search.focus();});
