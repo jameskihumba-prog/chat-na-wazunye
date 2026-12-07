@@ -276,6 +276,18 @@ app.get("/learning-library.html", (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "learning-library.html"));
 });
 
+// Packages page: visitors must sign in before viewing membership options.
+app.get("/packages.html", (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fpackages.html");
+  }
+
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+  return res.sendFile(path.join(__dirname, "public", "packages.html"));
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
