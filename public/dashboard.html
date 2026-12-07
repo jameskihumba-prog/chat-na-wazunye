@@ -2416,9 +2416,12 @@ function addRequestDetail(parent,label,value){
   parent.appendChild(wrap);
 }
 
+function openPrivateClassroom(requestId){
+  window.location.href="/classroom.html?requestId="+encodeURIComponent(requestId);
+}
 async function startTeacherClass(request,button){
   if(!request || request.status!=="accepted")return;
-  if(request.class_started_at){button.textContent="Class Started";button.disabled=true;return;}
+  if(request.class_started_at){openPrivateClassroom(request.id);return;}
   button.disabled=true;button.textContent="Starting…";
   try{
     const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id)+"/start-class",{
@@ -2427,9 +2430,7 @@ async function startTeacherClass(request,button){
     const result=await response.json();
     if(!response.ok)throw new Error(result.error||"Unable to start class.");
     request.class_started_at=result.classStartedAt||new Date().toISOString();
-    button.textContent="Class Started";button.disabled=true;
-    showMessage(result.message||"Class started. The learner has been notified.","success");
-    await loadTeacherLessonRequests();
+    openPrivateClassroom(request.id);
   }catch(error){button.disabled=false;button.textContent="Start Class";showMessage(error.message||"Unable to start class.","warning");}
 }
 
@@ -2461,8 +2462,8 @@ function openLearnerRequestModal(request){
     classSection.appendChild(classNote);
     const startButton=document.createElement("button");
     startButton.type="button";startButton.className="teacher-arrangement-submit";
-    startButton.textContent=request.class_started_at?"Class Started":"Start Class";
-    startButton.disabled=Boolean(request.class_started_at);
+    startButton.textContent=request.class_started_at?"Open Classroom":"Start Class";
+    startButton.disabled=false;
     startButton.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,startButton):openLearnerRequestModal(request));
     classSection.appendChild(startButton);details.appendChild(classSection);
   }
@@ -2666,7 +2667,12 @@ async function loadLearnerLessonRequests(){
         decline.addEventListener("click",()=>respond("declined"));
         actions.append(accept,decline);card.appendChild(actions);
       } else if(request.status==="accepted") {
-        appendRequestText(card,"p","You accepted these conditions. Your teacher has been notified.");
+        appendRequestText(card,"p","You accepted these conditions. Your private classroom is ready.");
+        const classroomButton=document.createElement("button");
+        classroomButton.type="button";classroomButton.className="button primary";
+        classroomButton.textContent="Open Classroom";
+        classroomButton.addEventListener("click",()=>openPrivateClassroom(request.id));
+        card.appendChild(classroomButton);
       } else if(request.status==="declined") {
         appendRequestText(card,"p","You declined these conditions.");
       }
@@ -2705,8 +2711,8 @@ async function loadTeacherLessonRequests(){
       view.addEventListener("click",()=>openLearnerRequestModal(request));actions.appendChild(view);
       if(request.status==="accepted"){
         const start=document.createElement("button");start.type="button";start.className="teacher-arrangement-submit";
-        start.textContent=request.class_started_at?"Class Started":"Start Class";
-        start.disabled=Boolean(request.class_started_at);
+        start.textContent=request.class_started_at?"Open Classroom":"Start Class";
+        start.disabled=false;
         start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,start):openLearnerRequestModal(request));
         actions.appendChild(start);
       }
