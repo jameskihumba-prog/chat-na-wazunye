@@ -373,8 +373,10 @@ async function initDb() {
         message TEXT,
         status VARCHAR(20) NOT NULL DEFAULT 'pending'
           CHECK (
-            status IN ('pending', 'accepted', 'declined')
+            status IN ('pending', 'offered', 'accepted', 'declined')
           ),
+        payment_method VARCHAR(30),
+        payment_terms VARCHAR(80),
         created_at TIMESTAMPTZ DEFAULT NOW(),
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
@@ -384,6 +386,13 @@ async function initDb() {
 
       ALTER TABLE tutor_lesson_requests
         ADD COLUMN IF NOT EXISTS budget_usd NUMERIC(12,2);
+
+      ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS payment_method VARCHAR(30);
+      ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS payment_terms VARCHAR(80);
+      ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS class_started_at TIMESTAMPTZ;
+      ALTER TABLE tutor_lesson_requests DROP CONSTRAINT IF EXISTS tutor_lesson_requests_status_check;
+      ALTER TABLE tutor_lesson_requests ADD CONSTRAINT tutor_lesson_requests_status_check
+        CHECK (status IN ('pending', 'offered', 'accepted', 'declined'));
 
       CREATE INDEX IF NOT EXISTS tutor_lesson_requests_tutor_idx
         ON tutor_lesson_requests (tutor_id, status, created_at DESC);

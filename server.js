@@ -1099,6 +1099,8 @@ app.get(
            r.budget_usd,
            r.message,
            r.status,
+           r.payment_method,
+           r.payment_terms,
            r.created_at,
            r.updated_at,
            u.full_name AS teacher_name,
@@ -1354,6 +1356,9 @@ app.get(
            r.budget_usd,
            r.message,
            r.status,
+           r.payment_method,
+           r.payment_terms,
+           r.class_started_at,
            r.created_at,
            r.updated_at,
            u.full_name AS learner_name,
@@ -1392,6 +1397,9 @@ app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) =>
          r.budget_usd,
          r.message,
          r.status,
+         r.payment_method,
+         r.payment_terms,
+         r.class_started_at,
          r.created_at,
          r.updated_at,
          u.full_name AS learner_name,
@@ -1499,10 +1507,10 @@ app.post("/api/tutor/lesson-requests/:id/offer", requireTutor, requireApprovedAc
     const request = requestResult.rows[0];
     const acceptedResult = await client.query(
       `UPDATE tutor_lesson_requests
-       SET status = 'accepted', updated_at = NOW()
+       SET status = 'offered', payment_method = $3, payment_terms = $4, updated_at = NOW()
        WHERE id = $1 AND tutor_id = $2 AND status = 'pending'
        RETURNING id`,
-      [requestId, req.session.user.id]
+      [requestId, req.session.user.id, paymentMethod, paymentTerms]
     );
     if (!acceptedResult.rows.length) {
       await client.query("ROLLBACK");
@@ -1524,7 +1532,7 @@ app.post("/api/tutor/lesson-requests/:id/offer", requireTutor, requireApprovedAc
       [request.learner_id, "Your teacher has shared teaching arrangements", message, "lesson_request_offer", request.id]
     );
     await client.query("COMMIT");
-    return res.status(201).json({ message: "The learner request has been accepted and your teaching arrangements have been sent." });
+    return res.status(201).json({ message: "Your teaching conditions have been sent. The learner can now accept or decline." });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) {
       console.error("Teaching arrangement rollback error:", rollbackError.message);
@@ -1534,6 +1542,87 @@ app.post("/api/tutor/lesson-requests/:id/offer", requireTutor, requireApprovedAc
   } finally {
     client.release();
   }
+});
+
+
+app.patch("/api/learner/lesson-requests/:id/response", requireLearner, requireApprovedAccount, async (req, res) => {
+  const requestId = validId(req.params.id);
+  const status = cleanText(req.body && req.body.status, 20).toLowerCase();
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  if (!["accepted", "declined"].includes(status)) return res.status(400).json({ error: "Choose accept or decline." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE tutor_lesson_requests SET status = $1, updated_at = NOW()
+       WHERE id = $2 AND learner_id = $3 AND status = 'offered'
+       RETURNING id, tutor_id, language, payment_method, payment_terms, status`,
+      [status, requestId, req.session.user.id]
+    );
+    if (!result.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This offer is no longer awaiting your response." });
+    }
+    const r = result.rows[0];
+    const title = status === "accepted" ? "The learner accepted your teaching conditions" : "The learner declined your teaching conditions";
+    const message = status === "accepted"
+      ? "The learner accepted your proposed payment method (" + r.payment_method + ") and arrangement (" + r.payment_terms + "). You can now follow up to arrange the first lesson."
+      : "The learner declined your proposed teaching conditions for " + r.language + ". You may contact the learner to discuss alternatives.";
+    await client.query(
+      `INSERT INTO notifications (user_id, title, message, notification_type, related_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [r.tutor_id, title, message, "lesson_request_response", r.id]
+    );
+    await client.query("COMMIT");
+    return res.json({ message: status === "accepted" ? "You accepted the teacher's conditions." : "You declined the teacher's conditions.", request: r });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {}
+    console.error("Learner teaching conditions response error:", error.message);
+    return res.status(500).json({ error: "Unable to save your response. Please try again." });
+  } finally { client.release(); }
+});
+
+
+app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireApprovedAccount, async (req, res) => {
+  const requestId = validId(req.params.id);
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const started = await client.query(
+      `UPDATE tutor_lesson_requests SET class_started_at = NOW(), updated_at = NOW()
+       WHERE id = $1 AND tutor_id = $2 AND status = 'accepted' AND class_started_at IS NULL
+       RETURNING id, learner_id, language, class_started_at`,
+      [requestId, req.session.user.id]
+    );
+    if (!started.rows.length) {
+      const existing = await client.query(
+        `SELECT id, class_started_at FROM tutor_lesson_requests
+         WHERE id = $1 AND tutor_id = $2 AND status = 'accepted'`,
+        [requestId, req.session.user.id]
+      );
+      if (!existing.rows.length) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: "The learner must accept your teaching conditions before you can start this class." });
+      }
+      await client.query("COMMIT");
+      return res.json({ message: "This class has already been started.", alreadyStarted: true, classStartedAt: existing.rows[0].class_started_at });
+    }
+    const request = started.rows[0];
+    await client.query(
+      `INSERT INTO notifications (user_id, title, message, notification_type, related_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [request.learner_id, "Your teacher has started the class",
+       "Your " + request.language + " class has been marked as started by your teacher. You can now continue with your teacher through Teach & Earn.",
+       "lesson_class_started", request.id]
+    );
+    await client.query("COMMIT");
+    return res.json({ message: "Class started. The learner has been notified.", classStartedAt: request.class_started_at });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {}
+    console.error("Start lesson class error:", error.message);
+    return res.status(500).json({ error: "Unable to start this class. Please try again." });
+  } finally { client.release(); }
 });
 
 // =====================================================
