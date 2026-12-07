@@ -1664,40 +1664,61 @@ app.post("/api/classrooms/:requestId/preparation", requireLogin, async (req, res
   if ((!outlineRequired && !scheduleRequired) || !reason) {
     return res.status(400).json({ error: "Select at least one requirement and explain why it matters to you." });
   }
+
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query("BEGIN");
+    const requestResult = await client.query(
+      `SELECT id, tutor_id
+       FROM tutor_lesson_requests
+       WHERE id = $1 AND status = 'accepted' AND learner_id = $2
+       FOR UPDATE`,
+      [requestId, req.session.user.id]
+    );
+    if (!requestResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Accepted lesson request not found." });
+    }
+
+    // The primary key on lesson_request_id and DO NOTHING make this a one-time submission,
+    // including when two requests arrive at nearly the same time.
+    const result = await client.query(
       `INSERT INTO lesson_preparation
        (lesson_request_id, outline_required, schedule_required, learner_reason, updated_at)
-       SELECT r.id, $3, $4, $5, NOW()
-       FROM tutor_lesson_requests r
-       WHERE r.id = $1 AND r.status = 'accepted' AND r.learner_id = $2
-       ON CONFLICT (lesson_request_id) DO UPDATE SET
-         outline_required = EXCLUDED.outline_required,
-         schedule_required = EXCLUDED.schedule_required,
-         learner_reason = EXCLUDED.learner_reason,
-         teacher_outline_available = NULL,
-         teacher_schedule_available = NULL,
-         course_outline = NULL,
-         lesson_schedule = NULL,
-         proposed_start_at = NULL,
-         confirmed_start_at = NULL,
-         updated_at = NOW()
+       VALUES ($1, $2, $3, $4, NOW())
+       ON CONFLICT (lesson_request_id) DO NOTHING
        RETURNING *`,
-      [requestId, req.session.user.id, outlineRequired, scheduleRequired, reason]
+      [requestId, outlineRequired, scheduleRequired, reason]
     );
-    if (!result.rows.length) return res.status(404).json({ error: "Accepted lesson request not found." });
-    const other = await pool.query("SELECT tutor_id FROM tutor_lesson_requests WHERE id=$1", [requestId]);
-    await pool.query(
+    if (!result.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "Your preparation request has already been sent. You cannot submit it again."
+      });
+    }
+
+    const selectedItems = [
+      outlineRequired ? "course outline" : null,
+      scheduleRequired ? "lesson schedule" : null
+    ].filter(Boolean).join(" and ");
+    await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        VALUES ($1,$2,$3,$4,$5)`,
-      [other.rows[0].tutor_id, "Learner requested lesson preparation",
-       "The learner has requested a course outline and/or lesson schedule before the first class. Please respond in the private classroom.",
+      [requestResult.rows[0].tutor_id, "Learner requested lesson preparation",
+       "The learner requested: " + selectedItems + ". Please respond in the private classroom.",
        "lesson_preparation", requestId]
     );
-    return res.status(201).json({ preparation: result.rows[0], message: "Your preparation request has been sent. The class cannot begin until the required steps are completed." });
+    await client.query("COMMIT");
+    return res.status(201).json({
+      preparation: result.rows[0],
+      message: "Your preparation request has been sent. Your selections are now locked."
+    });
   } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {}
     console.error("Create lesson preparation request error:", error.message);
     return res.status(500).json({ error: "Unable to send your preparation request." });
+  } finally {
+    client.release();
   }
 });
 
