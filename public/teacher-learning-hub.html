@@ -43,6 +43,23 @@
     .request-detail strong{color:var(--dark)}
     .requests-empty{padding:18px;border-radius:10px;background:#f5faf6;color:var(--muted);font-size:13px;text-align:center}
     .requests-error{color:#9b2c2c;background:#fff4f2}
+    .accepted-section{margin-top:16px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fbfefc}
+    .accepted-toggle{width:100%;display:flex;align-items:center;gap:12px;padding:13px 15px;border:0;background:#f5faf6;color:var(--dark);font-size:14px;font-weight:800;text-align:left;cursor:pointer}
+    .accepted-toggle:focus-visible{outline:3px solid #8ac9a9;outline-offset:-3px}
+    .accepted-count{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 7px;border-radius:20px;background:#e5f5eb;color:#17633a;font-size:12px;font-weight:900}
+    .accepted-chevron{margin-left:auto;color:var(--green);transition:transform .18s ease}
+    .accepted-section.is-open .accepted-chevron{transform:rotate(180deg)}
+    .accepted-content{padding:0 12px 12px}
+    .accepted-list{display:grid;gap:8px;margin-top:10px}
+    .accepted-row{border:1px solid var(--border);border-radius:10px;background:#fff;overflow:hidden}
+    .accepted-row-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px}
+    .accepted-row-main{min-width:0}
+    .accepted-row-name{font-size:13px;font-weight:800;color:var(--dark);overflow-wrap:anywhere}
+    .accepted-row-meta{font-size:11px;color:var(--muted);margin-top:2px}
+    .accepted-view{flex:0 0 auto;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--green);font-size:11px;font-weight:800;padding:7px 9px;cursor:pointer}
+    .accepted-details{padding:0 12px 12px;border-top:1px solid var(--border)}
+    .accepted-details[hidden],.accepted-content[hidden]{display:none}
+    @media(max-width:480px){.accepted-row-summary{align-items:flex-start}.accepted-view{padding:7px 8px}}
     @media(max-width:620px){header{padding:12px 15px}.hero{padding:23px 19px}.grid{grid-template-columns:1fr}.feature p{min-height:0}.membership{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
@@ -104,10 +121,18 @@
         </div>
         <button class="requests-refresh" id="refreshAvailableRequests" type="button">Refresh requests</button>
       </div>
-      <h3 style="margin-top:16px;color:var(--dark);font-size:15px;">Accepted by you</h3>
-      <p class="intro">Learner requests you have accepted. These remain here so you can follow up on lesson arrangements.</p>
-      <div id="acceptedRequestsList" class="requests-list" aria-live="polite">
-        <div class="requests-empty">Loading accepted requests…</div>
+      <div class="accepted-section" id="acceptedRequestsSection">
+        <button class="accepted-toggle" id="acceptedRequestsToggle" type="button" aria-expanded="false" aria-controls="acceptedRequestsContent">
+          <span>Accepted by you</span>
+          <span class="accepted-count" id="acceptedRequestsCount">0</span>
+          <span class="accepted-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div class="accepted-content" id="acceptedRequestsContent" hidden>
+          <p class="intro" style="margin:10px 3px 0;">Requests you have accepted are kept here for follow-up.</p>
+          <div id="acceptedRequestsList" class="accepted-list" aria-live="polite">
+            <div class="requests-empty">Loading accepted requests…</div>
+          </div>
+        </div>
       </div>
       <h3 style="margin-top:20px;color:var(--dark);font-size:15px;">New marketplace requests</h3>
       <div id="availableRequestsList" class="requests-list" aria-live="polite">
@@ -167,6 +192,7 @@
         if(response.status===401){window.location.href="/login.html";return;}
         if(!response.ok)throw new Error(data.error||"Unable to load accepted learner requests.");
         const requests=Array.isArray(data.requests)?data.requests:[];
+        document.getElementById("acceptedRequestsCount").textContent=String(requests.length);
         root.replaceChildren();
         if(!requests.length){
           const empty=document.createElement("div");
@@ -177,23 +203,44 @@
         }
         requests.forEach(request=>{
           const card=document.createElement("article");
-          card.className="request-card";
-          const title=document.createElement("h3");
-          title.textContent=request.language||"Language lesson request";
-          card.appendChild(title);
-          const meta=document.createElement("p");
-          meta.className="request-meta";
-          meta.textContent=[request.learner_name||"Learner",request.learner_country||"Country not provided",request.updated_at?("Accepted "+new Date(request.updated_at).toLocaleDateString()):"Accepted"].join(" · ");
-          card.appendChild(meta);
-          const status=document.createElement("span");
-          status.className="tag ready";
-          status.textContent="✓ Accepted";
-          card.appendChild(status);
-          addRequestDetail(card,"Learning goals",request.learning_goals);
-          addRequestDetail(card,"Preferred schedule",request.preferred_schedule);
-          addRequestDetail(card,"Availability",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
-          addRequestDetail(card,"Budget",request.budget_usd===null||request.budget_usd===undefined?"Not specified":"$"+Number(request.budget_usd).toFixed(2)+" USD");
-          addRequestDetail(card,"Learner message",request.message);
+          card.className="accepted-row";
+          const summary=document.createElement("div");
+          summary.className="accepted-row-summary";
+          const main=document.createElement("div");
+          main.className="accepted-row-main";
+          const name=document.createElement("div");
+          name.className="accepted-row-name";
+          name.textContent=request.learner_name||"Learner";
+          main.appendChild(name);
+          const meta=document.createElement("div");
+          meta.className="accepted-row-meta";
+          meta.textContent=[request.language||"Language lesson",request.updated_at?("Accepted "+new Date(request.updated_at).toLocaleDateString()):"Accepted"].join(" · ");
+          main.appendChild(meta);
+          const button=document.createElement("button");
+          button.type="button";
+          button.className="accepted-view";
+          button.textContent="View details";
+          button.setAttribute("aria-expanded","false");
+          button.setAttribute("aria-label","View details for "+(request.learner_name||"learner"));
+          summary.append(main,button);
+          card.appendChild(summary);
+          const details=document.createElement("div");
+          details.className="accepted-details";
+          details.hidden=true;
+          addRequestDetail(details,"Learning goals",request.learning_goals);
+          addRequestDetail(details,"Preferred schedule",request.preferred_schedule);
+          addRequestDetail(details,"Availability",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
+          addRequestDetail(details,"Budget",request.budget_usd===null||request.budget_usd===undefined?"Not specified":"$"+Number(request.budget_usd).toFixed(2)+" USD");
+          addRequestDetail(details,"Learner message",request.message);
+          card.appendChild(details);
+          button.addEventListener("click",()=>{
+            const opening=details.hidden;
+            root.querySelectorAll(".accepted-details").forEach(item=>{item.hidden=true;});
+            root.querySelectorAll(".accepted-view").forEach(item=>{item.textContent="View details";item.setAttribute("aria-expanded","false");});
+            details.hidden=!opening;
+            button.textContent=opening?"Hide details":"View details";
+            button.setAttribute("aria-expanded",String(opening));
+          });
           root.appendChild(card);
         });
       }catch(error){
@@ -250,6 +297,15 @@
         root.appendChild(message);
       }
     }
+    document.getElementById("acceptedRequestsToggle").addEventListener("click",()=>{
+      const toggle=document.getElementById("acceptedRequestsToggle");
+      const content=document.getElementById("acceptedRequestsContent");
+      const section=document.getElementById("acceptedRequestsSection");
+      const expanded=toggle.getAttribute("aria-expanded")==="true";
+      toggle.setAttribute("aria-expanded",String(!expanded));
+      content.hidden=expanded;
+      section.classList.toggle("is-open",!expanded);
+    });
     document.getElementById("refreshAvailableRequests").addEventListener("click",loadAvailableRequests);
     loadHubAccess();
     loadAcceptedRequests();
