@@ -13,125 +13,107 @@
 
   function init(root) {
     if (!root) throw new Error("Language picker container was not found.");
-    const search=root.querySelector("[data-language-search]");
-    // Restore native autocomplete suggestions as the user types.
-    const suggestionList=document.createElement("datalist");
-    suggestionList.id="teachEarnLanguageSuggestions";
-    catalogue.forEach(language=>{
-      const option=document.createElement("option");
-      option.value=language;
-      suggestionList.appendChild(option);
-    });
-    root.appendChild(suggestionList);
-    search.setAttribute("list",suggestionList.id);
-    search.setAttribute("autocomplete","on");
-    const results=root.querySelector("[data-language-results]");
-    const chips=root.querySelector("[data-language-selected]");
-    const popular=root.querySelector("[data-language-popular]");
-    const addButton=root.querySelector("[data-language-add]");
-    const status=root.querySelector("[data-language-status]");
-    const selected=new Map();
-    const quickLanguages=["Swahili","English","Kikuyu","Kalenjin","Sheng","Luganda","Igbo","French","Chinese","Zulu"];
+    const search = root.querySelector("[data-language-search]");
+    const results = root.querySelector("[data-language-results]");
+    const chips = root.querySelector("[data-language-selected]");
+    const addButton = root.querySelector("[data-language-add]");
+    const status = root.querySelector("[data-language-status]");
+    const selected = new Map();
 
     function add(value) {
-      const valueClean=clean(value), id=key(valueClean);
-      if(!valueClean || selected.has(id)) return false;
-      if(selected.size>=20){status.textContent="You can select up to 20 languages.";return false;}
-      selected.set(id,valueClean);
+      const cleanValue = clean(value), id = key(cleanValue);
+      if (!cleanValue || selected.has(id)) return false;
+      if (selected.size >= 20) {
+        status.textContent = "You can select up to 20 languages.";
+        return false;
+      }
+      selected.set(id, cleanValue);
       render();
       return true;
     }
-    function remove(value){selected.delete(key(value));render();}
 
-    function renderPopular(){
-      if(!popular)return;
-      popular.replaceChildren();
-      const heading=document.createElement("span");
-      heading.className="language-popular-label";
-      heading.textContent="Popular languages — tap to select";
-      popular.appendChild(heading);
-      quickLanguages.forEach(language=>{
-        const button=document.createElement("button");
-        button.type="button";
-        button.className="language-quick-option";
-        button.textContent=language;
-        button.setAttribute("aria-pressed",String(selected.has(key(language))));
-        button.addEventListener("click",()=>selected.has(key(language))?remove(language):add(language));
-        popular.appendChild(button);
-      });
+    function remove(value) {
+      selected.delete(key(value));
+      render();
     }
 
-    function render(){
-      const query=key(search.value);
+    function render() {
+      const query = key(search.value);
       results.replaceChildren();
-      results.classList.toggle("has-query",Boolean(query));
-      if(query){
-        const matches=catalogue.filter(language=>key(language).includes(query)).slice(0,30);
-        if(!matches.length){
-          const empty=document.createElement("p");
-          empty.className="language-empty";
-          empty.textContent="No matching language found. You can add it using the button below.";
+      results.classList.toggle("has-query", Boolean(query));
+
+      if (query) {
+        const matches = catalogue.filter(language => key(language).includes(query)).slice(0, 20);
+        if (!matches.length) {
+          const empty = document.createElement("p");
+          empty.className = "language-empty";
+          empty.textContent = "No matching language. You can add it below.";
           results.appendChild(empty);
         } else {
-          matches.forEach(language=>{
-            const label=document.createElement("label");
-            label.className="language-option";
-            const checkbox=document.createElement("input");
-            checkbox.type="checkbox";
-            checkbox.checked=selected.has(key(language));
-            checkbox.addEventListener("change",()=>checkbox.checked?add(language):remove(language));
-            const text=document.createElement("span");
-            text.textContent=language;
-            label.append(checkbox,text);
-            results.appendChild(label);
+          matches.forEach(language => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "language-option";
+            button.textContent = selected.has(key(language)) ? "✓ " + language + " (selected)" : "+ " + language;
+            button.disabled = selected.has(key(language));
+            button.setAttribute("aria-label", selected.has(key(language)) ? language + " already selected" : "Add " + language);
+            button.addEventListener("click", () => {
+              if (add(language)) {
+                search.value = "";
+                search.focus();
+              }
+            });
+            results.appendChild(button);
           });
         }
       }
+
       chips.replaceChildren();
-      if(!selected.size){
-        const empty=document.createElement("span");
-        empty.className="language-empty";
-        empty.textContent="No languages selected yet. Choose one above to get started.";
+      if (!selected.size) {
+        const empty = document.createElement("span");
+        empty.className = "language-empty";
+        empty.textContent = "Your selected languages will appear here.";
         chips.appendChild(empty);
       } else {
-        selected.forEach(language=>{
-          const chip=document.createElement("span");
-          chip.className="language-chip";
-          const text=document.createElement("span");
-          text.textContent=language;
-          const removeButton=document.createElement("button");
-          removeButton.type="button";
-          removeButton.textContent="×";
-          removeButton.setAttribute("aria-label","Remove "+language);
-          removeButton.addEventListener("click",()=>remove(language));
-          chip.append(text,removeButton);
+        selected.forEach(language => {
+          const chip = document.createElement("span");
+          chip.className = "language-chip";
+          const label = document.createElement("span");
+          label.textContent = language;
+          const removeButton = document.createElement("button");
+          removeButton.type = "button";
+          removeButton.textContent = "×";
+          removeButton.setAttribute("aria-label", "Remove " + language);
+          removeButton.addEventListener("click", () => remove(language));
+          chip.append(label, removeButton);
           chips.appendChild(chip);
         });
       }
-      const custom=clean(search.value);
-      const exact=catalogue.some(language=>key(language)===key(custom));
-      addButton.hidden=!custom || exact || selected.has(key(custom));
-      addButton.textContent=custom?'Add "'+custom+'"':"Add language";
-      status.textContent=selected.size
-        ? selected.size+" of 20 languages selected."
-        : "You can select up to 20 languages.";
-      renderPopular();
+
+      const custom = clean(search.value);
+      const exactMatch = catalogue.some(language => key(language) === key(custom));
+      addButton.hidden = !custom || exactMatch || selected.has(key(custom));
+      addButton.textContent = custom ? 'Add "' + custom + '"' : "Add language";
+      status.textContent = selected.size
+        ? selected.size + " language" + (selected.size === 1 ? "" : "s") + " selected."
+        : "Search and tap a language to add it. You can select up to 20.";
     }
 
-    search.addEventListener("input",render);
-    addButton.addEventListener("click",()=>{
-      if(add(search.value))search.value="";
+    search.addEventListener("input", render);
+    addButton.addEventListener("click", () => {
+      if (add(search.value)) search.value = "";
       render();
       search.focus();
     });
     render();
+
     return {
-      getValues:()=>Array.from(selected.values()),
-      setValues:values=>{
+      getValues: () => Array.from(selected.values()),
+      setValues: values => {
         selected.clear();
-        (Array.isArray(values)?values:[]).slice(0,20).forEach(value=>{
-          const valueClean=clean(value);
-          if(valueClean)selected.set(key(valueClean),valueClean);
+        (Array.isArray(values) ? values : []).slice(0, 20).forEach(value => {
+          const cleanValue = clean(value);
+          if (cleanValue) selected.set(key(cleanValue), cleanValue);
         });
         render();
       }
