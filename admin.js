@@ -274,121 +274,13 @@ router.get("/users", async (req, res) => {
     const q = String(req.query.q || "").trim().slice(0, 120);
     const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
     const result = await pool.query(
-      "SELECT id,full_name,email,phone,country,role,approval_status,created_at FROM users WHERE ($1::text IS NULL OR role=$1) AND ($2::text IS NULL OR full_name ILIKE '%'||$2||'%' OR email ILIKE '%'||$2||'%' OR phone ILIKE '%'||$2||'%') ORDER BY created_at DESC LIMIT 500",
+      "SELECT id,full_name,email,phone,country,role,created_at FROM users WHERE ($1::text IS NULL OR role=$1) AND ($2::text IS NULL OR full_name ILIKE '%'||$2||'%' OR email ILIKE '%'||$2||'%' OR phone ILIKE '%'||$2||'%') ORDER BY created_at DESC LIMIT 500",
       [role, q || null]
     );
     res.json({ users: result.rows });
   } catch (error) {
     console.error("Admin users:", error.message);
     res.status(500).json({ error: "Unable to load users." });
-  }
-});
-
-// Account approval queues and administrator decisions.
-// Owner-controlled automatic approval for future registrations only.
-router.get("/settings/auto-approve", requireOwner, async (req, res) => {
-  try {
-    const result = await pool.query("SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'");
-    res.set("Cache-Control", "no-store");
-    res.json({ enabled: result.rows[0]?.setting_value === true });
-  } catch (error) {
-    console.error("Read auto-approval setting:", error.message);
-    res.status(500).json({ error: "Unable to load automatic approval setting." });
-  }
-});
-
-router.patch("/settings/auto-approve", requireOwner, async (req, res) => {
-  if (!req.body || typeof req.body.enabled !== "boolean") {
-    return res.status(400).json({ error: "Choose ON or OFF." });
-  }
-  try {
-    await pool.query(
-      `INSERT INTO platform_settings (setting_key, setting_value, updated_at)
-       VALUES ('auto_approve_accounts', $1::jsonb, NOW())
-       ON CONFLICT (setting_key) DO UPDATE
-       SET setting_value=EXCLUDED.setting_value, updated_at=NOW()`,
-      [JSON.stringify(req.body.enabled)]
-    );
-    res.json({ enabled: req.body.enabled, message: req.body.enabled
-      ? "Automatic approval is ON for new teacher and learner registrations."
-      : "Automatic approval is OFF. New registrations will require admin review." });
-  } catch (error) {
-    console.error("Update auto-approval setting:", error.message);
-    res.status(500).json({ error: "Unable to update automatic approval setting." });
-  }
-});
-
-router.get("/approvals", async (req, res) => {
-  try {
-    const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
-    const result = await pool.query(
-      `SELECT id, full_name, email, country, role, approval_status, created_at
-       FROM users
-       WHERE LOWER(email) <> 'jameskihumba@gmail.com'
-         AND ($1::text IS NULL OR role=$1)
-       ORDER BY CASE approval_status WHEN 'pending' THEN 0 WHEN 'rejected' THEN 1 ELSE 2 END,
-                created_at ASC
-       LIMIT 1000`,
-      [role]
-    );
-    res.json({ applications: result.rows });
-  } catch (error) {
-    console.error("Admin approvals:", error.message);
-    res.status(500).json({ error: "Unable to load account applications." });
-  }
-});
-
-router.patch("/users/:id/approval", async (req, res) => {
-  const id = Number(req.params.id);
-  const status = String(req.body && req.body.status || "").trim().toLowerCase();
-  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid user account." });
-  if (!["approved", "rejected", "pending"].includes(status)) {
-    return res.status(400).json({ error: "Choose approved, rejected or pending." });
-  }
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const found = await client.query(
-      "SELECT id, full_name, email, role FROM users WHERE id=$1 FOR UPDATE",
-      [id]
-    );
-    if (!found.rows.length) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "User account not found." });
-    }
-    const target = found.rows[0];
-    if (String(target.email).toLowerCase() === "jameskihumba@gmail.com") {
-      await client.query("ROLLBACK");
-      return res.status(403).json({ error: "The special owner teacher account is permanently exempt from approval changes." });
-    }
-    await client.query(
-      `UPDATE users
-       SET approval_status=$1,
-           approval_reviewed_at=CASE WHEN $1='pending' THEN NULL ELSE NOW() END,
-           approval_reviewed_by=CASE WHEN $1='pending' THEN NULL ELSE $2 END
-       WHERE id=$3`,
-      [status, req.session.user.email, id]
-    );
-    const title = status === "approved" ? "Your Teach & Earn account is approved"
-      : status === "rejected" ? "Your Teach & Earn application was not approved"
-      : "Your Teach & Earn application is under review";
-    const message = status === "approved"
-      ? "Your account has been approved. You can now access the marketplace and eligible platform features."
-      : status === "rejected"
-        ? "Your account application was not approved. Please contact support if you need clarification."
-        : "Your account approval status has been returned to pending review.";
-    await client.query(
-      "INSERT INTO notifications (user_id,title,message,notification_type) VALUES ($1,$2,$3,'account_approval')",
-      [id, title, message]
-    );
-    await client.query("COMMIT");
-    res.json({ message: "Account approval status updated.", user: { ...target, approval_status: status } });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("Admin account approval:", error.message);
-    res.status(500).json({ error: "Unable to update account approval status." });
-  } finally {
-    client.release();
   }
 });
 
