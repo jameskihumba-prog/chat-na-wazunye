@@ -401,6 +401,26 @@ async function initDb() {
         ON tutor_lesson_requests (learner_id, created_at DESC);
 
       -- =================================================
+      -- PRIVATE CLASSROOM CHAT
+      -- One conversation per accepted teacher-learner request.
+      -- Access is enforced by the API against the request participants.
+      -- =================================================
+
+      CREATE TABLE IF NOT EXISTS lesson_chat_messages (
+        id BIGSERIAL PRIMARY KEY,
+        lesson_request_id INTEGER NOT NULL
+          REFERENCES tutor_lesson_requests(id) ON DELETE CASCADE,
+        sender_id INTEGER NOT NULL
+          REFERENCES users(id) ON DELETE CASCADE,
+        message TEXT NOT NULL
+          CHECK (char_length(message) BETWEEN 1 AND 3000),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS lesson_chat_messages_request_idx
+        ON lesson_chat_messages (lesson_request_id, created_at ASC, id ASC);
+
+      -- =================================================
       -- TEACHER WALLET
       -- =================================================
 
