@@ -469,9 +469,11 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
   }
   async function submitTeacherPreparation(event){
     event.preventDefault();const f=event.currentTarget;
-    const outlineButton=f.querySelector('[data-choice="outlineAvailable"],[data-choice="outlineUnavailable"]');
-    const scheduleButton=f.querySelector('[data-choice="scheduleAvailable"],[data-choice="scheduleUnavailable"]');
-    if((outlineButton&&!outlineButton.getAttribute("data-choice"))||(scheduleButton&&!scheduleButton.getAttribute("data-choice"))){showError("Please choose Yes or No for each requested item.");return;}
+    const outlineButton=f.querySelector('[data-choice^="outline"][aria-pressed="true"]');
+    const scheduleButton=f.querySelector('[data-choice^="schedule"][aria-pressed="true"]');
+    const outlinePending=f.querySelector('[data-choice^="outline"]:not(:disabled)');
+    const schedulePending=f.querySelector('[data-choice^="schedule"]:not(:disabled)');
+    if((outlinePending&&!outlineButton)||(schedulePending&&!scheduleButton)){showError("Please choose Yes or No for each requested item.");return;}
     const submitButton=f.querySelector('button[type="submit"]');
     if(submitButton){submitButton.disabled=true;submitButton.textContent="Sending…";}
     try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","PATCH",{
