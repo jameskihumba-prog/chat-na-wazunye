@@ -1623,6 +1623,94 @@ app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireAppr
     console.error("Start lesson class error:", error.message);
     return res.status(500).json({ error: "Unable to start this class. Please try again." });
   } finally { client.release(); }
+
+});
+
+// =====================================================
+// PRIVATE LESSON CLASSROOM
+// One private chat per accepted teacher-learner request.
+// =====================================================
+
+app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const userId = Number(req.session.user.id);
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  if (!["tutor", "learner"].includes(String(req.session.user.role || "").toLowerCase())) {
+    return res.status(403).json({ error: "Only the assigned teacher and learner can access this classroom." });
+  }
+
+  try {
+    const roomResult = await pool.query(
+      `SELECT r.id, r.language, r.status, r.class_started_at,
+              t.full_name AS teacher_name, l.full_name AS learner_name,
+              r.tutor_id, r.learner_id
+       FROM tutor_lesson_requests r
+       JOIN users t ON t.id = r.tutor_id
+       JOIN users l ON l.id = r.learner_id
+       WHERE r.id = $1 AND r.status = 'accepted'
+         AND ($2 = r.tutor_id OR $2 = r.learner_id)`,
+      [requestId, userId]
+    );
+    if (!roomResult.rows.length) {
+      return res.status(404).json({ error: "This classroom is unavailable or you are not a participant." });
+    }
+
+    const messagesResult = await pool.query(
+      `SELECT m.id, m.sender_id, u.full_name AS sender_name,
+              u.role AS sender_role, m.message, m.created_at
+       FROM lesson_chat_messages m
+       JOIN users u ON u.id = m.sender_id
+       WHERE m.lesson_request_id = $1
+       ORDER BY m.created_at DESC, m.id DESC
+       LIMIT 100`,
+      [requestId]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      classroom: roomResult.rows[0],
+      messages: messagesResult.rows.reverse()
+    });
+  } catch (error) {
+    console.error("Load private classroom error:", error.message);
+    return res.status(500).json({ error: "Unable to open this classroom. Please try again." });
+  }
+});
+
+app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const userId = Number(req.session.user.id);
+  const message = cleanText(req.body && req.body.message, 3000);
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  if (!message) return res.status(400).json({ error: "Write a message before sending." });
+  if (!["tutor", "learner"].includes(String(req.session.user.role || "").toLowerCase())) {
+    return res.status(403).json({ error: "Only the assigned teacher and learner can send classroom messages." });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO lesson_chat_messages (lesson_request_id, sender_id, message)
+       SELECT r.id, $2, $3
+       FROM tutor_lesson_requests r
+       WHERE r.id = $1 AND r.status = 'accepted'
+         AND ($2 = r.tutor_id OR $2 = r.learner_id)
+       RETURNING id, sender_id, message, created_at`,
+      [requestId, userId, message]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "This classroom is unavailable or you are not a participant." });
+    }
+    res.set("Cache-Control", "no-store");
+    return res.status(201).json({
+      message: {
+        ...result.rows[0],
+        sender_name: req.session.user.full_name || "You",
+        sender_role: req.session.user.role
+      }
+    });
+  } catch (error) {
+    console.error("Send private classroom message error:", error.message);
+    return res.status(500).json({ error: "Unable to send your message. Please try again." });
+  }
 });
 
 // =====================================================
