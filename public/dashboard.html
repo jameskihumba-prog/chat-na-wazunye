@@ -1575,7 +1575,6 @@ body:has(#teacherDashboard:not([hidden])) {
   <div class="header-actions">
     <a href="/#teach-earn-marketplace" id="teacherMarketplaceLink" hidden>Find Learner</a>
     <a href="/teacher-learning-hub.html" id="teacherLearningHubLink" hidden>Teacher Learning Hub</a>
-    <a href="/learning-library.html">Learning Library</a>
     <a href="/">Home</a>
     <button type="button" id="logoutButton">Log Out</button>
   </div>
@@ -2252,7 +2251,7 @@ function showLearnerDashboard(user) {
 
 function showTeacherDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = false;
-  document.getElementById("teacherLearningHubLink").hidden = false;
+  document.getElementById("teacherLearningHubLink").hidden = true;
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherDashboard").hidden = false;
   document.getElementById("profilePaymentSettings").hidden = false;
@@ -2725,6 +2724,19 @@ async function loadDashboard() {
       throw new Error(
         dashboardData.error || "Unable to load teacher dashboard."
       );
+    }
+
+    try {
+      const hubAccessResponse = await fetch("/api/tutor/learning-hub", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      document.getElementById("teacherLearningHubLink").hidden = !hubAccessResponse.ok;
+    } catch (hubError) {
+      document.getElementById("teacherLearningHubLink").hidden = true;
+      console.warn("Teacher Learning Hub access check:", hubError.message);
     }
 
     renderTeacherData(dashboardData, loggedInUser);
