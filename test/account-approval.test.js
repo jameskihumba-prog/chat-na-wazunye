@@ -189,7 +189,7 @@ test("learner registration creates learner profile and no teacher reward", async
 test("learner registration is approved even when automatic approval is disabled", async () => {
   const client = registrationClient({ autoApprove: false });
   const user = await createRegisteredAccount(client, sampleAccount("learner"));
-  assert.equal(user.approval_status, "pending");
+  assert.equal(user.approval_status, "approved");
 });
 
 test("special owner teacher account is approved even when automatic approval is disabled", async () => {
