@@ -273,7 +273,9 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     if(room.outline_required&&outlineResponded&&room.teacher_outline_available===false)unavailable.push("a course outline");
     if(room.schedule_required&&scheduleResponded&&room.teacher_schedule_available===false)unavailable.push("a lesson schedule");
     const teacherHasResponded=(!room.outline_required||outlineResponded)&&(!room.schedule_required||scheduleResponded);
-    status.textContent="Your reason: "+(room.learner_reason||"Preparation requested")+". Your teacher's response is shown below.";
+    status.textContent=role==="learner"
+      ?"Your request has been sent. Your selected requirements are locked and cannot be submitted again."
+      :"The learner has sent a preparation request. Review the selections and respond below.";
     let html='<div class="meta" style="margin:8px 0">Course outline: '+(room.outline_required?(room.teacher_outline_available===null||room.teacher_outline_available===undefined?"Waiting for teacher":room.teacher_outline_available?(readyOutline?"Provided":"Teacher says yes — details still needed"):"Teacher does not currently have it"):"Not requested")+'<br>Lesson schedule: '+(room.schedule_required?(room.teacher_schedule_available===null||room.teacher_schedule_available===undefined?"Waiting for teacher":room.teacher_schedule_available?(readySchedule?"Provided":"Teacher says yes — details still needed"):"Teacher does not currently have it"):"Not requested")+'</div>';
     if(room.course_outline)html+='<div class="note"><strong>Course outline</strong><br>'+esc(room.course_outline).replace(/\n/g,"<br>")+'</div>';
     if(room.lesson_schedule)html+='<div class="note"><strong>Lesson schedule</strong><br>'+esc(room.lesson_schedule).replace(/\n/g,"<br>")+'</div>';
@@ -324,8 +326,20 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
   }
   async function submitPreparationRequest(event){
     event.preventDefault();const f=event.currentTarget;
-    try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","POST",{outlineRequired:f.querySelector("[data-choice=outline]").getAttribute("aria-pressed")==="true",scheduleRequired:f.querySelector("[data-choice=schedule]").getAttribute("aria-pressed")==="true",reason:f.elements.reason.value.trim()});}
-    catch(error){showError(error.message);}
+    const submitButton=f.querySelector('button[type="submit"]');
+    f.querySelectorAll("button,textarea").forEach(control=>control.disabled=true);
+    if(submitButton)submitButton.textContent="Sending…";
+    try{
+      await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","POST",{
+        outlineRequired:f.querySelector("[data-choice=outline]").getAttribute("aria-pressed")==="true",
+        scheduleRequired:f.querySelector("[data-choice=schedule]").getAttribute("aria-pressed")==="true",
+        reason:f.elements.reason.value.trim()
+      });
+    } catch(error){
+      showError(error.message);
+      f.querySelectorAll("button,textarea").forEach(control=>control.disabled=false);
+      if(submitButton)submitButton.textContent="Send to Teacher";
+    }
   }
   async function submitTeacherPreparation(event){
     event.preventDefault();const f=event.currentTarget;
