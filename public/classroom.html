@@ -35,6 +35,97 @@ button:disabled{opacity:.6;cursor:wait}
 .choice-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:9px 0}.choice-button{background:#f4f8f5;color:#24543d;border:1px solid #cbded1;padding:11px 14px;border-radius:10px}.choice-button.selected{background:#087b50;color:#fff;border-color:#087b50}.choice-button[aria-pressed=true]::before{content:'✓ ';font-weight:800}
 .feedback{padding:0 16px 13px;color:#a33;font-size:12px}
 @media(max-width:520px){main{margin:12px auto}.room-head{padding:16px}.messages{height:55vh;padding:13px}.message{max-width:90%}.composer{padding:10px}button{padding:12px}}
+
+/* Fluent-inspired classroom refresh */
+:root{
+  --green:#087b50;--dark:#06452f;--light:#eaf7f0;--text:#18372b;--muted:#718078;--border:#e2ece6;
+  --surface:#ffffff;--canvas:#f3f7f5;--accent:#dff3e7;--shadow:0 18px 48px rgba(16,58,39,.10)
+}
+*{box-sizing:border-box}
+body{
+  background:radial-gradient(ellipse at 10% 0%,rgba(8,123,80,.09),transparent 34%),linear-gradient(180deg,#f7faf8 0%,#eef5f1 100%);
+  color:#19372c;font-family:"DM Sans","Segoe UI",Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;
+  letter-spacing:-.012em;-webkit-font-smoothing:antialiased
+}
+header{
+  position:sticky;top:0;z-index:20;padding:15px max(20px,calc((100% - 1040px)/2));
+  background:rgba(6,69,47,.96);backdrop-filter:blur(16px);
+  box-shadow:0 5px 22px rgba(6,69,47,.14);border-bottom:1px solid rgba(255,255,255,.12)
+}
+.brand{font-size:21px;letter-spacing:-.045em;font-weight:800}
+header a{border:1px solid rgba(255,255,255,.5);box-shadow:0 3px 10px rgba(0,0,0,.08);transition:transform .18s,background .18s}
+header a:hover{transform:translateY(-1px);background:#f2fbf5}
+main{width:min(100% - 28px,920px);margin:30px auto 44px}
+.panel{border:1px solid rgba(213,230,219,.9);border-radius:24px;box-shadow:var(--shadow);background:rgba(255,255,255,.96)}
+.room-head{
+  padding:28px 30px 24px;border-bottom:1px solid #e8f0eb;
+  background:linear-gradient(130deg,#f4fbf6 0%,#e8f6ed 58%,#f8fbf9 100%);
+  position:relative;overflow:hidden
+}
+.room-head:after{content:"";position:absolute;width:190px;height:190px;right:-62px;top:-95px;border-radius:50%;background:rgba(8,123,80,.07);pointer-events:none}
+h1{font-size:clamp(23px,3.6vw,30px);font-weight:800;letter-spacing:-.045em;line-height:1.15;margin:0 0 9px;color:#073f2c}
+.meta{font-size:13px;line-height:1.7;color:#65786e;letter-spacing:0}
+.status{padding:7px 12px;margin-top:13px;background:#dff3e7;border:1px solid #cce9d7;color:#08613e;font-size:10px;letter-spacing:.08em}
+.start-lesson{border-radius:12px;padding:12px 17px;box-shadow:0 5px 14px rgba(8,123,80,.18);transition:transform .18s,box-shadow .18s}
+.start-lesson:hover,button:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(8,123,80,.17)}
+.note{margin:16px 22px 0;padding:14px 16px;border:1px solid #e5eee8;border-radius:14px;background:#f7faf8;color:#50675b;font-size:13px;line-height:1.65}
+#preparationPanel{border:1px solid #e4eee7!important;border-radius:18px!important;background:linear-gradient(145deg,#fff,#fbfdfb)!important;box-shadow:0 5px 18px rgba(15,60,39,.045)!important}
+#preparationPanel h2{font-size:19px!important;letter-spacing:-.035em}
+.messages{
+  height:min(58vh,590px);min-height:320px;padding:24px;
+  background:linear-gradient(180deg,#fbfdfb,#f5f9f6);gap:15px;align-items:stretch;
+  scroll-behavior:smooth;overscroll-behavior:contain
+}
+.empty{margin:auto;max-width:330px;padding:30px 22px;border:1px dashed #cbded1;border-radius:18px;background:rgba(255,255,255,.7);line-height:1.7}
+.message{
+  max-width:min(78%,620px);padding:13px 16px;border:1px solid #e2ebe5;
+  border-radius:18px 18px 18px 6px;background:#fff;
+  box-shadow:0 4px 13px rgba(20,55,37,.045);
+  animation:message-in .22s ease-out
+}
+.message.mine{
+  background:linear-gradient(145deg,#e8f7ee,#def2e6);border-color:#d0e9d9;
+  border-radius:18px 18px 6px 18px
+}
+.sender{font-size:11px;font-weight:800;color:#08734a;margin-bottom:6px;letter-spacing:.015em}
+.message-text{font-size:15px;line-height:1.65;letter-spacing:-.01em;color:#233c30;overflow-wrap:anywhere}
+.time{font-size:10px;color:#829187;margin-top:8px}
+.composer{
+  position:relative;padding:16px 18px;background:rgba(255,255,255,.98);
+  border-top:1px solid #e7eee9;gap:12px
+}
+textarea{
+  font:15px/1.5 "DM Sans","Segoe UI",Inter,ui-sans-serif,system-ui,sans-serif;
+  color:#19372c;background:#f9fcfa;border:1px solid #d7e5dc;border-radius:15px;
+  padding:13px 15px;outline:none;transition:border-color .18s,box-shadow .18s
+}
+textarea:focus,input:focus{border-color:#42a879;box-shadow:0 0 0 4px rgba(8,123,80,.10)}
+button{
+  font-family:inherit;font-size:13px;letter-spacing:.005em;border-radius:12px;
+  transition:transform .18s,box-shadow .18s,background .18s
+}
+button:focus-visible,a:focus-visible{outline:3px solid rgba(8,123,80,.35);outline-offset:3px}
+.choice-button{border-radius:13px;padding:11px 15px;font-size:13px}
+.choice-button.selected{box-shadow:0 4px 12px rgba(8,123,80,.16)}
+.feedback{padding:0 20px 15px;font-size:12px;line-height:1.5}
+@keyframes message-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+  header{padding:13px 16px}
+  .brand{font-size:19px}
+  header a{padding:9px 11px;font-size:12px}
+  main{width:calc(100% - 18px);margin:14px auto 26px}
+  .panel{border-radius:19px}
+  .room-head{padding:22px 18px 19px}
+  .messages{height:57vh;min-height:290px;padding:16px 12px;gap:12px}
+  .message{max-width:88%;padding:11px 13px}
+  .message-text{font-size:14px;line-height:1.6}
+  .composer{padding:12px;gap:8px}
+  .composer textarea{font-size:14px;min-height:48px;padding:11px}
+  .composer button{padding:12px 14px}
+  #preparationPanel{padding:14px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
