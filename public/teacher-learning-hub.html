@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Teacher Learning Hub | Teach &amp; Earn</title>
+  <style>
+    :root{--green:#087b50;--dark:#06452f;--gold:#e7b64b;--text:#18372b;--muted:#718078;--border:#e1eae4;--bg:#f5faf6}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+    header{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.05);padding:13px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{font-size:21px;font-weight:900;color:var(--dark)}.brand span{color:var(--gold)}
+    .back{color:var(--green);font-size:13px;font-weight:800;text-decoration:none}
+    main{width:min(100% - 28px,980px);margin:24px auto 45px}
+    .hero{background:linear-gradient(120deg,#063e2c,#087b50,#15a878);color:#fff;padding:28px;border-radius:18px;margin-bottom:18px}
+    .eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:900;opacity:.85;margin-bottom:7px}
+    h1{font-size:clamp(25px,5vw,36px);line-height:1.15;margin-bottom:9px}
+    .hero p{font-size:14px;color:#e1f2e8;max-width:650px}
+    .membership{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--border);border-radius:13px;padding:15px 17px;margin-bottom:20px}
+    .membership small{display:block;color:var(--muted);font-size:11px}.membership strong{font-size:15px;color:var(--dark)}
+    .pill{display:inline-block;background:#e5f5eb;color:#17633a;border-radius:30px;padding:6px 11px;font-size:11px;font-weight:900}
+    h2{font-size:19px;color:var(--dark);margin:0 0 5px}
+    .intro{color:var(--muted);font-size:13px;margin-bottom:14px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .feature{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;min-width:0;box-shadow:0 5px 18px rgba(0,0,0,.035)}
+    .icon{font-size:25px;margin-bottom:9px}.feature h3{font-size:16px;color:var(--dark);margin-bottom:5px}
+    .feature p{font-size:12px;color:var(--muted);min-height:38px}
+    .feature-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+    .tag{font-size:10px;font-weight:900;color:#785816;background:#fff3d4;padding:5px 8px;border-radius:20px}
+    .tag.ready{color:#17633a;background:#e5f5eb}
+    .upgrade{display:inline-block;color:var(--green);font-size:11px;font-weight:900;text-decoration:none}
+    .premium-note{margin-top:18px;padding:15px;border:1px solid #f0dfb4;background:#fffaf0;border-radius:12px;font-size:12px;color:#71551b}
+    @media(max-width:620px){header{padding:12px 15px}.hero{padding:23px 19px}.grid{grid-template-columns:1fr}.feature p{min-height:0}.membership{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Teach <span>&amp;</span> Earn</div>
+    <a class="back" href="/dashboard.html">← Back to Teacher Dashboard</a>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow">YOUR TEACHING SPACE</div>
+      <h1>Teacher Learning Hub</h1>
+      <p>One place for teaching resources and tools to help you plan and deliver better language lessons.</p>
+    </section>
+
+    <section class="membership" aria-live="polite">
+      <div><small>Your active package</small><strong id="packageName">Checking package…</strong></div>
+      <span class="pill" id="packageStatus">Verifying access</span>
+    </section>
+
+    <section>
+      <h2>Teaching tools</h2>
+      <p class="intro">Your package determines which tools are available to you.</p>
+      <div class="grid">
+        <article class="feature">
+          <div class="icon">🗂️</div><h3>Ready-made Learning Templates</h3>
+          <p>Use prepared lesson structures and learning activities for your language classes.</p>
+          <div class="feature-foot"><span class="tag premium-feature">Premium feature</span><span class="upgrade premium-action">Premium</span></div>
+        </article>
+        <article class="feature">
+          <div class="icon">📅</div><h3>Lesson Scheduling</h3>
+          <p>Organise lesson times and manage your teaching schedule with ease.</p>
+          <div class="feature-foot"><span class="tag premium-feature">Premium feature</span><span class="upgrade premium-action">Premium</span></div>
+        </article>
+        <article class="feature">
+          <div class="icon">🎙️</div><h3>Voice Notes &amp; Audio Lessons</h3>
+          <p>Prepare and share spoken language practice and audio learning material.</p>
+          <div class="feature-foot"><span class="tag premium-feature">Premium feature</span><span class="upgrade premium-action">Premium</span></div>
+        </article>
+        <article class="feature">
+          <div class="icon">📈</div><h3>Advanced Teaching Tools</h3>
+          <p>Additional tools for managing lessons and supporting learner progress.</p>
+          <div class="feature-foot"><span class="tag premium-feature">Premium feature</span><span class="upgrade premium-action">Premium</span></div>
+        </article>
+      </div>
+      <div class="premium-note" id="premiumNote">Premium tools are available with the Premium package. These tools will be activated as each feature is completed.</div>
+    </section>
+  </main>
+  <script>
+    async function loadHubAccess(){
+      try{
+        const response=await fetch("/api/tutor/learning-hub",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+        const data=await response.json();
+        if(response.status===401){window.location.href="/login.html";return;}
+        if(response.status===402){window.location.href="/packages.html?required=teacher-learning-hub";return;}
+        if(!response.ok)throw new Error(data.error||"Unable to verify your package.");
+        document.getElementById("packageName").textContent=data.membership.packageName+" package";
+        document.getElementById("packageStatus").textContent=data.premiumAccess?"Premium active":"Package active";
+        if(data.premiumAccess){
+          document.getElementById("premiumNote").textContent="Your Premium package includes these premium tools. Feature activation will follow as each tool is completed.";
+          document.querySelectorAll(".premium-feature").forEach(el=>{el.textContent="Premium included";el.classList.add("ready");});
+          document.querySelectorAll(".premium-action").forEach(el=>{el.textContent="Included";});
+        }
+      }catch(error){
+        document.getElementById("packageName").textContent="Could not verify package";
+        document.getElementById("packageStatus").textContent="Access check failed";
+        document.getElementById("premiumNote").textContent=error.message+" Please return to your dashboard and try again.";
+      }
+    }
+    loadHubAccess();
+  </script>
+</body>
+</html>
