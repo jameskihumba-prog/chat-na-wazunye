@@ -1589,6 +1589,29 @@ app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireAppr
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const preparation = await client.query(
+      `SELECT outline_required, schedule_required, teacher_outline_available,
+              teacher_schedule_available, course_outline, lesson_schedule,
+              confirmed_start_at
+       FROM lesson_preparation WHERE lesson_request_id = $1`,
+      [requestId]
+    );
+    if (preparation.rows.length) {
+      const p = preparation.rows[0];
+      const requirementsMet =
+        (!p.outline_required || (p.teacher_outline_available === true && !!p.course_outline)) &&
+        (!p.schedule_required || (p.teacher_schedule_available === true && !!p.lesson_schedule));
+      if (!requirementsMet || !p.confirmed_start_at || new Date(p.confirmed_start_at).getTime() > Date.now()) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({
+          error: !requirementsMet
+            ? "The learner's required course outline or lesson schedule is still outstanding."
+            : !p.confirmed_start_at
+              ? "The first class date and time must be proposed by the learner and confirmed by the teacher."
+              : "The agreed class start time has not arrived yet."
+        });
+      }
+    }
     const started = await client.query(
       `UPDATE tutor_lesson_requests SET class_started_at = NOW(), updated_at = NOW()
        WHERE id = $1 AND tutor_id = $2 AND status = 'accepted' AND class_started_at IS NULL
@@ -1627,6 +1650,160 @@ app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireAppr
 });
 
 // =====================================================
+// PRE-CLASS PREPARATION AND LESSON SCHEDULING
+// =====================================================
+
+app.post("/api/classrooms/:requestId/preparation", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  if (!requestId || String(req.session.user.role || "").toLowerCase() !== "learner") {
+    return res.status(403).json({ error: "Only the assigned learner can request preparation." });
+  }
+  const outlineRequired = req.body && req.body.outlineRequired === true;
+  const scheduleRequired = req.body && req.body.scheduleRequired === true;
+  const reason = cleanText(req.body && req.body.reason, 1000);
+  if ((!outlineRequired && !scheduleRequired) || !reason) {
+    return res.status(400).json({ error: "Select at least one requirement and explain why it matters to you." });
+  }
+  try {
+    const result = await pool.query(
+      `INSERT INTO lesson_preparation
+       (lesson_request_id, outline_required, schedule_required, learner_reason, updated_at)
+       SELECT r.id, $3, $4, $5, NOW()
+       FROM tutor_lesson_requests r
+       WHERE r.id = $1 AND r.status = 'accepted' AND r.learner_id = $2
+       ON CONFLICT (lesson_request_id) DO UPDATE SET
+         outline_required = EXCLUDED.outline_required,
+         schedule_required = EXCLUDED.schedule_required,
+         learner_reason = EXCLUDED.learner_reason,
+         teacher_outline_available = NULL,
+         teacher_schedule_available = NULL,
+         course_outline = NULL,
+         lesson_schedule = NULL,
+         proposed_start_at = NULL,
+         confirmed_start_at = NULL,
+         updated_at = NOW()
+       RETURNING *`,
+      [requestId, req.session.user.id, outlineRequired, scheduleRequired, reason]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Accepted lesson request not found." });
+    const other = await pool.query("SELECT tutor_id FROM tutor_lesson_requests WHERE id=$1", [requestId]);
+    await pool.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [other.rows[0].tutor_id, "Learner requested lesson preparation",
+       "The learner has requested a course outline and/or lesson schedule before the first class. Please respond in the private classroom.",
+       "lesson_preparation", requestId]
+    );
+    return res.status(201).json({ preparation: result.rows[0], message: "Your preparation request has been sent. The class cannot begin until the required steps are completed." });
+  } catch (error) {
+    console.error("Create lesson preparation request error:", error.message);
+    return res.status(500).json({ error: "Unable to send your preparation request." });
+  }
+});
+
+app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  if (!requestId || String(req.session.user.role || "").toLowerCase() !== "tutor") {
+    return res.status(403).json({ error: "Only the assigned teacher can respond." });
+  }
+  const outlineAvailable = req.body && req.body.outlineAvailable === true;
+  const scheduleAvailable = req.body && req.body.scheduleAvailable === true;
+  const outline = cleanText(req.body && req.body.courseOutline, 6000);
+  const schedule = cleanText(req.body && req.body.lessonSchedule, 3000);
+  try {
+    const result = await pool.query(
+      `UPDATE lesson_preparation p SET
+         teacher_outline_available = $3,
+         teacher_schedule_available = $4,
+         course_outline = CASE WHEN $3 THEN NULLIF($5,'') ELSE NULL END,
+         lesson_schedule = CASE WHEN $4 THEN NULLIF($6,'') ELSE NULL END,
+         updated_at = NOW()
+       FROM tutor_lesson_requests r
+       WHERE p.lesson_request_id = r.id AND r.id = $1 AND r.tutor_id = $2
+       RETURNING p.*`,
+      [requestId, req.session.user.id, outlineAvailable, scheduleAvailable, outline, schedule]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "The learner has not submitted a preparation request." });
+    const p = result.rows[0];
+    if ((p.outline_required && !p.teacher_outline_available) || (p.schedule_required && !p.teacher_schedule_available)) {
+      return res.json({ preparation: p, message: "Your response was saved. The learner's required preparation is still outstanding, so the class remains blocked." });
+    }
+    if ((p.outline_required && !p.course_outline) || (p.schedule_required && !p.lesson_schedule)) {
+      return res.status(400).json({ error: "Please provide the requested outline and schedule details before confirming availability." });
+    }
+    await pool.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       SELECT learner_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
+      [requestId, "Teacher responded to your preparation request", "Your teacher has responded to your course outline and lesson schedule request. Return to the classroom to choose your first class time.", "lesson_preparation", requestId]
+    );
+    return res.json({ preparation: p, message: "Your response was saved." });
+  } catch (error) {
+    console.error("Respond to lesson preparation error:", error.message);
+    return res.status(500).json({ error: "Unable to save your response." });
+  }
+});
+
+app.post("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const role = String(req.session.user.role || "").toLowerCase();
+  if (!requestId || role !== "learner") return res.status(403).json({ error: "Only the learner can propose a class time." });
+  const proposed = new Date(req.body && req.body.startAt);
+  if (!req.body || !req.body.startAt || Number.isNaN(proposed.getTime()) || proposed.getTime() <= Date.now()) {
+    return res.status(400).json({ error: "Choose a valid future date and time." });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE lesson_preparation p SET proposed_start_at=$3, confirmed_start_at=NULL, updated_at=NOW()
+       FROM tutor_lesson_requests r
+       WHERE p.lesson_request_id=r.id AND r.id=$1 AND r.learner_id=$2 AND r.status='accepted'
+         AND (NOT p.outline_required OR (p.teacher_outline_available=TRUE AND p.course_outline IS NOT NULL))
+         AND (NOT p.schedule_required OR (p.teacher_schedule_available=TRUE AND p.lesson_schedule IS NOT NULL))
+       RETURNING p.*`,
+      [requestId, req.session.user.id, proposed.toISOString()]
+    );
+    if (!result.rows.length) return res.status(409).json({ error: "The teacher must first provide all preparation items you marked as required." });
+    await pool.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       SELECT tutor_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
+      [requestId, "Learner proposed a first class time", "The learner proposed a date and time for the first class. Please confirm or discuss another time in the classroom.", "lesson_schedule", requestId]
+    );
+    return res.json({ preparation: result.rows[0], message: "Your proposed class time has been sent to the teacher." });
+  } catch (error) {
+    console.error("Propose lesson time error:", error.message);
+    return res.status(500).json({ error: "Unable to propose this class time." });
+  }
+});
+
+app.patch("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  if (!requestId || String(req.session.user.role || "").toLowerCase() !== "tutor") {
+    return res.status(403).json({ error: "Only the teacher can confirm the proposed time." });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE lesson_preparation p SET confirmed_start_at=p.proposed_start_at, updated_at=NOW()
+       FROM tutor_lesson_requests r
+       WHERE p.lesson_request_id=r.id AND r.id=$1 AND r.tutor_id=$2
+         AND p.proposed_start_at IS NOT NULL
+         AND (NOT p.outline_required OR (p.teacher_outline_available=TRUE AND p.course_outline IS NOT NULL))
+         AND (NOT p.schedule_required OR (p.teacher_schedule_available=TRUE AND p.lesson_schedule IS NOT NULL))
+       RETURNING p.*`,
+      [requestId, req.session.user.id]
+    );
+    if (!result.rows.length) return res.status(409).json({ error: "There is no eligible proposed class time to confirm." });
+    await pool.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       SELECT learner_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
+      [requestId, "Teacher confirmed your first class time", "Your teacher confirmed the proposed first class date and time.", "lesson_schedule", requestId]
+    );
+    return res.json({ preparation: result.rows[0], message: "The first class time is confirmed." });
+  } catch (error) {
+    console.error("Confirm lesson time error:", error.message);
+    return res.status(500).json({ error: "Unable to confirm this class time." });
+  }
+});
+
+// =====================================================
 // PRIVATE LESSON CLASSROOM
 // One private chat per accepted teacher-learner request.
 // =====================================================
@@ -1643,8 +1820,12 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const roomResult = await pool.query(
       `SELECT r.id, r.language, r.status, r.class_started_at,
               t.full_name AS teacher_name, l.full_name AS learner_name,
-              r.tutor_id, r.learner_id
+              r.tutor_id, r.learner_id,
+              p.outline_required, p.schedule_required, p.learner_reason,
+              p.teacher_outline_available, p.teacher_schedule_available,
+              p.course_outline, p.lesson_schedule, p.proposed_start_at, p.confirmed_start_at
        FROM tutor_lesson_requests r
+       LEFT JOIN lesson_preparation p ON p.lesson_request_id = r.id
        JOIN users t ON t.id = r.tutor_id
        JOIN users l ON l.id = r.learner_id
        WHERE r.id = $1 AND r.status = 'accepted'
