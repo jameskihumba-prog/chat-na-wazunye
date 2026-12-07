@@ -1862,21 +1862,37 @@ app.patch("/api/classrooms/:requestId/schedule", requireLogin, async (req, res) 
     return res.status(403).json({ error: "Only the teacher can confirm the proposed time." });
   }
   try {
-    const result = await pool.query(
-      `UPDATE lesson_preparation p SET confirmed_start_at=p.proposed_start_at, updated_at=NOW()
-       FROM tutor_lesson_requests r
-       WHERE p.lesson_request_id=r.id AND r.id=$1 AND r.tutor_id=$2
-         AND p.proposed_start_at IS NOT NULL
-       RETURNING p.*`,
-      [requestId, req.session.user.id]
-    );
-    if (!result.rows.length) return res.status(409).json({ error: "There is no eligible proposed class time to confirm." });
+    const suggestedStart = req.body && req.body.startAt ? new Date(req.body.startAt) : null;
+    if (suggestedStart && (Number.isNaN(suggestedStart.getTime()) || suggestedStart.getTime() <= Date.now())) {
+      return res.status(400).json({ error: "Choose a valid future date and time." });
+    }
+    const result = suggestedStart
+      ? await pool.query(
+          `UPDATE lesson_preparation p SET proposed_start_at=$3, confirmed_start_at=NULL, updated_at=NOW()
+           FROM tutor_lesson_requests r
+           WHERE p.lesson_request_id=r.id AND r.id=$1 AND r.tutor_id=$2
+           RETURNING p.*`,
+          [requestId, req.session.user.id, suggestedStart.toISOString()]
+        )
+      : await pool.query(
+          `UPDATE lesson_preparation p SET confirmed_start_at=p.proposed_start_at, updated_at=NOW()
+           FROM tutor_lesson_requests r
+           WHERE p.lesson_request_id=r.id AND r.id=$1 AND r.tutor_id=$2
+             AND p.proposed_start_at IS NOT NULL
+           RETURNING p.*`,
+          [requestId, req.session.user.id]
+        );
+    if (!result.rows.length) return res.status(409).json({ error: "There is no proposed class time to update." });
+    const title = suggestedStart ? "Teacher suggested another first class time" : "Teacher confirmed your first class time";
+    const message = suggestedStart
+      ? "Your teacher suggested another first class date and time. Open the classroom to review it or send a different time that works for you."
+      : "Your teacher confirmed the proposed first class date and time.";
     await pool.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        SELECT learner_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
-      [requestId, "Teacher confirmed your first class time", "Your teacher confirmed the proposed first class date and time.", "lesson_schedule", requestId]
+      [requestId, title, message, "lesson_schedule", requestId]
     );
-    return res.json({ preparation: result.rows[0], message: "The first class time is confirmed." });
+    return res.json({ preparation: result.rows[0], message: suggestedStart ? "Your suggested time has been sent to the learner." : "The first class time is confirmed." });
   } catch (error) {
     console.error("Confirm lesson time error:", error.message);
     return res.status(500).json({ error: "Unable to confirm this class time." });
