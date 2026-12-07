@@ -1905,7 +1905,7 @@ app.patch("/api/classrooms/:requestId/course-outline", requireLogin, async (req,
   const state = preparationState.rows[0];
   const preparationComplete =
     (state.outline_required === true || state.schedule_required === true) &&
-    (!state.outline_required || state.teacher_outline_available === true || state.teacher_outline_available === false) &&
+    (!state.outline_required || state.teacher_outline_available === false) &&
     (!state.schedule_required || state.teacher_schedule_available === true || state.teacher_schedule_available === false);
   if (!state.class_started_at && preparationComplete) {
     return res.status(403).json({ error: "Your preparation responses are complete. Wait for the learner to schedule the first class." });
@@ -1987,7 +1987,8 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const viewerRole = String(req.session.user.role || "").toLowerCase();
     const hasPreparationRequests = classroom.outline_required === true || classroom.schedule_required === true;
     const teacherPreparationComplete = hasPreparationRequests &&
-      (!classroom.outline_required || classroom.teacher_outline_available === true || classroom.teacher_outline_available === false) &&
+      (!classroom.outline_required || classroom.teacher_outline_available === false ||
+        (classroom.teacher_outline_available === true && String(classroom.course_outline || "").trim().length > 0)) &&
       (!classroom.schedule_required || classroom.teacher_schedule_available === true || classroom.teacher_schedule_available === false);
     const teacherDormant = viewerRole === "tutor" && !classroom.class_started_at && teacherPreparationComplete;
     if (viewerRole === "learner" && !classroom.class_started_at) classroom.course_outline = null;
