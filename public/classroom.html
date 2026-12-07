@@ -32,6 +32,7 @@ h1{font-size:22px;color:var(--dark);margin:0 0 7px}
 textarea{flex:1;min-width:0;min-height:48px;max-height:130px;resize:vertical;border:1px solid #d5e4da;border-radius:10px;padding:12px;font:14px Arial;color:var(--text)}
 button{border:0;border-radius:10px;background:var(--green);color:#fff;padding:13px 18px;font-weight:700;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
+.choice-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:9px 0}.choice-button{background:#f4f8f5;color:#24543d;border:1px solid #cbded1;padding:11px 14px;border-radius:10px}.choice-button.selected{background:#087b50;color:#fff;border-color:#087b50}.choice-button[aria-pressed=true]::before{content:'✓ ';font-weight:800}
 .feedback{padding:0 16px 13px;color:#a33;font-size:12px}
 @media(max-width:520px){main{margin:12px auto}.room-head{padding:16px}.messages{height:55vh;padding:13px}.message{max-width:90%}.composer{padding:10px}button{padding:12px}}
 </style>
@@ -81,38 +82,69 @@ button:disabled{opacity:.6;cursor:wait}
     const role=currentUserRole;
     const requested=room.outline_required||room.schedule_required;
     if(!requested){
-      status.textContent="The learner can request a course outline or lesson schedule before the first class.";
+      status.textContent="First, let your teacher know which preparation materials you need.";
       if(role==="learner"){
-        root.innerHTML='<form id="prepRequestForm"><label><input type="checkbox" name="outline"> I require a course outline</label><br><label><input type="checkbox" name="schedule"> I require a lesson schedule</label><p class="meta" style="margin:8px 0 5px">Explain why these are important (for example, to plan around a busy schedule).</p><textarea name="reason" maxlength="1000" required style="width:100%;min-height:75px;padding:9px;border:1px solid #d5e4da;border-radius:9px"></textarea><button type="submit" style="margin-top:9px">Send Preparation Request</button></form>';
-        document.getElementById("prepRequestForm").addEventListener("submit",submitPreparationRequest);
-      } else root.innerHTML='<p class="meta">Waiting for the learner to request any required preparation.</p>';
+        root.innerHTML='<form id="prepRequestForm"><p class="meta">Select what you would like to ask your teacher about:</p><div class="choice-buttons"><button type="button" class="choice-button" data-choice="outline" aria-pressed="false">Course outline</button><button type="button" class="choice-button" data-choice="schedule" aria-pressed="false">Lesson schedule</button></div><p class="meta" style="margin:12px 0 5px">Why are these important to you?</p><textarea name="reason" maxlength="1000" required placeholder="For example, I have a busy schedule and need to plan my study time." style="width:100%;min-height:75px;padding:9px;border:1px solid #d5e4da;border-radius:9px"></textarea><button type="submit" style="margin-top:9px">Send to Teacher</button></form>';
+        const form=document.getElementById("prepRequestForm");
+        form.querySelectorAll("[data-choice]").forEach(button=>button.addEventListener("click",()=>{
+          const selected=button.getAttribute("aria-pressed")==="true";
+          button.setAttribute("aria-pressed",String(!selected));
+          button.classList.toggle("selected",!selected);
+        }));
+        form.addEventListener("submit",submitPreparationRequest);
+      } else root.innerHTML='<p class="meta">Waiting for the learner to ask about any preparation materials.</p>';
       return;
     }
+    const outlineResponded=room.teacher_outline_available===true||room.teacher_outline_available===false;
+    const scheduleResponded=room.teacher_schedule_available===true||room.teacher_schedule_available===false;
     const readyOutline=!room.outline_required||(room.teacher_outline_available===true&&!!room.course_outline);
     const readySchedule=!room.schedule_required||(room.teacher_schedule_available===true&&!!room.lesson_schedule);
-    status.textContent="Learner's request: "+(room.learner_reason||"Preparation requested")+". The class cannot begin until all required preparation is provided and the first date and time are confirmed.";
-    let html='<div class="meta" style="margin:8px 0">Course outline: '+(room.outline_required?(readyOutline?"Provided":"Required — pending teacher response"):"Not requested")+'<br>Lesson schedule: '+(room.schedule_required?(readySchedule?"Provided":"Required — pending teacher response"):"Not requested")+'</div>';
+    const unavailable=[];
+    if(room.outline_required&&outlineResponded&&room.teacher_outline_available===false)unavailable.push("a course outline");
+    if(room.schedule_required&&scheduleResponded&&room.teacher_schedule_available===false)unavailable.push("a lesson schedule");
+    const teacherHasResponded=(!room.outline_required||outlineResponded)&&(!room.schedule_required||scheduleResponded);
+    status.textContent="Your reason: "+(room.learner_reason||"Preparation requested")+". Your teacher's response is shown below.";
+    let html='<div class="meta" style="margin:8px 0">Course outline: '+(room.outline_required?(room.teacher_outline_available===null||room.teacher_outline_available===undefined?"Waiting for teacher":room.teacher_outline_available?(readyOutline?"Provided":"Teacher says yes — details still needed"):"Teacher does not currently have it"):"Not requested")+'<br>Lesson schedule: '+(room.schedule_required?(room.teacher_schedule_available===null||room.teacher_schedule_available===undefined?"Waiting for teacher":room.teacher_schedule_available?(readySchedule?"Provided":"Teacher says yes — details still needed"):"Teacher does not currently have it"):"Not requested")+'</div>';
     if(room.course_outline)html+='<div class="note"><strong>Course outline</strong><br>'+esc(room.course_outline).replace(/\n/g,"<br>")+'</div>';
     if(room.lesson_schedule)html+='<div class="note"><strong>Lesson schedule</strong><br>'+esc(room.lesson_schedule).replace(/\n/g,"<br>")+'</div>';
     if(role==="tutor"){
-      html+='<form id="prepTeacherForm" style="margin-top:12px"><h3 style="font-size:14px">Your response</h3><label><input type="checkbox" name="outlineAvailable" '+(room.teacher_outline_available===true?"checked":"")+'> I can provide the course outline</label><br><textarea name="courseOutline" maxlength="6000" placeholder="Enter or paste the course outline" style="width:100%;min-height:75px;padding:9px;margin:7px 0;border:1px solid #d5e4da;border-radius:9px">'+esc(room.course_outline||"")+'</textarea><br><label><input type="checkbox" name="scheduleAvailable" '+(room.teacher_schedule_available===true?"checked":"")+'> I can provide the lesson schedule</label><br><textarea name="lessonSchedule" maxlength="3000" placeholder="Describe the lesson schedule" style="width:100%;min-height:65px;padding:9px;margin:7px 0;border:1px solid #d5e4da;border-radius:9px">'+esc(room.lesson_schedule||"")+'</textarea><button type="submit">Send Response</button></form>';
+      html+='<form id="prepTeacherForm" style="margin-top:12px"><h3 style="font-size:14px">Your response</h3><p class="meta">Choose whether you have each item. If you have it, add the details below.</p><div class="choice-buttons"><button type="button" class="choice-button '+(room.teacher_outline_available===true?"selected":"")+'" data-choice="outlineAvailable" aria-pressed="'+(room.teacher_outline_available===true)+'">I have the course outline</button><button type="button" class="choice-button '+(room.teacher_schedule_available===true?"selected":"")+'" data-choice="scheduleAvailable" aria-pressed="'+(room.teacher_schedule_available===true)+'">I have the lesson schedule</button></div><textarea name="courseOutline" maxlength="6000" placeholder="Enter or paste the course outline (if available)" style="width:100%;min-height:75px;padding:9px;margin:7px 0;border:1px solid #d5e4da;border-radius:9px">'+esc(room.course_outline||"")+'</textarea><textarea name="lessonSchedule" maxlength="3000" placeholder="Describe the lesson schedule (if available)" style="width:100%;min-height:65px;padding:9px;margin:7px 0;border:1px solid #d5e4da;border-radius:9px">'+esc(room.lesson_schedule||"")+'</textarea><button type="submit">Send Response</button></form>';
       if(room.proposed_start_at&&!room.confirmed_start_at)html+='<div class="note">Learner proposed: '+esc(new Date(room.proposed_start_at).toLocaleString())+'</div><button type="button" id="confirmFirstSchedule" style="margin-top:9px">Confirm Proposed Class Time</button>';
-
-    } else if(readyOutline&&readySchedule){
-      if(room.confirmed_start_at)html+='<div class="note"><strong>First class confirmed:</strong> '+esc(new Date(room.confirmed_start_at).toLocaleString())+'</div>';
-      else if(room.proposed_start_at)html+='<div class="note">Your proposed time: '+esc(new Date(room.proposed_start_at).toLocaleString())+'. Waiting for teacher confirmation.</div>';
-      else html+='<form id="firstScheduleForm" style="margin-top:12px"><h3 style="font-size:14px">Choose your first class date and time</h3><input type="datetime-local" name="startAt" required style="width:100%;padding:10px;margin:8px 0;border:1px solid #d5e4da;border-radius:9px"><button type="submit">Propose Class Time</button></form>';
+    } else {
+      if(unavailable.length){
+        const itemText=unavailable.join(" and ");
+        const followup="Thank you for letting me know. I understand that you do not currently have "+itemText+". However, "+itemText+" "+(unavailable.length===1?"is":"are")+" important to me because "+(room.learner_reason||"I need to prepare properly for our lessons")+". Would you be able to prepare and share "+itemText+" before our first class? I would appreciate it so I can plan and follow the lessons well. Thank you.";
+        html+='<div class="note"><strong>Ready-to-send message</strong><p style="white-space:pre-wrap;margin:7px 0">'+esc(followup)+'</p><button type="button" id="sendPreparationFollowup">Send Message</button></div>';
+      }
+      if(readyOutline&&readySchedule){
+        if(room.confirmed_start_at)html+='<div class="note"><strong>First class confirmed:</strong> '+esc(new Date(room.confirmed_start_at).toLocaleString())+'</div>';
+        else if(room.proposed_start_at)html+='<div class="note">Your proposed time: '+esc(new Date(room.proposed_start_at).toLocaleString())+'. Waiting for teacher confirmation.</div>';
+        else html+='<form id="firstScheduleForm" style="margin-top:12px"><h3 style="font-size:14px">Choose your first class date and time</h3><input type="datetime-local" name="startAt" required style="width:100%;padding:10px;margin:8px 0;border:1px solid #d5e4da;border-radius:9px"><button type="submit">Propose Class Time</button></form>';
+      }
     }
     root.innerHTML=html;
     const teacherForm=document.getElementById("prepTeacherForm");
-    if(teacherForm)teacherForm.addEventListener("submit",submitTeacherPreparation);
+    if(teacherForm){
+      teacherForm.querySelectorAll("[data-choice]").forEach(button=>button.addEventListener("click",()=>{
+        const selected=button.getAttribute("aria-pressed")==="true";
+        button.setAttribute("aria-pressed",String(!selected));
+        button.classList.toggle("selected",!selected);
+      }));
+      teacherForm.addEventListener("submit",submitTeacherPreparation);
+    }
+    const followupButton=document.getElementById("sendPreparationFollowup");
+    if(followupButton)followupButton.addEventListener("click",async()=>{
+      const message=followupButton.parentElement.querySelector("p").textContent;
+      followupButton.disabled=true;followupButton.textContent="Sending…";
+      try{await postClassroomMessage(message);showError("Your message has been sent to the teacher.");await loadRoom();}
+      catch(error){showError(error.message);followupButton.disabled=false;followupButton.textContent="Send Message";}
+    });
     const confirmButton=document.getElementById("confirmFirstSchedule");
     if(confirmButton)confirmButton.addEventListener("click",async()=>{
       confirmButton.disabled=true;
       try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/schedule","PATCH",{});}
       catch(error){showError(error.message);confirmButton.disabled=false;}
     });
-
     const scheduleForm=document.getElementById("firstScheduleForm");
     if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
   }
@@ -122,13 +154,23 @@ button:disabled{opacity:.6;cursor:wait}
   }
   async function submitPreparationRequest(event){
     event.preventDefault();const f=event.currentTarget;
-    try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","POST",{outlineRequired:f.elements.outline.checked,scheduleRequired:f.elements.schedule.checked,reason:f.elements.reason.value.trim()});}
+    try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","POST",{outlineRequired:f.querySelector("[data-choice=outline]").getAttribute("aria-pressed")==="true",scheduleRequired:f.querySelector("[data-choice=schedule]").getAttribute("aria-pressed")==="true",reason:f.elements.reason.value.trim()});}
     catch(error){showError(error.message);}
   }
   async function submitTeacherPreparation(event){
     event.preventDefault();const f=event.currentTarget;
-    try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","PATCH",{outlineAvailable:f.elements.outlineAvailable.checked,scheduleAvailable:f.elements.scheduleAvailable.checked,courseOutline:f.elements.courseOutline.value.trim(),lessonSchedule:f.elements.lessonSchedule.value.trim()});}
+    try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","PATCH",{outlineAvailable:f.querySelector("[data-choice=outlineAvailable]").getAttribute("aria-pressed")==="true",scheduleAvailable:f.querySelector("[data-choice=scheduleAvailable]").getAttribute("aria-pressed")==="true",courseOutline:f.elements.courseOutline.value.trim(),lessonSchedule:f.elements.lessonSchedule.value.trim()});}
     catch(error){showError(error.message);}
+  }
+  async function postClassroomMessage(message){
+    const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{
+      method:"POST",credentials:"same-origin",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({message})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Unable to send message.");
+    return data;
   }
   async function submitFirstSchedule(event){
     event.preventDefault();const value=event.currentTarget.elements.startAt.value;
