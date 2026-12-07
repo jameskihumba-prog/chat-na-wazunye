@@ -14,6 +14,17 @@
   function init(root) {
     if (!root) throw new Error("Language picker container was not found.");
     const search=root.querySelector("[data-language-search]");
+    // Restore native autocomplete suggestions as the user types.
+    const suggestionList=document.createElement("datalist");
+    suggestionList.id="teachEarnLanguageSuggestions";
+    catalogue.forEach(language=>{
+      const option=document.createElement("option");
+      option.value=language;
+      suggestionList.appendChild(option);
+    });
+    root.appendChild(suggestionList);
+    search.setAttribute("list",suggestionList.id);
+    search.setAttribute("autocomplete","on");
     const results=root.querySelector("[data-language-results]");
     const chips=root.querySelector("[data-language-selected]");
     const popular=root.querySelector("[data-language-popular]");
