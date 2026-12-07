@@ -1725,18 +1725,18 @@ app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, re
     );
     if (!result.rows.length) return res.status(404).json({ error: "The learner has not submitted a preparation request." });
     const p = result.rows[0];
+    await pool.query(
+      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+       SELECT learner_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
+      [requestId, "Teacher responded to your preparation request", "Your teacher has responded to your course outline and lesson schedule request. Return to the classroom to review the response.", "lesson_preparation", requestId]
+    );
     if ((p.outline_required && !p.teacher_outline_available) || (p.schedule_required && !p.teacher_schedule_available)) {
-      return res.json({ preparation: p, message: "Your response was saved. The learner's required preparation is still outstanding, so the class remains blocked." });
+      return res.json({ preparation: p, message: "Your response was saved. The learner has been notified that some required preparation is still outstanding, so the class remains blocked." });
     }
     if ((p.outline_required && !p.course_outline) || (p.schedule_required && !p.lesson_schedule)) {
       return res.status(400).json({ error: "Please provide the requested outline and schedule details before confirming availability." });
     }
-    await pool.query(
-      `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
-       SELECT learner_id,$2,$3,$4,id FROM tutor_lesson_requests WHERE id=$1`,
-      [requestId, "Teacher responded to your preparation request", "Your teacher has responded to your course outline and lesson schedule request. Return to the classroom to choose your first class time.", "lesson_preparation", requestId]
-    );
-    return res.json({ preparation: p, message: "Your response was saved." });
+    return res.json({ preparation: p, message: "Your response was saved and the learner has been notified." });
   } catch (error) {
     console.error("Respond to lesson preparation error:", error.message);
     return res.status(500).json({ error: "Unable to save your response." });
