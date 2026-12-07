@@ -360,9 +360,11 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       status.textContent=requested?"The learner can request each preparation item separately. Respond to each requested item below.":"Waiting for the learner to request a course outline or lesson schedule.";
       if(requested){
         html+='<form id="prepTeacherForm" style="margin-top:12px"><h3 style="font-size:14px">Your response</h3><p class="meta">Choose one answer for each question, then press Send.</p>';
-        if(outlineRequested)html+='<div class="prep-teacher-item"><strong>Course Outline</strong><div class="choice-buttons"><button type="button" class="choice-button '+(room.teacher_outline_available===true?'selected':'')+'" data-choice="outlineAvailable" aria-pressed="'+(room.teacher_outline_available===true)+'">Yes, I have</button><button type="button" class="choice-button '+(room.teacher_outline_available===false?'selected':'')+'" data-choice="outlineUnavailable" aria-pressed="'+(room.teacher_outline_available===false)+'">No, I don\'t have</button></div></div>';
-        if(scheduleRequested)html+='<div class="prep-teacher-item"><strong>Lesson Schedule</strong><div class="choice-buttons"><button type="button" class="choice-button '+(room.teacher_schedule_available===true?'selected':'')+'" data-choice="scheduleAvailable" aria-pressed="'+(room.teacher_schedule_available===true)+'">Yes, I have</button><button type="button" class="choice-button '+(room.teacher_schedule_available===false?'selected':'')+'" data-choice="scheduleUnavailable" aria-pressed="'+(room.teacher_schedule_available===false)+'">No, I don\'t have</button></div></div>';
-        html+='<button type="submit">Send</button></form>';
+        if(outlineRequested)html+='<div class="prep-teacher-item"><strong>Course Outline</strong><div class="choice-buttons"><button type="button" class="choice-button '+(room.teacher_outline_available===true?'selected':'')+'" data-choice="outlineAvailable" aria-pressed="'+(room.teacher_outline_available===true)+'" '+(outlineResponded?'disabled title="Your answer has already been sent"':'')+'>'+(room.teacher_outline_available===true?'Yes, I have ✓':'Yes, I have')+'</button><button type="button" class="choice-button '+(room.teacher_outline_available===false?'selected':'')+'" data-choice="outlineUnavailable" aria-pressed="'+(room.teacher_outline_available===false)+'" '+(outlineResponded?'disabled title="Your answer has already been sent"':'')+'>'+(room.teacher_outline_available===false?'No, I don\\'t have ✓':'No, I don\\'t have')+'</button></div>'+(outlineResponded?'<p class="meta">Answer sent. This choice is now locked.</p>':'')+'</div>';
+        if(scheduleRequested)html+='<div class="prep-teacher-item"><strong>Lesson Schedule</strong><div class="choice-buttons"><button type="button" class="choice-button '+(room.teacher_schedule_available===true?'selected':'')+'" data-choice="scheduleAvailable" aria-pressed="'+(room.teacher_schedule_available===true)+'" '+(scheduleResponded?'disabled title="Your answer has already been sent"':'')+'>'+(room.teacher_schedule_available===true?'Yes, I have ✓':'Yes, I have')+'</button><button type="button" class="choice-button '+(room.teacher_schedule_available===false?'selected':'')+'" data-choice="scheduleUnavailable" aria-pressed="'+(room.teacher_schedule_available===false)+'" '+(scheduleResponded?'disabled title="Your answer has already been sent"':'')+'>'+(room.teacher_schedule_available===false?'No, I don\\'t have ✓':'No, I don\\'t have')+'</button></div>'+(scheduleResponded?'<p class="meta">Answer sent. This choice is now locked.</p>':'')+'</div>';
+        if(!teacherHasResponded)html+='<button type="submit">Send</button>';
+        else html+='<p class="meta">All requested answers have been sent.</p>';
+        html+='</form>';
       }
       if(room.proposed_start_at&&!room.confirmed_start_at)html+='<div class="note">Learner proposed: '+esc(new Date(room.proposed_start_at).toLocaleString())+'</div><button type="button" id="confirmFirstSchedule" style="margin-top:9px">Confirm Proposed Class Time</button>';
     }
@@ -467,14 +469,16 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
   }
   async function submitTeacherPreparation(event){
     event.preventDefault();const f=event.currentTarget;
-    const outlineButton=f.querySelector('[data-choice="outlineAvailable"],[data-choice="outlineUnavailable"]');
-    const scheduleButton=f.querySelector('[data-choice="scheduleAvailable"],[data-choice="scheduleUnavailable"]');
-    if((outlineButton&&!outlineButton.getAttribute("data-choice"))||(scheduleButton&&!scheduleButton.getAttribute("data-choice"))){showError("Please choose Yes or No for each requested item.");return;}
+    const outlineButton=f.querySelector('[data-choice^="outline"][aria-pressed="true"]');
+    const scheduleButton=f.querySelector('[data-choice^="schedule"][aria-pressed="true"]');
+    const outlinePending=f.querySelector('[data-choice^="outline"]:not(:disabled)');
+    const schedulePending=f.querySelector('[data-choice^="schedule"]:not(:disabled)');
+    if((outlinePending&&!outlineButton)||(schedulePending&&!scheduleButton)){showError("Please choose Yes or No for each requested item.");return;}
     const submitButton=f.querySelector('button[type="submit"]');
     if(submitButton){submitButton.disabled=true;submitButton.textContent="Sending…";}
     try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/preparation","PATCH",{
-      outlineAvailable:outlineButton?outlineButton.getAttribute("data-choice")==="outlineAvailable":null,
-      scheduleAvailable:scheduleButton?scheduleButton.getAttribute("data-choice")==="scheduleAvailable":null
+      outlineAvailable:outlineButton&&!outlineButton.disabled?outlineButton.getAttribute("data-choice")==="outlineAvailable":null,
+      scheduleAvailable:scheduleButton&&!scheduleButton.disabled?scheduleButton.getAttribute("data-choice")==="scheduleAvailable":null
     });}catch(error){showError(error.message);if(submitButton){submitButton.disabled=false;submitButton.textContent="Send";}}
   }
   async function postClassroomMessage(message){

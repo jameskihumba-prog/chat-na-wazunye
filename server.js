@@ -1761,31 +1761,44 @@ app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, re
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const result = await client.query(
-      `UPDATE lesson_preparation p SET
-         teacher_outline_available = CASE WHEN $3::boolean IS NULL THEN p.teacher_outline_available ELSE $3 END,
-         teacher_schedule_available = CASE WHEN $4::boolean IS NULL THEN p.teacher_schedule_available ELSE $4 END,
-         course_outline = NULL,
-         lesson_schedule = NULL,
-         updated_at = NOW()
-       FROM tutor_lesson_requests r
-       WHERE p.lesson_request_id = r.id AND r.id = $1 AND r.tutor_id = $2
-       RETURNING p.*`,
-      [requestId, req.session.user.id,
-       req.body && typeof req.body.outlineAvailable === "boolean" ? req.body.outlineAvailable : null,
-       req.body && typeof req.body.scheduleAvailable === "boolean" ? req.body.scheduleAvailable : null]
+    const existingResult = await client.query(
+      `SELECT p.* FROM lesson_preparation p
+       JOIN tutor_lesson_requests r ON r.id = p.lesson_request_id
+       WHERE r.id = $1 AND r.tutor_id = $2
+       FOR UPDATE OF p`,
+      [requestId, req.session.user.id]
     );
-    if (!result.rows.length) {
+    if (!existingResult.rows.length) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "The learner has not submitted a preparation request." });
     }
+    const existing = existingResult.rows[0];
+    const outlineAnswer = existing.outline_required && existing.teacher_outline_available === null &&
+      req.body && typeof req.body.outlineAvailable === "boolean" ? req.body.outlineAvailable : null;
+    const scheduleAnswer = existing.schedule_required && existing.teacher_schedule_available === null &&
+      req.body && typeof req.body.scheduleAvailable === "boolean" ? req.body.scheduleAvailable : null;
+    if (outlineAnswer === null && scheduleAnswer === null) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "You have already sent an answer for each selected item." });
+    }
+    const result = await client.query(
+      `UPDATE lesson_preparation p SET
+         teacher_outline_available = CASE WHEN p.teacher_outline_available IS NULL AND $3::boolean IS NOT NULL THEN $3 ELSE p.teacher_outline_available END,
+         teacher_schedule_available = CASE WHEN p.teacher_schedule_available IS NULL AND $4::boolean IS NOT NULL THEN $4 ELSE p.teacher_schedule_available END,
+         course_outline = CASE WHEN p.teacher_outline_available IS NULL AND $3::boolean IS NOT NULL THEN NULL ELSE p.course_outline END,
+         lesson_schedule = CASE WHEN p.teacher_schedule_available IS NULL AND $4::boolean IS NOT NULL THEN NULL ELSE p.lesson_schedule END,
+         updated_at = NOW()
+       WHERE p.lesson_request_id = $1
+       RETURNING p.*`,
+      [requestId, req.session.user.id, outlineAnswer, scheduleAnswer]
+    );
     const p = result.rows[0];
     const answers = [];
-    if (p.outline_required && p.teacher_outline_available !== null) {
-      answers.push("Course outline: " + (p.teacher_outline_available ? "Yes, I have." : "No, I don't have."));
+    if (outlineAnswer !== null) {
+      answers.push("Course outline: " + (outlineAnswer ? "Yes, I have." : "No, I don't have."));
     }
-    if (p.schedule_required && p.teacher_schedule_available !== null) {
-      answers.push("Lesson schedule: " + (p.teacher_schedule_available ? "Yes, I have." : "No, I don't have."));
+    if (scheduleAnswer !== null) {
+      answers.push("Lesson schedule: " + (scheduleAnswer ? "Yes, I have." : "No, I don't have."));
     }
     for (const answer of answers) {
       await client.query(
