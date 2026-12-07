@@ -370,7 +370,7 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
         html+='</form>';
       }
       if(room.confirmed_start_at)html+='<div class="note"><strong>First class confirmed:</strong> '+esc(new Date(room.confirmed_start_at).toLocaleString())+'</div>';
-      else if(room.proposed_start_at)html+='<div class="note">Learner is available to start: '+esc(new Date(room.proposed_start_at).toLocaleString())+'</div><button type="button" id="confirmFirstSchedule" style="margin-top:9px">Confirm This Class Time</button>';
+      else if(room.proposed_start_at)html+='<div class="note">Proposed first class time: '+esc(new Date(room.proposed_start_at).toLocaleString())+'</div><button type="button" id="confirmFirstSchedule" style="margin-top:9px">Confirm This Time</button><form id="suggestFirstScheduleForm" style="margin-top:10px"><label class="meta" for="teacherSuggestedStart">Or suggest another date and time</label><input id="teacherSuggestedStart" name="startAt" type="datetime-local" required min="'+new Date(Date.now()+60000).toISOString().slice(0,16)+'" style="width:100%;padding:10px;margin:8px 0;border:1px solid #d5e4da;border-radius:9px"><button type="submit">Suggest Another Time</button></form>';
     }
     root.innerHTML=html;
     root.querySelectorAll("[data-send-item]").forEach(button=>button.addEventListener("click",async()=>{
@@ -403,6 +403,15 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     });
     const scheduleForm=document.getElementById("firstScheduleForm");
     if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
+    const suggestForm=document.getElementById("suggestFirstScheduleForm");
+    if(suggestForm)suggestForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const value=event.currentTarget.elements.startAt.value;
+      const button=event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled=true;
+      try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/schedule","PATCH",{startAt:new Date(value).toISOString()});}
+      catch(error){showError(error.message);button.disabled=false;}
+    });
   }
   function positionPreparationPopup(modal,anchor){
     const card=modal&&modal.querySelector(".upgrade-dialog");
