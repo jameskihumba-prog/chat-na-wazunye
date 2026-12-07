@@ -1410,6 +1410,59 @@ app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) =>
   }
 });
 
+// Teacher sends a follow-up question to a learner after accepting their request.
+app.post("/api/tutor/accepted-lesson-requests/:id/follow-up", requireTutor, requireApprovedAccount, async (req, res) => {
+  const requestId = validId(req.params.id);
+  const message = cleanText(req.body && req.body.message, 1500);
+
+  if (!requestId) {
+    return res.status(400).json({ error: "Invalid lesson request." });
+  }
+  if (!message || message.length < 5) {
+    return res.status(400).json({ error: "Write a follow-up message of at least 5 characters." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const requestResult = await client.query(
+      `SELECT r.id, r.learner_id, r.language, u.full_name AS teacher_name
+       FROM tutor_lesson_requests r
+       JOIN users u ON u.id = r.tutor_id
+       WHERE r.id = $1 AND r.tutor_id = $2 AND r.status = 'accepted'
+       FOR UPDATE OF r`,
+      [requestId, req.session.user.id]
+    );
+    if (!requestResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Accepted learner request not found." });
+    }
+
+    const request = requestResult.rows[0];
+    const title = "Your teacher has a follow-up question";
+    const notificationMessage =
+      request.teacher_name + " has a follow-up question about your " +
+      request.language + " learning request: " + message;
+
+    await client.query(
+      `INSERT INTO notifications
+       (user_id, title, message, notification_type, related_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [request.learner_id, title, notificationMessage, "lesson_request_follow_up", request.id]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ message: "Your follow-up request has been sent to the learner." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {
+      console.error("Follow-up rollback error:", rollbackError.message);
+    }
+    console.error("Teacher learner follow-up error:", error.message);
+    return res.status(500).json({ error: "Unable to send the follow-up request. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
 // =====================================================
 // TEACHER ACCEPTS OR DECLINES A REQUEST
 // Free feature. No package required.
