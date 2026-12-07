@@ -1589,6 +1589,29 @@ app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireAppr
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const preparation = await client.query(
+      `SELECT outline_required, schedule_required, teacher_outline_available,
+              teacher_schedule_available, course_outline, lesson_schedule,
+              confirmed_start_at
+       FROM lesson_preparation WHERE lesson_request_id = $1`,
+      [requestId]
+    );
+    if (preparation.rows.length) {
+      const p = preparation.rows[0];
+      const requirementsMet =
+        (!p.outline_required || (p.teacher_outline_available === true && !!p.course_outline)) &&
+        (!p.schedule_required || (p.teacher_schedule_available === true && !!p.lesson_schedule));
+      if (!requirementsMet || !p.confirmed_start_at || new Date(p.confirmed_start_at).getTime() > Date.now()) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({
+          error: !requirementsMet
+            ? "The learner's required course outline or lesson schedule is still outstanding."
+            : !p.confirmed_start_at
+              ? "The first class date and time must be proposed by the learner and confirmed by the teacher."
+              : "The agreed class start time has not arrived yet."
+        });
+      }
+    }
     const started = await client.query(
       `UPDATE tutor_lesson_requests SET class_started_at = NOW(), updated_at = NOW()
        WHERE id = $1 AND tutor_id = $2 AND status = 'accepted' AND class_started_at IS NULL
