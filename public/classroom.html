@@ -241,6 +241,16 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
   #preparationContent .choice-button { padding: 8px 9px; }
 }
 
+
+#plusUpgradeModal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(13,34,43,.58)}
+#plusUpgradeModal.is-open{display:flex}
+#plusUpgradeModal .upgrade-dialog{width:min(100%,420px);padding:23px;border-radius:18px;background:#fff;box-shadow:0 18px 55px rgba(0,0,0,.24);text-align:center}
+#plusUpgradeModal h3{margin:0 0 10px;color:#164b58;font-size:20px}
+#plusUpgradeModal p{margin:0 0 19px;color:#526477;font-size:14px;line-height:1.6}
+#plusUpgradeModal .upgrade-actions{display:flex;gap:10px}
+#plusUpgradeModal button{flex:1;padding:12px 10px;border-radius:10px}
+#plusUpgradeModal .upgrade-later{background:#edf2f4;color:#344b58;box-shadow:none}
+
  .prep-item,.prep-teacher-item{display:flex;flex-direction:column;gap:8px;padding:12px;margin:9px 0;border:1px solid #dce9e9;border-radius:13px;background:#fbfefd}.prep-item button{align-self:flex-start;min-width:130px}.prep-item button:disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
@@ -261,6 +271,16 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     <div id="preparationContent"></div>
   </section>
 
+  <div id="plusUpgradeModal" role="dialog" aria-modal="true" aria-labelledby="plusUpgradeTitle" aria-hidden="true">
+    <div class="upgrade-dialog">
+      <h3 id="plusUpgradeTitle">Upgrade to Plus</h3>
+      <p>Course outlines and lesson schedules are premium services included in the Plus package. Upgrade your package to confirm that you have these learning materials.</p>
+      <div class="upgrade-actions">
+        <button type="button" id="confirmPlusUpgrade">Yes, sure</button>
+        <button type="button" class="upgrade-later" id="cancelPlusUpgrade">Not now</button>
+      </div>
+    </div>
+  </div>
   <div class="messages" id="messages" aria-live="polite"><div class="empty">Loading messages…</div></div>
   <form class="composer" id="messageForm">
     <textarea id="messageInput" maxlength="3000" placeholder="Write a message to your teacher or learner…" required></textarea>
@@ -338,6 +358,11 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     const teacherForm=document.getElementById("prepTeacherForm");
     if(teacherForm){
       teacherForm.querySelectorAll("[data-choice]").forEach(button=>button.addEventListener("click",()=>{
+        const choice=button.getAttribute("data-choice");
+        if((choice==="outlineAvailable"||choice==="scheduleAvailable")&&!room.teacher_plus_active){
+          openPlusUpgradeModal();
+          return;
+        }
         const key=button.getAttribute("data-choice");
         const group=key.startsWith("outline")?"outline":"schedule";
         teacherForm.querySelectorAll('[data-choice^="'+group+'"]').forEach(b=>{b.setAttribute("aria-pressed","false");b.classList.remove("selected");});
@@ -354,6 +379,25 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     const scheduleForm=document.getElementById("firstScheduleForm");
     if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
   }
+  function openPlusUpgradeModal(){
+    const modal=document.getElementById("plusUpgradeModal");
+    if(!modal)return;
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden","false");
+  }
+  function closePlusUpgradeModal(){
+    const modal=document.getElementById("plusUpgradeModal");
+    if(!modal)return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden","true");
+  }
+  document.getElementById("confirmPlusUpgrade").addEventListener("click",()=>{
+    window.location.href="/packages.html?required=plus-preparation-features";
+  });
+  document.getElementById("cancelPlusUpgrade").addEventListener("click",closePlusUpgradeModal);
+  document.getElementById("plusUpgradeModal").addEventListener("click",event=>{
+    if(event.target.id==="plusUpgradeModal")closePlusUpgradeModal();
+  });
   async function sendJson(url,method,payload){
     const response=await fetch(url,{method,credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to save your changes.");showError(data.message||"Saved.");await loadRoom();
