@@ -45,24 +45,30 @@
 (() => {
  const search=document.getElementById('searchInput');
  const lesson=document.getElementById('lessonCard');
- const filters=[...document.querySelectorAll('.filter[data-language]')];
  const empty=document.getElementById('emptyState');
- const more=document.getElementById('moreLanguages');
- let language='All',category='';
+ let category='';
  function apply(){
   const q=search.value.trim().toLowerCase();
-  const matchesLanguage=language==='All'||lesson.dataset.language===language;
   const matchesCategory=!category||lesson.dataset.category===category;
   const matchesText=(lesson.dataset.title+' Swahili beginner greetings introductions').toLowerCase().includes(q);
-  const show=matchesLanguage&&matchesCategory&&matchesText;
-  lesson.hidden=!show;empty.style.display=show?'none':'block';
+  const show=matchesCategory&&matchesText;
+  lesson.hidden=!show;
+  empty.style.display=show?'none':'block';
  }
- filters.forEach(btn=>btn.addEventListener('click',()=>{filters.forEach(x=>x.classList.toggle('active',x===btn));language=btn.dataset.language;apply();}));
  search.addEventListener('input',apply);
- more.addEventListener('click',()=>{const extra=document.getElementById('extraLanguages');const opening=extra.hidden;extra.hidden=!opening;more.setAttribute('aria-expanded',String(opening));more.textContent=opening?'Less ▴':'More ▾';});
- document.querySelectorAll('.category').forEach(btn=>btn.addEventListener('click',()=>{category=category===btn.dataset.category?'':btn.dataset.category;apply();document.getElementById('lessonCard').scrollIntoView({behavior:'smooth',block:'center'});}));
- document.getElementById('viewAll').addEventListener('click',()=>{category='';language='All';search.value='';filters.forEach(x=>x.classList.toggle('active',x.dataset.language==='All'));apply();});
- document.getElementById('startLesson').addEventListener('click',()=>{alert('Swahili Lesson 1 is being prepared. Lesson activities and progress tracking will be connected in the next step.');});
+ document.querySelectorAll('.category').forEach(btn=>btn.addEventListener('click',()=>{
+  category=category===btn.dataset.category?'':btn.dataset.category;
+  apply();
+  lesson.scrollIntoView({behavior:'smooth',block:'center'});
+ }));
+ document.getElementById('viewAll').addEventListener('click',()=>{
+  category='';
+  search.value='';
+  apply();
+ });
+ document.getElementById('startLesson').addEventListener('click',()=>{
+  alert('Swahili Lesson 1 is being prepared. Lesson activities and progress tracking will be connected in the next step.');
+ });
 })();
 </script>
 </body>
