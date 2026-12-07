@@ -6,6 +6,7 @@ const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
 const { createRegisteredAccount } = require("./register-account");
+const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const adminRoutes = require("./admin");
 const supportRoutes = require("./support");
 
@@ -129,6 +130,22 @@ app.get("/admin-support.html", (req, res, next) => {
   return adminRoutes.requireAdmin(req, res, () => {
     res.sendFile(path.join(__dirname, "public", "admin-support.html"));
   });
+});
+
+app.get("/admin-preview.html", (req, res) => {
+  if (!req.session || !req.session.user) {
+    return res.redirect("/login.html?next=%2Fadmin-preview.html");
+  }
+
+  const email = String(req.session.user.email || "").trim().toLowerCase();
+  if (email !== String(SPECIAL_OWNER_EMAIL).trim().toLowerCase()) {
+    return res.status(403).send("You are not authorised to access the private dashboard preview.");
+  }
+
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+  return res.sendFile(path.join(__dirname, "public", "admin-preview.html"));
 });
 
 app.get("/admin.html", (req, res, next) => {
