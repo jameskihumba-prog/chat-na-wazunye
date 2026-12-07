@@ -96,6 +96,8 @@ button:disabled{opacity:.6;cursor:wait}
     if(room.lesson_schedule)html+='<div class="note"><strong>Lesson schedule</strong><br>'+esc(room.lesson_schedule).replace(/\n/g,"<br>")+'</div>';
     if(role==="tutor"){
       html+='<form id="prepTeacherForm" style="margin-top:12px"><h3 style="font-size:14px">Your response</h3><label><input type="checkbox" name="outlineAvailable" '+(room.teacher_outline_available===true?"checked":"")+'> I can provide the course outline</label><br><textarea name="courseOutline" maxlength="6000" placeholder="Enter or paste the course outline" style="width:100%;min-height:75px;padding:9px;margin:7px 0;border:1px solid #d5e4da;border-radius:9px">'+esc(room.course_outline||"")+'</textarea><br><label><input type="checkbox" name="scheduleAvailable" '+(room.teacher_schedule_available===true?"checked":"")+'> I can provide the lesson schedule</label><br><textarea name="lessonSchedule" maxlength="3000" placeholder="Describe the lesson schedule" style="width:100%;min-height:65px;padding:9px;margin:7px 0;border:1px solid #d5e4da;border-radius:9px">'+esc(room.lesson_schedule||"")+'</textarea><button type="submit">Send Response</button></form>';
+      if(room.proposed_start_at&&!room.confirmed_start_at)html+='<div class="note">Learner proposed: '+esc(new Date(room.proposed_start_at).toLocaleString())+'</div><button type="button" id="confirmFirstSchedule" style="margin-top:9px">Confirm Proposed Class Time</button>';
+
     } else if(readyOutline&&readySchedule){
       if(room.confirmed_start_at)html+='<div class="note"><strong>First class confirmed:</strong> '+esc(new Date(room.confirmed_start_at).toLocaleString())+'</div>';
       else if(room.proposed_start_at)html+='<div class="note">Your proposed time: '+esc(new Date(room.proposed_start_at).toLocaleString())+'. Waiting for teacher confirmation.</div>';
@@ -104,6 +106,13 @@ button:disabled{opacity:.6;cursor:wait}
     root.innerHTML=html;
     const teacherForm=document.getElementById("prepTeacherForm");
     if(teacherForm)teacherForm.addEventListener("submit",submitTeacherPreparation);
+    const confirmButton=document.getElementById("confirmFirstSchedule");
+    if(confirmButton)confirmButton.addEventListener("click",async()=>{
+      confirmButton.disabled=true;
+      try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/schedule","PATCH",{});}
+      catch(error){showError(error.message);confirmButton.disabled=false;}
+    });
+
     const scheduleForm=document.getElementById("firstScheduleForm");
     if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
   }
