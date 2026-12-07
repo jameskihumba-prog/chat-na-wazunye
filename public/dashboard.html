@@ -154,7 +154,7 @@ h2 {
 /* ACCOUNT */
 
 .account-tools{display:flex;align-items:center;gap:9px;flex-shrink:0}
-.basic-profile-panel{margin-top:-3px;padding:13px}
+.basic-profile-panel{position:fixed;z-index:1100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));max-height:min(88vh,760px);overflow-y:auto;margin:0;padding:18px;background:#fff;border:1px solid #b9d9c7;border-radius:18px;box-shadow:0 20px 60px rgba(5,45,28,.28)}.basic-profile-panel::before{content:"";position:fixed;z-index:-1;inset:-100vh -100vw;background:rgba(5,29,19,.52)}.basic-profile-panel h2{border-bottom:1px solid #dcebe2;padding-bottom:10px}.basic-profile-panel .profile-tab-content{border:1px solid #e0ebe4;border-radius:11px;padding:12px;margin-top:8px;background:#fbfdfb}.basic-profile-panel .profile-edit-tab{border:1px solid #dcebe2;border-radius:11px;padding:9px;margin:9px 0;background:#fff}.basic-profile-panel .language-picker{border:1px solid #cbded2;background:#fff}.basic-profile-panel .language-results{display:none;grid-template-columns:1fr;max-height:190px;overflow-y:auto;margin-top:7px;border:1px solid #e1ebe5;border-radius:9px;padding:5px}.basic-profile-panel .language-results.has-query{display:grid}.basic-profile-panel .language-option{padding:9px;border:1px solid #e5eee8;border-radius:8px;font-size:13px}.basic-profile-panel .basic-profile-field input{border:1px solid #cbded2;background:#fff}.basic-profile-panel .basic-profile-actions{border-top:1px solid #e0ebe4;padding-top:12px}.basic-profile-panel .basic-profile-actions .button{min-width:120px}
 .basic-profile-panel h2{font-size:15px;margin-bottom:5px}
 .basic-profile-panel>.muted{font-size:11px;margin-bottom:9px!important}
 .basic-profile-grid{gap:9px 11px}
@@ -1615,8 +1615,8 @@ body:has(#teacherDashboard:not([hidden])) {
   <section class="panel basic-profile-panel" id="basicProfilePanel" hidden>
     <h2>Edit Your Profile</h2>
     <p class="muted" style="margin-bottom:12px;">
-      Update your name and choose the languages you teach or want to learn.
-      Search the list or type a language that is not shown.
+      Choose the languages you teach or want to learn, and set the name people will see on your public account.
+      Type to search; matching languages appear as suggestions.
     </p>
     <form id="basicProfileForm">
       <div class="profile-edit-tabs">
@@ -1624,9 +1624,10 @@ body:has(#teacherDashboard:not([hidden])) {
           <summary><span class="profile-tab-icon">👤</span><span>Personal details</span><span class="profile-tab-arrow">＋</span></summary>
           <div class="profile-tab-content">
         <div class="basic-profile-field">
-          <label for="profileFullName">Full name</label>
+          <label for="profileFullName">Public display name</label>
           <input id="profileFullName" type="text" maxlength="150"
-            autocomplete="name" required placeholder="Your full name">
+            autocomplete="name" required placeholder="Name shown on your public account">
+          <p class="muted" style="margin-top:5px;">This name will be displayed on your public teacher account and profile.</p>
         </div>
           </div>
         </details>
@@ -2155,12 +2156,17 @@ document.getElementById("basicProfileForm").addEventListener("submit", async eve
     const name = data.profile.full_name;
     setText("accountName", name);
     setText("accountAvatar", name.trim().charAt(0).toUpperCase() || "U");
-    status.textContent = "Profile saved successfully.";
+    status.textContent = "Saved successfully.";
+    button.textContent = "Saved";
     setText("accountStatus", "Profile saved successfully");
-    setBasicProfileEditorOpen(false);
+    button.disabled = true;
+    window.setTimeout(() => {
+      setBasicProfileEditorOpen(false);
+      button.disabled = false;
+      button.textContent = "Save Profile";
+    }, 650);
   } catch (error) {
     status.textContent = error.message;
-  } finally {
     button.disabled = false;
     button.textContent = "Save Profile";
   }
