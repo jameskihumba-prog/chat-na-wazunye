@@ -1749,7 +1749,7 @@ app.patch("/api/classrooms/:requestId/preparation", requireLogin, async (req, re
       const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
       if (packageName !== "plus" && packageName !== "premium") {
         return res.status(403).json({
-          error: "Course outlines and lesson schedules are premium features included in the Plus package. Upgrade your package to use them.",
+          error: "Course outlines and lesson schedules are available with the Plus and Premium packages. Upgrade your package to use them.",
           redirectTo: "/packages.html?required=plus-preparation-features"
         });
       }
