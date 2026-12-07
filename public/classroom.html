@@ -437,7 +437,20 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       catch(error){showError(error.message);confirmButton.disabled=false;}
     });
     const scheduleForm=document.getElementById("firstScheduleForm");
-    if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
+    if(scheduleForm){
+      scheduleForm.addEventListener("submit",submitFirstSchedule);
+      const dateField=scheduleForm.elements.classDate;
+      const timeField=scheduleForm.elements.classTime;
+      const updateTimeMinimum=()=>{
+        const now=new Date();
+        const today=localDateValue();
+        timeField.min=dateField.value===today
+          ?String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")
+          :"00:00";
+      };
+      dateField.addEventListener("change",updateTimeMinimum);
+      updateTimeMinimum();
+    }
     const outlineForm=document.getElementById("courseOutlineForm");
     if(outlineForm)outlineForm.addEventListener("submit",async event=>{
       event.preventDefault();
