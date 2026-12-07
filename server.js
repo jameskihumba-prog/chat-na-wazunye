@@ -1495,20 +1495,20 @@ app.post("/api/tutor/lesson-requests/:id/offer", requireTutor, requireApprovedAc
       `SELECT r.id, r.learner_id, r.language, u.full_name AS teacher_name
        FROM tutor_lesson_requests r
        JOIN users u ON u.id = r.tutor_id
-       WHERE r.id = $1 AND r.tutor_id = $2 AND r.status = 'pending'
+       WHERE r.id = $1 AND r.tutor_id = $2 AND r.status = 'accepted'
        FOR UPDATE OF r`,
       [requestId, req.session.user.id]
     );
     if (!requestResult.rows.length) {
       await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Pending learner request not found." });
+      return res.status(404).json({ error: "Accepted learner request not found." });
     }
 
     const request = requestResult.rows[0];
     const acceptedResult = await client.query(
       `UPDATE tutor_lesson_requests
        SET status = 'offered', payment_method = $3, payment_terms = $4, updated_at = NOW()
-       WHERE id = $1 AND tutor_id = $2 AND status = 'pending'
+       WHERE id = $1 AND tutor_id = $2 AND status = 'accepted'
        RETURNING id`,
       [requestId, req.session.user.id, paymentMethod, paymentTerms]
     );
