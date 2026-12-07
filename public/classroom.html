@@ -590,6 +590,9 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
   }
   async function loadRoom(){
     if(polling||!requestId||document.visibilityState==="hidden")return;
+    // Do not replace the scheduling form while a native date/time picker is open.
+    const focusedScheduleField=document.activeElement;
+    if(focusedScheduleField&&focusedScheduleField.closest("#firstScheduleForm"))return;
     polling=true;
     try{
       const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId),{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
