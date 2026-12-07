@@ -1423,6 +1423,7 @@ footer {
 
   <div class="header-actions">
     <a href="/#teach-earn-marketplace" id="teacherMarketplaceLink" hidden>Find Learner</a>
+    <a href="/teacher-learning-hub.html" id="teacherLearningHubLink" hidden>Teacher Learning Hub</a>
     <a href="/">Home</a>
     <button type="button" id="logoutButton">Log Out</button>
   </div>
@@ -2087,6 +2088,7 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 
 function showLearnerDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = true;
+  document.getElementById("teacherLearningHubLink").hidden = true;
   document.getElementById("learnerDashboard").hidden = false;
   document.getElementById("teacherDashboard").hidden = true;
   document.getElementById("profilePaymentSettings").hidden = true;
@@ -2098,6 +2100,7 @@ function showLearnerDashboard(user) {
 
 function showTeacherDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = false;
+  document.getElementById("teacherLearningHubLink").hidden = false;
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherDashboard").hidden = false;
   document.getElementById("profilePaymentSettings").hidden = false;
