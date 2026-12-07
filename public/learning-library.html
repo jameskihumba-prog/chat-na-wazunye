@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#075b36">
+<title>Learning Library | Teach & Earn</title>
+<style>
+:root{--green:#087b42;--dark:#06452f;--cream:#fffaf0;--ink:#142f28;--muted:#65736d;--line:#e9e2d6}
+*{box-sizing:border-box}body{margin:0;background:#f6f2e9;color:var(--ink);font-family:Arial,Helvetica,sans-serif}.shell{max-width:1100px;margin:0 auto;background:var(--cream);min-height:100vh;box-shadow:0 0 28px #142f2810;padding-bottom:94px}.hero{background:linear-gradient(115deg,#034a2b,#08783e);color:#fff;padding:22px 24px 0;border-radius:0 0 34px 34px;box-shadow:0 5px 14px #063e2925}.brand{display:flex;align-items:center;gap:15px}.logo{font-size:48px;color:#ffcf37;line-height:1}.brand h1{font-size:clamp(23px,4vw,38px);margin:0;font-weight:800;line-height:1.05}.brand h1 span{display:block;color:#ffd43b;margin-top:5px}.bell{margin-left:auto;font-size:28px}.search{display:flex;align-items:center;gap:12px;background:#fff;color:#737b78;border-radius:50px;padding:13px 20px;margin-top:22px;transform:translateY(1px);box-shadow:0 3px 8px #0001}.search span{font-size:25px}.search input{border:0;outline:0;width:100%;font:inherit;font-size:18px;color:var(--ink);background:transparent}.content{padding:22px 22px 0}.filters{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 18px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.filter{border:2px solid #e8e1d7;background:transparent;color:#253b34;border-radius:30px;padding:10px 23px;font-size:17px;white-space:nowrap;cursor:pointer}.filter.active{background:#075b36;color:white;border-color:#075b36;font-weight:700}.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.category{border:0;border-radius:20px;min-height:140px;color:#fff;font-size:18px;font-weight:800;text-shadow:0 2px 3px #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 5px 10px #0002}.category .emoji{font-size:48px}.cat1{background:linear-gradient(145deg,#75d72b,#1d9b31)}.cat2{background:linear-gradient(145deg,#31b5f2,#0870cf)}.cat3{background:linear-gradient(145deg,#c16be7,#8132c3)}.cat4{background:linear-gradient(145deg,#ffd52e,#ff9200)}.featured{margin-top:24px;background:linear-gradient(110deg,#fffdf4,#fff0bd);border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1.05fr .95fr;min-height:270px;box-shadow:0 5px 12px #473c2020;border:1px solid #f0e4c7}.feature-copy{padding:18px 22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}.ribbon{background:#078343;color:white;border-radius:0 24px 24px 0;padding:8px 18px;font-weight:800;margin-left:-22px;margin-bottom:18px}.featured h2{font-size:clamp(25px,4vw,42px);line-height:1.08;margin:0 0 18px;color:#063d2b}.duration{font-size:18px;margin-bottom:18px}.primary{background:#00683a;color:white;border:0;border-radius:40px;padding:13px 24px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 4px 8px #0002}.feature-photo{min-height:270px;background:linear-gradient(0deg,#06452f15,#06452f05),url('https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=900&q=85') center 35%/cover}.section-head{display:flex;align-items:center;justify-content:space-between;margin:30px 4px 15px}.section-head h2{font-size:clamp(24px,4vw,34px);margin:0;color:#06452f}.see{border:0;background:transparent;color:#087b42;font-size:17px;font-weight:800;cursor:pointer}.lessons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.lesson{display:grid;grid-template-columns:42% 1fr;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;min-height:178px;box-shadow:0 4px 10px #00000010}.lesson-art{min-height:178px;background-size:cover;background-position:center}.art1{background-image:url('https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80')}.art2{background-image:url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80')}.lesson-copy{padding:14px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}.lesson h3{font-size:20px;line-height:1.15;margin:0 0 12px}.lesson p{margin:0 0 12px;color:#52635c}.small{padding:9px 16px;font-size:14px}.empty{display:none;padding:24px;text-align:center;color:var(--muted)}.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(1100px,100%);background:#fff;border-top:1px solid #e9e2d6;box-shadow:0 -5px 18px #0000000c;display:grid;grid-template-columns:repeat(4,1fr);padding:10px 8px max(10px,env(safe-area-inset-bottom));z-index:5}.bottom a{color:#69716e;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px;font-weight:700}.bottom .nav-icon{font-size:25px;line-height:1.2}.bottom a.active{color:#087b42}.bottom a.active .nav-icon{color:#087b42}@media(max-width:650px){.hero{padding:18px 16px 0}.content{padding:18px 14px 0}.logo{font-size:39px}.brand h1{font-size:25px}.search input{font-size:16px}.filters{gap:8px}.filter{padding:9px 18px}.categories{gap:9px}.category{min-height:112px;font-size:14px;border-radius:16px}.category .emoji{font-size:38px}.featured{grid-template-columns:1fr .85fr;min-height:230px}.feature-copy{padding:14px 14px}.ribbon{margin-left:-14px;font-size:13px}.featured h2{font-size:27px}.feature-photo{min-height:230px}.lessons{grid-template-columns:1fr}.lesson{min-height:155px}.lesson-art{min-height:155px}.lesson h3{font-size:18px}}@media(max-width:390px){.categories{grid-template-columns:repeat(2,1fr)}.featured{grid-template-columns:1fr}.feature-photo{min-height:180px;grid-row:1}.feature-copy{padding:16px}.ribbon{margin-left:-16px}.featured h2{font-size:29px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="hero">
+ <div class="brand"><div class="logo" aria-hidden="true">📖</div><h1>Teach & Earn<span>Learning Library</span></h1><div class="bell" aria-label="Notifications">♧</div></div>
+ <label class="search"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search lessons or languages" aria-label="Search lessons or languages"></label>
+</header>
+<main class="content">
+ <div class="filters" id="languageFilters" aria-label="Filter by language">
+  <button class="filter active" data-language="All">All</button><button class="filter" data-language="Swahili">Swahili</button><button class="filter" data-language="Kikuyu">Kikuyu</button><button class="filter" data-language="Kalenjin">Kalenjin</button><button class="filter" data-language="Sheng">Sheng</button><button class="filter" data-language="Zulu">Zulu</button><button class="filter" data-language="Luganda">Luganda</button><button class="filter" data-language="Igbo">Igbo</button><button class="filter" data-language="Chinese">Chinese</button><button class="filter" data-language="French">French</button>
+ </div>
+ <section class="categories" aria-label="Lesson categories">
+  <button class="category cat1" data-category="Greetings"><span class="emoji">💬</span>Greetings</button>
+  <button class="category cat2" data-category="Everyday phrases"><span class="emoji">📣</span>Everyday phrases</button>
+  <button class="category cat3" data-category="Grammar"><span class="emoji">📖</span>Grammar</button>
+  <button class="category cat4" data-category="Culture"><span class="emoji">🥁</span>Culture</button>
+ </section>
+ <section class="featured">
+  <div class="feature-copy"><div class="ribbon">★ Featured lesson</div><h2>Speak Swahili<br>with confidence</h2><div class="duration">◷ &nbsp;1 hour</div><button class="primary" data-lesson="Speak Swahili with confidence">▶ &nbsp;Start lesson</button></div>
+  <div class="feature-photo" role="img" aria-label="A smiling language teacher"></div>
+ </section>
+ <div class="section-head"><h2>Popular lessons</h2><button class="see" id="seeAll">See all&nbsp; →</button></div>
+ <section class="lessons" id="lessonList">
+  <article class="lesson" data-language="Swahili" data-category="Greetings" data-title="Introducing yourself"><div class="lesson-art art1" role="img" aria-label="Smiling teacher"></div><div class="lesson-copy"><h3>Introducing yourself</h3><p>◷ &nbsp;45 min · Swahili</p><button class="primary small" data-lesson="Introducing yourself">Start lesson</button></div></article>
+  <article class="lesson" data-language="Swahili" data-category="Everyday phrases" data-title="Everyday conversations"><div class="lesson-art art2" role="img" aria-label="Smiling learner"></div><div class="lesson-copy"><h3>Everyday conversations</h3><p>◷ &nbsp;50 min · Swahili</p><button class="primary small" data-lesson="Everyday conversations">Start lesson</button></div></article>
+  <article class="lesson" data-language="Kikuyu" data-category="Greetings" data-title="Kikuyu greetings"><div class="lesson-art art1"></div><div class="lesson-copy"><h3>Kikuyu greetings</h3><p>◷ &nbsp;40 min · Kikuyu</p><button class="primary small" data-lesson="Kikuyu greetings">Start lesson</button></div></article>
+  <article class="lesson" data-language="French" data-category="Everyday phrases" data-title="French for daily life"><div class="lesson-art art2"></div><div class="lesson-copy"><h3>French for daily life</h3><p>◷ &nbsp;45 min · French</p><button class="primary small" data-lesson="French for daily life">Start lesson</button></div></article>
+ </section>
+ <div class="empty" id="emptyState">No lessons match your search yet.</div>
+</main>
+</div>
+<nav class="bottom" aria-label="Main navigation">
+ <a href="/dashboard.html"><span class="nav-icon">⌂</span>Home</a><a class="active" href="/learning-library.html"><span class="nav-icon">▤</span>Library</a><a href="/my-lessons.html"><span class="nav-icon">✓</span>My lessons</a><a href="/dashboard.html#profile"><span class="nav-icon">●</span>Profile</a>
+</nav>
+<script>
+(() => {
+ const search=document.getElementById('searchInput');
+ const cards=[...document.querySelectorAll('.lesson')];
+ const filters=[...document.querySelectorAll('.filter')];
+ const empty=document.getElementById('emptyState');
+ let language='All',category='';
+ function apply(){
+  const q=search.value.trim().toLowerCase();let count=0;
+  cards.forEach(card=>{const matchesLanguage=language==='All'||card.dataset.language===language;const matchesCategory=!category||card.dataset.category===category;const matchesText=(card.dataset.title+' '+card.dataset.language+' '+card.dataset.category).toLowerCase().includes(q);const show=matchesLanguage&&matchesCategory&&matchesText;card.hidden=!show;if(show)count++;});
+  empty.style.display=count?'none':'block';
+ }
+ filters.forEach(btn=>btn.addEventListener('click',()=>{filters.forEach(x=>x.classList.toggle('active',x===btn));language=btn.dataset.language;apply();}));
+ search.addEventListener('input',apply);
+ document.querySelectorAll('.category').forEach(btn=>btn.addEventListener('click',()=>{category=category===btn.dataset.category?'':btn.dataset.category;apply();document.querySelector('.section-head').scrollIntoView({behavior:'smooth',block:'start'});}));
+ document.getElementById('seeAll').addEventListener('click',()=>{language='All';category='';search.value='';filters.forEach(x=>x.classList.toggle('active',x.dataset.language==='All'));apply();});
+ document.querySelectorAll('[data-lesson]').forEach(btn=>btn.addEventListener('click',()=>{alert('Lesson: '+btn.dataset.lesson+'\n\nLesson activities and progress tracking will be connected in the next implementation step.');}));
+})();
+</script>
+</body>
+</html>
