@@ -2419,19 +2419,9 @@ function addRequestDetail(parent,label,value){
 function openPrivateClassroom(requestId){
   window.location.href="/classroom.html?requestId="+encodeURIComponent(requestId);
 }
-async function startTeacherClass(request,button){
+function startTeacherClass(request,button){
   if(!request || request.status!=="accepted")return;
-  if(request.class_started_at){openPrivateClassroom(request.id);return;}
-  button.disabled=true;button.textContent="Starting…";
-  try{
-    const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id)+"/start-class",{
-      method:"POST",credentials:"same-origin",headers:{"Accept":"application/json"}
-    });
-    const result=await response.json();
-    if(!response.ok)throw new Error(result.error||"Unable to start class.");
-    request.class_started_at=result.classStartedAt||new Date().toISOString();
-    openPrivateClassroom(request.id);
-  }catch(error){button.disabled=false;button.textContent="Start Class";showMessage(error.message||"Unable to start class.","warning");}
+  openPrivateClassroom(request.id);
 }
 
 function openLearnerRequestModal(request){
@@ -2462,7 +2452,7 @@ function openLearnerRequestModal(request){
     classSection.appendChild(classNote);
     const startButton=document.createElement("button");
     startButton.type="button";startButton.className="teacher-arrangement-submit";
-    startButton.textContent=request.class_started_at?"Open Classroom":"Start Class";
+    startButton.textContent="Open Classroom";
     startButton.disabled=false;
     startButton.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,startButton):openLearnerRequestModal(request));
     classSection.appendChild(startButton);details.appendChild(classSection);
@@ -2711,7 +2701,7 @@ async function loadTeacherLessonRequests(){
       view.addEventListener("click",()=>openLearnerRequestModal(request));actions.appendChild(view);
       if(request.status==="accepted"){
         const start=document.createElement("button");start.type="button";start.className="teacher-arrangement-submit";
-        start.textContent=request.class_started_at?"Open Classroom":"Start Class";
+        start.textContent="Open Classroom";
         start.disabled=false;
         start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,start):openLearnerRequestModal(request));
         actions.appendChild(start);
