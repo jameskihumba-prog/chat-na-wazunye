@@ -58,7 +58,7 @@
         <article class="feature">
           <div class="icon">🗂️</div><h3>Ready-made Learning Templates</h3>
           <p>Use prepared lesson structures and learning activities for your language classes.</p>
-          <div class="feature-foot"><span class="tag premium-feature">Premium feature</span><span class="upgrade premium-action">Premium</span></div>
+          <div class="feature-foot"><span class="tag premium-feature">Premium feature</span><a class="upgrade" id="templatesAction" href="/packages.html?required=premium-learning-templates">Upgrade to Premium</a></div>
         </article>
         <article class="feature">
           <div class="icon">📅</div><h3>Lesson Scheduling</h3>
@@ -90,6 +90,8 @@
         document.getElementById("packageName").textContent=data.membership.packageName+" package";
         document.getElementById("packageStatus").textContent=data.premiumAccess?"Premium active":"Package active";
         if(data.premiumAccess){
+          const templatesAction=document.getElementById("templatesAction");
+          if(templatesAction){templatesAction.href="/teacher-learning-templates.html";templatesAction.textContent="Open templates";}
           document.getElementById("premiumNote").textContent="Your Premium package includes these premium tools. Feature activation will follow as each tool is completed.";
           document.querySelectorAll(".premium-feature").forEach(el=>{el.textContent="Premium included";el.classList.add("ready");});
           document.querySelectorAll(".premium-action").forEach(el=>{el.textContent="Included";});
