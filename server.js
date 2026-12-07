@@ -2642,7 +2642,15 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
     if (!packageInfo || Number(payment.amount_kes) !== packageInfo.amount || Number(verifiedAmount) !== packageInfo.amount) {
       throw new Error("Verified M-Pesa amount does not match the selected package.");
     }
-    if (!receiptN    // Serialize activations and re-check upgrade eligibility after payment verification.
+    if (!receiptNumber) throw new Error("Safaricom receipt number is missing.");
+
+    const duplicate = await client.query(
+      `SELECT id FROM membership_payments WHERE mpesa_receipt_number=$1 AND id<>$2 LIMIT 1`,
+      [receiptNumber, payment.id]
+    );
+    if (duplicate.rows.length) throw new Error("This M-Pesa receipt has already been used.");
+
+    // Serialize activations and re-check upgrade eligibility after payment verification.
     await client.query(`SELECT id FROM users WHERE id=$1 FOR UPDATE`, [payment.tutor_id]);
     const activeResult = await client.query(
       `SELECT id, package_name FROM tutor_memberships
@@ -2667,12 +2675,6 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
     );
 
     const membershipResult = await client.query(
-      `INSERT INTO tutor_memberships
-       (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
-       VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
-      [payment.tutor_id, payment.package_name, payment.amount_kes, packageInfo.dailyLimit]
-    );
-rshipResult = await client.query(
       `INSERT INTO tutor_memberships
        (tutor_id, package_name, amount, daily_limit, status, starts_at, expires_at)
        VALUES ($1,$2,$3,$4,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
