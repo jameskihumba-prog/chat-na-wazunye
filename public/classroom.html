@@ -342,8 +342,8 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       status.textContent=room.class_started_at
         ?"The class is live. You can now access the course outline and lesson materials."
         :"Choose a date and time when you are free to start. Your teacher will confirm it or discuss a different time.";
-      if(room.class_started_at){
-        html+='<div class="prep-item"><div class="meta"><strong>Course Outline</strong><br>Ask your teacher for the course outline or view it below when available.</div><button type="button" data-send-item="outline" '+(outlineRequested?'disabled':'')+'>'+(outlineRequested?'Question sent':'Request course outline')+'</button></div>';
+      if(room.class_started_at&&!room.course_outline){
+        html+='<div class="prep-item"><div class="meta"><strong>Course Outline</strong><br>Ask your teacher for the course outline.</div><button type="button" data-send-item="outline" '+(outlineRequested?'disabled':'')+'>'+(outlineRequested?'Question sent':'Request course outline')+'</button></div>';
       }
       if(outlineRequested)html+='<p class="meta">Course outline request: '+(outlineResponded?(room.teacher_outline_available?'Teacher has it':'Teacher does not currently have it'):'Waiting for teacher response')+'</p>';
       if(scheduleRequested)html+='<p class="meta">Lesson schedule request: '+(scheduleResponded?(room.teacher_schedule_available?'Teacher has it':'Teacher does not currently have it'):'Waiting for teacher response')+'</p>';
