@@ -154,7 +154,7 @@ h2 {
 /* ACCOUNT */
 
 .account-tools{display:flex;align-items:center;gap:9px;flex-shrink:0}
-.basic-profile-panel{position:fixed;z-index:1100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));max-height:min(88vh,760px);overflow-y:auto;margin:0;padding:18px;background:#fff;border:1px solid #b9d9c7;border-radius:18px;box-shadow:0 20px 60px rgba(5,45,28,.28)}.basic-profile-panel::before{content:"";position:fixed;z-index:-1;inset:-100vh -100vw;background:rgba(5,29,19,.52)}.basic-profile-panel h2{border-bottom:1px solid #dcebe2;padding-bottom:10px}.basic-profile-panel .profile-tab-content{border:1px solid #e0ebe4;border-radius:11px;padding:12px;margin-top:8px;background:#fbfdfb}.basic-profile-panel .profile-edit-tab{border:1px solid #dcebe2;border-radius:11px;padding:9px;margin:9px 0;background:#fff}.basic-profile-panel .language-picker{border:1px solid #cbded2;background:#fff}.basic-profile-panel .language-results{display:none;grid-template-columns:1fr;max-height:190px;overflow-y:auto;margin-top:7px;border:1px solid #e1ebe5;border-radius:9px;padding:5px}.basic-profile-panel .language-results.has-query{display:grid}.basic-profile-panel .language-option{padding:9px;border:1px solid #e5eee8;border-radius:8px;font-size:13px}.basic-profile-panel .basic-profile-field input{border:1px solid #cbded2;background:#fff}.basic-profile-panel .basic-profile-actions{border-top:1px solid #e0ebe4;padding-top:12px}.basic-profile-panel .basic-profile-actions .button{min-width:120px}
+.basic-profile-panel{position:fixed;z-index:1100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));max-height:min(88vh,760px);overflow-y:auto;margin:0;padding:18px;background:#fff;border:1px solid #b9d9c7;border-radius:18px;box-shadow:0 20px 60px rgba(5,45,28,.28)}.basic-profile-panel::before{content:"";position:fixed;z-index:-1;inset:-100vh -100vw;background:rgba(5,29,19,.52)}.basic-profile-panel h2{border-bottom:1px solid #dcebe2;padding-bottom:10px}.basic-profile-panel .profile-tab-content{border:1px solid #e0ebe4;border-radius:11px;padding:12px;margin-top:8px;background:#fbfdfb}.basic-profile-panel .profile-edit-tab{border:1px solid #dcebe2;border-radius:11px;padding:9px;margin:9px 0;background:#fff}.basic-profile-panel .language-picker{border:1px solid #cbded2;background:#fff}.basic-profile-panel .language-results{display:none;grid-template-columns:1fr;max-height:190px;overflow-y:auto;margin-top:7px;border:1px solid #e1ebe5;border-radius:9px;padding:5px}.basic-profile-panel .language-results.has-query{display:grid}.basic-profile-panel .language-results.has-query{display:grid}.basic-profile-panel .language-option{padding:9px;border:1px solid #e5eee8;border-radius:8px;font-size:13px}.basic-profile-panel .basic-profile-field input{border:1px solid #cbded2;background:#fff}.basic-profile-panel .basic-profile-actions{border-top:1px solid #e0ebe4;padding-top:12px}.basic-profile-panel .basic-profile-actions .button{min-width:120px}
 .basic-profile-panel h2{font-size:15px;margin-bottom:5px}
 .basic-profile-panel>.muted{font-size:11px;margin-bottom:9px!important}
 .basic-profile-grid{gap:9px 11px}
@@ -1694,7 +1694,7 @@ body:has(#teacherDashboard:not([hidden])) {
           <p class="language-help">Tap a popular language below, or type in the search box. You can select several.</p>
           <div class="language-picker" id="profileLanguagesPicker" data-language-picker>
             <input id="profileLanguageSearch" type="search" data-language-search
-              placeholder="Search languages (e.g. Swahili, Kikuyu, French)..." autocomplete="off"
+              placeholder="Search languages (e.g. Swahili, Kikuyu, French)..." autocomplete="on"
               aria-label="Search languages">
             <div class="language-popular" data-language-popular aria-label="Popular languages"></div>
             <div class="language-results" data-language-results
@@ -1717,15 +1717,10 @@ body:has(#teacherDashboard:not([hidden])) {
           <label>My availability</label>
           <div class="availability-picker">
             <div class="availability-options" id="profileAvailabilityOptions">
-              <label class="availability-option"><input type="checkbox" value="Available on Thursdays" name="profileAvailability"><span>Available on Thursdays</span></label>
-              <label class="availability-option"><input type="checkbox" value="Available on weekends" name="profileAvailability"><span>Available on weekends</span></label>
-              <label class="availability-option"><input type="checkbox" value="Free on the evenings" name="profileAvailability"><span>Free on the evenings</span></label>
-              <label class="availability-option"><input type="checkbox" value="Am a morning person" name="profileAvailability"><span>Am a morning person</span></label>
-              <label class="availability-option"><input type="checkbox" value="Free when you are" name="profileAvailability"><span>Free when you are</span></label>
-              <label class="availability-option"><input type="checkbox" value="I like to have a schedule" name="profileAvailability"><span>I like to have a schedule</span></label>
-              <label class="availability-option"><input type="checkbox" value="Available next week" name="profileAvailability"><span>Available next week</span></label>
+              <label class="availability-option"><input type="radio" value="Yes" name="profileAvailability"><span>Yes, I am available</span></label>
+              <label class="availability-option"><input type="radio" value="No" name="profileAvailability"><span>No, I am not available</span></label>
             </div>
-            <span class="language-status">Select all the times that suit you.</span>
+            <span class="language-status">Let learners know whether you are currently available.</span>
           </div>
         </div>
           </div>
@@ -2149,13 +2144,22 @@ const basicLanguagesPicker = window.TeachEarnLanguagePicker.init(
 );
 
 function getAvailabilitySelection(containerId) {
-  return Array.from(document.querySelectorAll("#" + containerId + " input[type=checkbox]:checked"))
-    .map(input => input.value);
+  const selected = document.querySelector("#" + containerId + " input[type=radio]:checked");
+  return [selected ? selected.value : "No"];
 }
 function setAvailabilitySelection(containerId, selected) {
-  const values = new Set(Array.isArray(selected) ? selected : []);
-  document.querySelectorAll("#" + containerId + " input[type=checkbox]").forEach(input => {
-    input.checked = values.has(input.value);
+  const values = Array.isArray(selected) ? selected : [];
+  const isAvailable = values.some(value =>
+    String(value).toLowerCase() === "yes" ||
+    String(value).toLowerCase().includes("available") ||
+    String(value).toLowerCase().includes("free") ||
+    String(value).toLowerCase().includes("morning") ||
+    String(value).toLowerCase().includes("evening") ||
+    String(value).toLowerCase().includes("schedule")
+  );
+  const choice = isAvailable ? "Yes" : "No";
+  document.querySelectorAll("#" + containerId + " input[type=radio]").forEach(input => {
+    input.checked = input.value === choice;
   });
 }
 
