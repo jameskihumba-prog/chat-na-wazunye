@@ -421,6 +421,43 @@ async function initDb() {
         ON lesson_chat_messages (lesson_request_id, created_at ASC, id ASC);
 
       -- =================================================
+      -- PRE-CLASS PREPARATION AND RECURRING LESSON BOOKINGS
+      -- =================================================
+      CREATE TABLE IF NOT EXISTS lesson_preparation (
+        lesson_request_id INTEGER PRIMARY KEY
+          REFERENCES tutor_lesson_requests(id) ON DELETE CASCADE,
+        outline_required BOOLEAN NOT NULL DEFAULT FALSE,
+        schedule_required BOOLEAN NOT NULL DEFAULT FALSE,
+        learner_reason TEXT,
+        teacher_outline_available BOOLEAN,
+        teacher_schedule_available BOOLEAN,
+        course_outline TEXT,
+        lesson_schedule TEXT,
+        proposed_start_at TIMESTAMPTZ,
+        confirmed_start_at TIMESTAMPTZ,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS lesson_class_sessions (
+        id BIGSERIAL PRIMARY KEY,
+        lesson_request_id INTEGER NOT NULL
+          REFERENCES tutor_lesson_requests(id) ON DELETE CASCADE,
+        session_number INTEGER NOT NULL CHECK (session_number > 0),
+        proposed_start_at TIMESTAMPTZ,
+        confirmed_start_at TIMESTAMPTZ,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending','scheduled','started','completed')),
+        learner_completed_at TIMESTAMPTZ,
+        teacher_completed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (lesson_request_id, session_number)
+      );
+      CREATE INDEX IF NOT EXISTS lesson_class_sessions_request_idx
+        ON lesson_class_sessions (lesson_request_id, session_number DESC);
+
+
+      -- =================================================
       -- TEACHER WALLET
       -- =================================================
 
