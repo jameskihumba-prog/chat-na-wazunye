@@ -360,7 +360,9 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
         html+='<form id="firstScheduleForm" style="margin-top:12px"><h3 style="font-size:14px">When are you free to start?</h3><p class="meta">Choose your preferred first lesson date and time.</p><input type="datetime-local" name="startAt" required min="'+new Date(Date.now()+60000).toISOString().slice(0,16)+'" style="width:100%;padding:10px;margin:8px 0;border:1px solid #d5e4da;border-radius:9px"><button type="submit">Send Availability</button></form>';
       }
     } else if(role==="tutor"){
-      status.textContent=requested?"The learner can request each preparation item separately. Respond to each requested item below.":"Waiting for the learner to request a course outline or lesson schedule.";
+      status.textContent=requested?"Respond to the learner's preparation requests below.":"You can prepare the course outline and respond to lesson preparation requests here.";
+      if(room.teacher_plus_active)html+='<form id="courseOutlineForm" style="margin:12px 0;padding:12px;border:1px solid #d5e4da;border-radius:10px"><h3 style="font-size:14px;margin-top:0">Your Course Outline</h3><p class="meta">Prepare or update the outline here. The learner will be able to access it when the live class starts.</p><textarea name="courseOutline" rows="5" maxlength="8000" placeholder="Write the topics and learning goals for this course…" style="width:100%;padding:10px;border:1px solid #d5e4da;border-radius:9px">'+esc(room.course_outline||'')+'</textarea><button type="submit" style="margin-top:8px">Save Course Outline</button></form>';
+      else html+='<p class="meta">An active Plus or Premium package is required to prepare the course outline.</p>';
       if(requested){
         html+='<form id="prepTeacherForm" style="margin-top:12px"><h3 style="font-size:14px">Your response</h3><p class="meta">Choose one answer for each question, then press Send.</p>';
         if(outlineRequested)html+='<div class="prep-teacher-item"><strong>Course Outline</strong><div class="choice-buttons"><button type="button" class="choice-button '+(room.teacher_outline_available===true?'selected':'')+'" data-choice="outlineAvailable" aria-pressed="'+(room.teacher_outline_available===true)+'" '+(outlineResponded?'disabled title="Your answer has already been sent"':'')+'>'+(room.teacher_outline_available===true?'Yes, I have ✓':'Yes, I have')+'</button><button type="button" class="choice-button '+(room.teacher_outline_available===false?'selected':'')+'" data-choice="outlineUnavailable" aria-pressed="'+(room.teacher_outline_available===false)+'" '+(outlineResponded?'disabled title="Your answer has already been sent"':'')+'>'+(room.teacher_outline_available===false?'No, I don\\'t have ✓':'No, I don\\'t have')+'</button></div>'+(outlineResponded?'<p class="meta">Answer sent. This choice is now locked.</p>':'')+'</div>';
@@ -403,6 +405,14 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     });
     const scheduleForm=document.getElementById("firstScheduleForm");
     if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
+    const outlineForm=document.getElementById("courseOutlineForm");
+    if(outlineForm)outlineForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const button=event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled=true;button.textContent="Saving…";
+      try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/course-outline","PATCH",{courseOutline:event.currentTarget.elements.courseOutline.value});}
+      catch(error){showError(error.message);button.disabled=false;button.textContent="Save Course Outline";}
+    });
     const suggestForm=document.getElementById("suggestFirstScheduleForm");
     if(suggestForm)suggestForm.addEventListener("submit",async event=>{
       event.preventDefault();
