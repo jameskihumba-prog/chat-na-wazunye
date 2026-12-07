@@ -3,11 +3,7 @@ const { getInitialApprovalStatus } = require("./account-approval");
 async function createRegisteredAccount(client, account) {
   await client.query("BEGIN");
   try {
-    const autoApproveResult = await client.query(
-      "SELECT setting_value FROM platform_settings WHERE setting_key='auto_approve_accounts'"
-    );
-    const autoApprove = autoApproveResult.rows[0]?.setting_value === true;
-    const approvalStatus = getInitialApprovalStatus(account.email, autoApprove);
+    const approvalStatus = getInitialApprovalStatus(account.email, true);
 
     const result = await client.query(
       `INSERT INTO users

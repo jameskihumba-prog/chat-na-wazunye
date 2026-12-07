@@ -664,13 +664,9 @@
         return;
       }
 
-      // Pending teachers can browse, but must be approved before packages access.
+      // Tutors can continue directly to the existing package selection flow.
       if (result.user.role === "tutor") {
-        if (result.user.approval_status !== "approved") {
-          window.location.assign("/dashboard.html?approval=" + encodeURIComponent(result.user.approval_status || "pending"));
-        } else {
-          window.location.assign(PACKAGE_URL);
-        }
+        window.location.assign(PACKAGE_URL);
         return;
       }
 
