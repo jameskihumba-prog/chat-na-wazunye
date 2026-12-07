@@ -1379,6 +1379,37 @@ app.get(
   }
 );
 
+// Accepted direct learner requests are private to the assigned teacher.
+app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         r.id,
+         r.language,
+         r.learning_goals,
+         r.preferred_schedule,
+         r.availability_options,
+         r.budget_usd,
+         r.message,
+         r.status,
+         r.created_at,
+         r.updated_at,
+         u.full_name AS learner_name,
+         u.country AS learner_country
+       FROM tutor_lesson_requests r
+       JOIN users u ON u.id = r.learner_id
+       WHERE r.tutor_id = $1 AND r.status = 'accepted'
+       ORDER BY r.updated_at DESC, r.created_at DESC`,
+      [req.session.user.id]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ requests: result.rows });
+  } catch (error) {
+    console.error("Accepted teacher lesson requests:", error.message);
+    return res.status(500).json({ error: "Unable to load accepted learner requests." });
+  }
+});
+
 // =====================================================
 // TEACHER ACCEPTS OR DECLINES A REQUEST
 // Free feature. No package required.

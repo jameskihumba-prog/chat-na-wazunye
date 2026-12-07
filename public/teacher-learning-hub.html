@@ -104,6 +104,12 @@
         </div>
         <button class="requests-refresh" id="refreshAvailableRequests" type="button">Refresh requests</button>
       </div>
+      <h3 style="margin-top:16px;color:var(--dark);font-size:15px;">Accepted by you</h3>
+      <p class="intro">Learner requests you have accepted. These remain here so you can follow up on lesson arrangements.</p>
+      <div id="acceptedRequestsList" class="requests-list" aria-live="polite">
+        <div class="requests-empty">Loading accepted requests…</div>
+      </div>
+      <h3 style="margin-top:20px;color:var(--dark);font-size:15px;">New marketplace requests</h3>
       <div id="availableRequestsList" class="requests-list" aria-live="polite">
         <div class="requests-empty">Loading learner requests…</div>
       </div>
@@ -147,6 +153,56 @@
       const amount=Number(request.budget);
       if(!Number.isFinite(amount))return "Not specified";
       return new Intl.NumberFormat("en-US",{style:"currency",currency:request.currency||"USD"}).format(amount);
+    }
+    async function loadAcceptedRequests(){
+      const root=document.getElementById("acceptedRequestsList");
+      root.replaceChildren();
+      const loading=document.createElement("div");
+      loading.className="requests-empty";
+      loading.textContent="Loading accepted requests…";
+      root.appendChild(loading);
+      try{
+        const response=await fetch("/api/tutor/accepted-lesson-requests",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+        const data=await response.json();
+        if(response.status===401){window.location.href="/login.html";return;}
+        if(!response.ok)throw new Error(data.error||"Unable to load accepted learner requests.");
+        const requests=Array.isArray(data.requests)?data.requests:[];
+        root.replaceChildren();
+        if(!requests.length){
+          const empty=document.createElement("div");
+          empty.className="requests-empty";
+          empty.textContent="You have not accepted any learner requests yet.";
+          root.appendChild(empty);
+          return;
+        }
+        requests.forEach(request=>{
+          const card=document.createElement("article");
+          card.className="request-card";
+          const title=document.createElement("h3");
+          title.textContent=request.language||"Language lesson request";
+          card.appendChild(title);
+          const meta=document.createElement("p");
+          meta.className="request-meta";
+          meta.textContent=[request.learner_name||"Learner",request.learner_country||"Country not provided",request.updated_at?("Accepted "+new Date(request.updated_at).toLocaleDateString()):"Accepted"].join(" · ");
+          card.appendChild(meta);
+          const status=document.createElement("span");
+          status.className="tag ready";
+          status.textContent="✓ Accepted";
+          card.appendChild(status);
+          addRequestDetail(card,"Learning goals",request.learning_goals);
+          addRequestDetail(card,"Preferred schedule",request.preferred_schedule);
+          addRequestDetail(card,"Availability",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
+          addRequestDetail(card,"Budget",request.budget_usd===null||request.budget_usd===undefined?"Not specified":"$"+Number(request.budget_usd).toFixed(2)+" USD");
+          addRequestDetail(card,"Learner message",request.message);
+          root.appendChild(card);
+        });
+      }catch(error){
+        root.replaceChildren();
+        const message=document.createElement("div");
+        message.className="requests-empty requests-error";
+        message.textContent=error.message||"Unable to load accepted learner requests.";
+        root.appendChild(message);
+      }
     }
     async function loadAvailableRequests(){
       const root=document.getElementById("availableRequestsList");
@@ -196,6 +252,7 @@
     }
     document.getElementById("refreshAvailableRequests").addEventListener("click",loadAvailableRequests);
     loadHubAccess();
+    loadAcceptedRequests();
     loadAvailableRequests();
   </script>
 </body>
