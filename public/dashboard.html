@@ -1079,8 +1079,8 @@ footer {
 }
 
 /* Simple, consistent profile and payment settings */
-.basic-profile-panel{position:fixed;z-index:1100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 24px));max-height:min(90vh,90dvh);overflow-y:auto;margin:0;padding:22px;background:#fff;border:1px solid #d8e5dc;border-radius:18px;box-shadow:0 22px 65px rgba(5,45,28,.28);overscroll-behavior:contain}
-.basic-profile-panel::before,.profile-payment-settings::before{content:"";position:fixed;z-index:-1;inset:-100vh -100vw;background:rgba(5,29,19,.56)}
+.basic-profile-panel{position:fixed;z-index:1100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 24px));max-height:min(90vh,90dvh);overflow-y:auto;margin:0;padding:22px;background:#fff;border:1px solid #d8e5dc;border-radius:18px;box-shadow:0 0 0 100vmax rgba(5,29,19,.56),0 22px 65px rgba(5,45,28,.28);overscroll-behavior:contain}
+
 .basic-profile-panel>h2,.profile-payment-settings>h2{margin:0 0 5px;color:#14532d;font-size:22px}
 .basic-profile-panel>.muted,.profile-payment-settings>.muted{display:block;margin:0 0 18px;color:#52665a;font-size:14px;line-height:1.5}
 #basicProfileForm{display:grid;gap:16px}
@@ -1896,6 +1896,7 @@ function setBasicProfileEditorOpen(open) {
   toggle.setAttribute("aria-expanded", String(open));
   toggle.textContent = open ? "✕ Close Profile" : "✏️ Edit Profile";
   if (open) document.getElementById("profileFullName").focus();
+  else toggle.focus();
 }
 
 document.getElementById("toggleBasicProfile").addEventListener("click", () => {
@@ -2560,6 +2561,7 @@ function setPaymentSettingsOpen(open) {
   panel.hidden = !open;
   toggle.setAttribute("aria-expanded", String(open));
   if (open) document.getElementById("closePaymentSettings").focus();
+  else toggle.focus();
 }
 document.getElementById("togglePaymentSettings").addEventListener("click", () => {
   setPaymentSettingsOpen(document.getElementById("profilePaymentSettings").hidden);
