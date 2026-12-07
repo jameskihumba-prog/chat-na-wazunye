@@ -281,6 +281,17 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       </div>
     </div>
   </div>
+  <div id="preparationInfoModal" role="dialog" aria-modal="true" aria-labelledby="preparationInfoTitle" aria-hidden="true">
+    <div class="upgrade-dialog">
+      <h3 id="preparationInfoTitle">Get Course Outlines &amp; Lesson Schedules</h3>
+      <p>You can unlock these teaching tools with an active Plus or Premium package.</p>
+      <p style="text-align:left;margin-bottom:19px"><strong>How to get these tools:</strong><br>1. Open the Packages page.<br>2. Choose the Plus or Premium package.<br>3. Complete your package payment.<br>4. Once your package is active, return to this classroom and use the tools.</p>
+      <div class="upgrade-actions">
+        <button type="button" id="viewPreparationPackages">View Packages</button>
+        <button type="button" class="upgrade-later" id="closePreparationInfo">Maybe Later</button>
+      </div>
+    </div>
+  </div>
   <div class="messages" id="messages" aria-live="polite"><div class="empty">Loading messages…</div></div>
   <form class="composer" id="messageForm">
     <textarea id="messageInput" maxlength="3000" placeholder="Write a message to your teacher or learner…" required></textarea>
@@ -367,6 +378,7 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
         const group=key.startsWith("outline")?"outline":"schedule";
         teacherForm.querySelectorAll('[data-choice^="'+group+'"]').forEach(b=>{b.setAttribute("aria-pressed","false");b.classList.remove("selected");});
         button.setAttribute("aria-pressed","true");button.classList.add("selected");
+        if(key==="outlineUnavailable"||key==="scheduleUnavailable")openPreparationInfoModal();
       }));
       teacherForm.addEventListener("submit",submitTeacherPreparation);
     }
@@ -391,12 +403,31 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     modal.classList.remove("is-open");
     modal.setAttribute("aria-hidden","true");
   }
+  function openPreparationInfoModal(){
+    const modal=document.getElementById("preparationInfoModal");
+    if(!modal)return;
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden","false");
+  }
+  function closePreparationInfoModal(){
+    const modal=document.getElementById("preparationInfoModal");
+    if(!modal)return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden","true");
+  }
   document.getElementById("confirmPlusUpgrade").addEventListener("click",()=>{
     window.location.href="/packages.html?required=plus-preparation-features";
   });
   document.getElementById("cancelPlusUpgrade").addEventListener("click",closePlusUpgradeModal);
+  document.getElementById("viewPreparationPackages").addEventListener("click",()=>{
+    window.location.href="/packages.html?required=plus-preparation-features";
+  });
+  document.getElementById("closePreparationInfo").addEventListener("click",closePreparationInfoModal);
   document.getElementById("plusUpgradeModal").addEventListener("click",event=>{
     if(event.target.id==="plusUpgradeModal")closePlusUpgradeModal();
+  });
+  document.getElementById("preparationInfoModal").addEventListener("click",event=>{
+    if(event.target.id==="preparationInfoModal")closePreparationInfoModal();
   });
   async function sendJson(url,method,payload){
     const response=await fetch(url,{method,credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
