@@ -301,9 +301,9 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     const readySchedule=!scheduleRequested||(room.teacher_schedule_available===true&&!!room.lesson_schedule);
     let html="";
     if(role==="learner"){
-      status.textContent="Send each preparation request separately. Each item locks after it is sent.";
-      html+='<div class="prep-item"><div class="meta"><strong>Course Outline</strong><br>Ask your teacher to share the course outline.</div><button type="button" data-send-item="outline" '+(outlineRequested?'disabled':'')+'>'+(outlineRequested?'Request sent':'Send request')+'</button></div>';
-      html+='<div class="prep-item"><div class="meta"><strong>Lesson Schedule</strong><br>Ask your teacher to share the lesson schedule.</div><button type="button" data-send-item="schedule" '+(scheduleRequested?'disabled':'')+'>'+(scheduleRequested?'Request sent':'Send request')+'</button></div>';
+      status.textContent="Send these questions to your teacher in the classroom chat. Your teacher will also receive a notification.";
+      html+='<div class="prep-item"><div class="meta"><strong>Course Outline</strong><br>“Do you have a course outline showing what we will learn?”</div><button type="button" data-send-item="outline" '+(outlineRequested?'disabled':'')+'>'+(outlineRequested?'Question sent':'Send question')+'</button></div>';
+      html+='<div class="prep-item"><div class="meta"><strong>Lesson Schedule</strong><br>“Do you have a lesson schedule?”</div><button type="button" data-send-item="schedule" '+(scheduleRequested?'disabled':'')+'>'+(scheduleRequested?'Question sent':'Send question')+'</button></div>';
       if(outlineRequested)html+='<p class="meta">Course outline request: '+(outlineResponded?(room.teacher_outline_available?'Teacher has it':'Teacher does not currently have it'):'Waiting for teacher response')+'</p>';
       if(scheduleRequested)html+='<p class="meta">Lesson schedule request: '+(scheduleResponded?(room.teacher_schedule_available?'Teacher has it':'Teacher does not currently have it'):'Waiting for teacher response')+'</p>';
       if(room.course_outline)html+='<div class="note"><strong>Course outline</strong><br>'+esc(room.course_outline).replace(/\n/g,"<br>")+'</div>';

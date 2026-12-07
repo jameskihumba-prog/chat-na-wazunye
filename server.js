@@ -1695,17 +1695,37 @@ app.post("/api/classrooms/:requestId/preparation", requireLogin, async (req, res
       [requestId, isOutline, !isOutline]
     );
     const label = isOutline ? "course outline" : "lesson schedule";
+    const question = isOutline
+      ? "Do you have a course outline showing what we will learn?"
+      : "Do you have a lesson schedule?";
+    await client.query(
+      `INSERT INTO lesson_chat_messages (lesson_request_id, sender_id, message)
+       VALUES ($1, $2, $3)`,
+      [requestId, req.session.user.id, question]
+    );
+
+    const requestedItems = [];
+    if (result.rows[0].schedule_required) requestedItems.push("lesson schedule");
+    if (result.rows[0].outline_required) requestedItems.push("course outline");
+    const notificationTitle = requestedItems.length === 2
+      ? "Learner sent two lesson preparation requests"
+      : "Learner sent a lesson preparation request";
+    const notificationMessage =
+      "The learner has sent these requests in your private classroom: " +
+      requestedItems.map(item => item === "course outline"
+        ? "“Do you have a course outline showing what we will learn?”"
+        : "“Do you have a lesson schedule?”").join(" and ") +
+      " Open the classroom to respond to each question.";
     await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        VALUES ($1,$2,$3,$4,$5)`,
-      [requestResult.rows[0].tutor_id, "Learner requested " + label,
-       "The learner has requested the " + label + ". Please respond in the private classroom.",
+      [requestResult.rows[0].tutor_id, notificationTitle, notificationMessage,
        "lesson_preparation", requestId]
     );
     await client.query("COMMIT");
     return res.status(201).json({
       preparation: result.rows[0],
-      message: "Your " + label + " request has been sent."
+      message: "Your " + label + " question has been sent to your teacher's classroom chat."
     });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) {}
