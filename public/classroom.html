@@ -259,6 +259,25 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
 @media(max-width:480px){#plusUpgradeModal .upgrade-dialog,#preparationInfoModal .upgrade-dialog{padding:18px 17px 16px;border-radius:16px}#plusUpgradeModal h3,#preparationInfoModal h3{font-size:17px}#plusUpgradeModal p,#preparationInfoModal p{font-size:13px}}
 
  .prep-item,.prep-teacher-item{display:flex;flex-direction:column;gap:8px;padding:12px;margin:9px 0;border:1px solid #dce9e9;border-radius:13px;background:#fbfefd}.prep-item button{align-self:flex-start;min-width:130px}.prep-item button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Clear, mobile-friendly first-class scheduling */
+.schedule-card{display:grid;gap:10px;margin:16px 0 4px;padding:18px;border:1px solid #dcebe1;border-radius:18px;background:linear-gradient(145deg,#f7fcf8,#fff);box-shadow:0 8px 24px rgba(10,76,47,.06)}
+.schedule-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:4px}
+.schedule-icon,.teacher-wait-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#e2f4e9;color:#087b50;font-size:21px;font-weight:800}
+.schedule-heading h3{margin:0 0 4px;color:#06452f;font-size:16px}
+.schedule-heading p,.teacher-wait-card p{margin:0;color:#65786e;font-size:12px;line-height:1.6}
+.schedule-card label{margin-top:4px;color:#294d3a;font-size:12px;font-weight:800}
+.schedule-card input{width:100%;min-height:48px;padding:12px 13px;border:1px solid #cfdfd4;border-radius:12px;background:#fff;color:#18372b;font:16px Arial,sans-serif;outline:none}
+.schedule-card input:focus{border-color:#42a879;box-shadow:0 0 0 4px rgba(8,123,80,.10)}
+.schedule-card button{margin-top:5px;min-height:48px;background:linear-gradient(120deg,#087b50,#09633f);box-shadow:0 5px 14px rgba(8,123,80,.16)}
+.schedule-hint{margin:0;color:#7b8b82;font-size:11px;text-align:center}
+.schedule-confirmed,.teacher-wait-card{display:flex;align-items:flex-start;gap:12px;margin:14px 0;padding:15px;border:1px solid #cfe8d8;border-radius:15px;background:#eff9f2;color:#164a32}
+.schedule-confirmed strong,.teacher-wait-card strong{display:block;margin:1px 0 4px;color:#075b3d;font-size:14px}
+.schedule-confirmed p{margin:0;color:#496c58;font-size:13px;line-height:1.5}
+.schedule-check{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#d5efdf;color:#087b50;font-weight:900}
+.teacher-wait-card{margin-top:12px}
+@media(max-width:520px){.schedule-card{padding:15px;border-radius:16px}.schedule-card input{font-size:16px}.schedule-heading h3{font-size:15px}}
+
 </style>
 </head>
 <body>
@@ -322,6 +341,14 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
 
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   let preparationDraft="";
+  function localDateValue(value){
+    const d=value?new Date(value):new Date();
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  }
+  function localTimeValue(value){
+    const d=new Date(value);
+    return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  }
   function renderPreparation(room){
     const root=document.getElementById("preparationContent");
     const status=document.getElementById("preparationStatus");
@@ -341,7 +368,9 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     if(role==="learner"){
       status.textContent=room.class_started_at
         ?"The class is live. You can now access the course outline and lesson materials."
-        :"Choose a date and time when you are free to start. Your teacher will confirm it or discuss a different time.";
+        :room.confirmed_start_at
+          ?"Your first class is confirmed. You can change the date or time below if needed."
+          :"Choose a future date and time. Your first class will be confirmed automatically.";
       if(room.class_started_at&&!room.course_outline){
         html+='<div class="prep-item"><div class="meta"><strong>Course Outline</strong><br>Ask your teacher for the course outline.</div><button type="button" data-send-item="outline" '+(outlineRequested?'disabled':'')+'>'+(outlineRequested?'Question sent':'Request course outline')+'</button></div>';
       }
@@ -354,12 +383,15 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
         const draft="Thank you for letting me know that you do not currently have "+itemText+". Would you be able to prepare and share "+itemText+" before our first class? These materials will help me prepare and follow our lessons. Thank you.";
         if(!input.value.trim()||input.value===preparationDraft){input.value=draft;preparationDraft=draft;}
       }
-      if(room.confirmed_start_at)html+='<div class="note"><strong>First class confirmed:</strong> '+esc(new Date(room.confirmed_start_at).toLocaleString())+'</div>';
-      else {
-        if(room.proposed_start_at)html+='<div class="note">Your proposed time: '+esc(new Date(room.proposed_start_at).toLocaleString())+'. Waiting for teacher confirmation.</div>';
-        html+='<form id="firstScheduleForm" style="margin-top:12px"><h3 style="font-size:14px">When are you free to start?</h3><p class="meta">Choose your preferred first lesson date and time.</p><input type="datetime-local" name="startAt" required min="'+new Date(Date.now()+60000).toISOString().slice(0,16)+'" style="width:100%;padding:10px;margin:8px 0;border:1px solid #d5e4da;border-radius:9px"><button type="submit">Send Availability</button></form>';
-      }
+      if(room.confirmed_start_at)html+='<div class="schedule-confirmed"><span class="schedule-check">✓</span><div><strong>First class confirmed</strong><p>'+esc(new Date(room.confirmed_start_at).toLocaleString())+'</p></div></div>';
+      if(!room.class_started_at)html+='<form id="firstScheduleForm" class="schedule-card"><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>'+(room.confirmed_start_at?'Change class date or time':'Choose your first class')+'</h3><p>Select a future date and a start time. Your selection is confirmed immediately.</p></div></div><label for="firstClassDate">Class date</label><input id="firstClassDate" type="date" name="classDate" required min="'+localDateValue()+'" value="'+(room.confirmed_start_at?localDateValue(room.confirmed_start_at):'')+'"><label for="firstClassTime">Start time</label><input id="firstClassTime" type="time" name="classTime" required value="'+(room.confirmed_start_at?localTimeValue(room.confirmed_start_at):'')+'"><button type="submit">'+(room.confirmed_start_at?'Update confirmed time':'Confirm class time')+'</button><p class="schedule-hint">Only future dates and times can be selected.</p></form>';
     } else if(role==="tutor"){
+      if(room.teacher_dormant){
+        status.textContent=room.confirmed_start_at
+          ?"Your part is complete. The first class is automatically confirmed."
+          :"Your part is complete. Waiting for the learner to choose a class date and time.";
+        html+='<div class="teacher-wait-card"><div class="teacher-wait-icon">✓</div><div><strong>'+(room.confirmed_start_at?'Class time confirmed':'Waiting for learner scheduling')+'</strong><p>'+(room.confirmed_start_at?'The learner selected '+esc(new Date(room.confirmed_start_at).toLocaleString())+'. You can start the class when this time arrives.':'You have submitted the requested course information. The learner will choose a future date and time. No further action is needed from you right now.')+'</p></div></div>';
+      } else {
       status.textContent=requested?"Respond to the learner's preparation requests below.":"You can prepare the course outline and respond to lesson preparation requests here.";
       if(room.teacher_plus_active)html+='<form id="courseOutlineForm" style="margin:12px 0;padding:12px;border:1px solid #d5e4da;border-radius:10px"><h3 style="font-size:14px;margin-top:0">Your Course Outline</h3><p class="meta">Prepare or update the outline here. The learner will be able to access it when the live class starts.</p><textarea name="courseOutline" rows="5" maxlength="8000" placeholder="Write the topics and learning goals for this course…" style="width:100%;padding:10px;border:1px solid #d5e4da;border-radius:9px">'+esc(room.course_outline||'')+'</textarea><button type="submit" style="margin-top:8px">Save Course Outline</button></form>';
       else html+='<p class="meta">An active Plus or Premium package is required to prepare the course outline.</p>';
@@ -372,7 +404,8 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
         html+='</form>';
       }
       if(room.confirmed_start_at)html+='<div class="note"><strong>First class confirmed:</strong> '+esc(new Date(room.confirmed_start_at).toLocaleString())+'</div>';
-      else if(room.proposed_start_at)html+='<div class="note">Proposed first class time: '+esc(new Date(room.proposed_start_at).toLocaleString())+'</div><button type="button" id="confirmFirstSchedule" style="margin-top:9px">Confirm This Time</button><form id="suggestFirstScheduleForm" style="margin-top:10px"><label class="meta" for="teacherSuggestedStart">Or suggest another date and time</label><input id="teacherSuggestedStart" name="startAt" type="datetime-local" required min="'+new Date(Date.now()+60000).toISOString().slice(0,16)+'" style="width:100%;padding:10px;margin:8px 0;border:1px solid #d5e4da;border-radius:9px"><button type="submit">Suggest Another Time</button></form>';
+      else if(room.proposed_start_at)html+='<div class="note">Proposed first class time: '+esc(new Date(room.proposed_start_at).toLocaleString())+'</div>';
+      }
     }
     root.innerHTML=html;
     root.querySelectorAll("[data-send-item]").forEach(button=>button.addEventListener("click",async()=>{
@@ -404,7 +437,20 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       catch(error){showError(error.message);confirmButton.disabled=false;}
     });
     const scheduleForm=document.getElementById("firstScheduleForm");
-    if(scheduleForm)scheduleForm.addEventListener("submit",submitFirstSchedule);
+    if(scheduleForm){
+      scheduleForm.addEventListener("submit",submitFirstSchedule);
+      const dateField=scheduleForm.elements.classDate;
+      const timeField=scheduleForm.elements.classTime;
+      const updateTimeMinimum=()=>{
+        const now=new Date();
+        const today=localDateValue();
+        timeField.min=dateField.value===today
+          ?String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")
+          :"00:00";
+      };
+      dateField.addEventListener("change",updateTimeMinimum);
+      updateTimeMinimum();
+    }
     const outlineForm=document.getElementById("courseOutlineForm");
     if(outlineForm)outlineForm.addEventListener("submit",async event=>{
       event.preventDefault();
@@ -515,9 +561,23 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     return data;
   }
   async function submitFirstSchedule(event){
-    event.preventDefault();const value=event.currentTarget.elements.startAt.value;
-    try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/schedule","POST",{startAt:new Date(value).toISOString()});}
-    catch(error){showError(error.message);}
+    event.preventDefault();
+    const form=event.currentTarget;
+    const date=form.elements.classDate.value;
+    const time=form.elements.classTime.value;
+    if(!date||!time){showError("Please choose both a class date and start time.");return;}
+    const selected=new Date(date+"T"+time);
+    if(Number.isNaN(selected.getTime())||selected.getTime()<=Date.now()){
+      showError("Choose a future date and time.");return;
+    }
+    const button=form.querySelector('button[type="submit"]');
+    button.disabled=true;button.textContent="Confirming…";showError("");
+    try{
+      await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/schedule","POST",{startAt:selected.toISOString()});
+      button.blur();
+      await loadRoom();
+    }
+    catch(error){showError(error.message);button.disabled=false;button.textContent="Confirm class time";}
   }
     function showError(message){feedback.textContent=message||"";}
   function formatTime(value){
@@ -547,25 +607,35 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
   }
   async function loadRoom(){
     if(polling||!requestId||document.visibilityState==="hidden")return;
+    // Do not replace the scheduling form while a native date/time picker is open.
+    const focusedScheduleField=document.activeElement;
+    if(focusedScheduleField&&focusedScheduleField.closest("#firstScheduleForm"))return;
     polling=true;
     try{
       const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId),{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to open this classroom.");
       const room=data.classroom||{};
-      document.getElementById("participants").textContent="Teacher: "+room.teacher_name+" · Learner: "+room.learner_name+" · "+room.language;
-      document.getElementById("classStatus").textContent=room.class_started_at?"CLASS STARTED":"CLASSROOM READY";
+      document.getElementById("participants").textContent=currentUserRole==="tutor"&&!room.class_started_at
+        ?"Teacher: You · "+room.language+" · Learner details are private until class starts"
+        :"Teacher: "+room.teacher_name+" · Learner: "+room.learner_name+" · "+room.language;
+      document.getElementById("classStatus").textContent=room.class_started_at?"CLASS STARTED":room.confirmed_start_at?"CLASS TIME CONFIRMED":"AWAITING CLASS SCHEDULE";
       const startLessonButton=document.getElementById("startLessonButton");
-      startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-block":"none";
+      const classTimeReached=room.confirmed_start_at&&new Date(room.confirmed_start_at).getTime()<=Date.now();
+      startLessonButton.style.display=currentUserRole==="tutor"&&!!room.confirmed_start_at&&!room.class_started_at?"inline-block":"none";
+      startLessonButton.disabled=!classTimeReached;
+      startLessonButton.textContent=classTimeReached?"Start Class":"Available at scheduled time";
       document.getElementById("roomNote").textContent=room.class_started_at
         ?"Your class has started. Ordinary classroom chat is now available."
-        :"Ordinary chat is locked until the teacher starts the class. You can still arrange your lesson time below.";
+        :currentUserRole==="tutor"
+          ?(room.confirmed_start_at?"The learner's selected time is confirmed. You can start the class when it arrives.":"Your preparation is complete. The learner now chooses the first class date and time.")
+          :"Chat with your teacher will open when the class starts. Your first class time is confirmed automatically.";
       input.disabled=!room.class_started_at;
       sendButton.disabled=!room.class_started_at;
       input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat opens when the teacher starts the class.";
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("p");chatLock.id="chatLockNotice";chatLock.className="meta";document.getElementById("messageForm").before(chatLock);}
-      chatLock.textContent=room.class_started_at?"":"Chat is locked. It will open automatically when the teacher starts the live class.";
+      chatLock.textContent=room.class_started_at?"":currentUserRole==="tutor"?"Teacher access is paused until the scheduled class starts.":"Chat is locked. It will open automatically when the teacher starts the live class.";
       renderPreparation(room);
       const messages=Array.isArray(data.messages)?data.messages:[];
 
