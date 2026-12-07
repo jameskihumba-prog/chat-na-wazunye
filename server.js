@@ -1497,6 +1497,18 @@ app.post("/api/tutor/lesson-requests/:id/offer", requireTutor, requireApprovedAc
     }
 
     const request = requestResult.rows[0];
+    const acceptedResult = await client.query(
+      `UPDATE tutor_lesson_requests
+       SET status = 'accepted', updated_at = NOW()
+       WHERE id = $1 AND tutor_id = $2 AND status = 'pending'
+       RETURNING id`,
+      [requestId, req.session.user.id]
+    );
+    if (!acceptedResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This learner request has already been updated." });
+    }
+
     const message =
       request.teacher_name + " has shared their proposed teaching arrangements for your " +
       request.language + " learning request.\n\n" +
@@ -1512,7 +1524,7 @@ app.post("/api/tutor/lesson-requests/:id/offer", requireTutor, requireApprovedAc
       [request.learner_id, "Your teacher has shared teaching arrangements", message, "lesson_request_offer", request.id]
     );
     await client.query("COMMIT");
-    return res.status(201).json({ message: "Your teaching arrangements have been sent to the learner." });
+    return res.status(201).json({ message: "The learner request has been accepted and your teaching arrangements have been sent." });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) {
       console.error("Teaching arrangement rollback error:", rollbackError.message);
