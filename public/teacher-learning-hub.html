@@ -31,6 +31,18 @@
     .tag.ready{color:#17633a;background:#e5f5eb}
     .upgrade{display:inline-block;color:var(--green);font-size:11px;font-weight:900;text-decoration:none}
     .premium-note{margin-top:18px;padding:15px;border:1px solid #f0dfb4;background:#fffaf0;border-radius:12px;font-size:12px;color:#71551b}
+    .requests-panel{margin-top:24px;background:#fff;border:1px solid var(--border);border-radius:15px;padding:18px;box-shadow:0 5px 18px rgba(0,0,0,.035)}
+    .requests-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .requests-head h2{margin:0}
+    .requests-refresh{border:0;border-radius:9px;background:var(--green);color:#fff;padding:9px 13px;font-weight:800;font-size:12px;cursor:pointer}
+    .requests-list{display:grid;gap:12px;margin-top:15px}
+    .request-card{border:1px solid var(--border);border-radius:12px;padding:15px;background:#fbfefc}
+    .request-card h3{font-size:16px;color:var(--dark);margin-bottom:4px}
+    .request-meta{font-size:11px;color:var(--muted);margin-bottom:9px}
+    .request-detail{font-size:12px;margin-top:6px;overflow-wrap:anywhere}
+    .request-detail strong{color:var(--dark)}
+    .requests-empty{padding:18px;border-radius:10px;background:#f5faf6;color:var(--muted);font-size:13px;text-align:center}
+    .requests-error{color:#9b2c2c;background:#fff4f2}
     @media(max-width:620px){header{padding:12px 15px}.hero{padding:23px 19px}.grid{grid-template-columns:1fr}.feature p{min-height:0}.membership{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
@@ -83,6 +95,19 @@
       </div>
       <div class="premium-note" id="premiumNote">Premium tools are available with the Premium package. These tools will be activated as each feature is completed.</div>
     </section>
+
+    <section class="requests-panel" aria-labelledby="availableRequestsTitle">
+      <div class="requests-head">
+        <div>
+          <h2 id="availableRequestsTitle">Available Learner Requests</h2>
+          <p class="intro">Browse real learner requests posted on the marketplace.</p>
+        </div>
+        <button class="requests-refresh" id="refreshAvailableRequests" type="button">Refresh requests</button>
+      </div>
+      <div id="availableRequestsList" class="requests-list" aria-live="polite">
+        <div class="requests-empty">Loading learner requests…</div>
+      </div>
+    </section>
   </main>
   <script>
     async function loadHubAccess(){
@@ -109,7 +134,69 @@
         document.getElementById("premiumNote").textContent=error.message+" Please return to your dashboard and try again.";
       }
     }
+    function addRequestDetail(card,label,value){
+      const line=document.createElement("p");
+      line.className="request-detail";
+      const heading=document.createElement("strong");
+      heading.textContent=label+": ";
+      line.append(heading,document.createTextNode(value||"Not provided"));
+      card.appendChild(line);
+    }
+    function formatRequestBudget(request){
+      if(request.budget===null||request.budget===undefined||request.budget==="")return "Not specified";
+      const amount=Number(request.budget);
+      if(!Number.isFinite(amount))return "Not specified";
+      return new Intl.NumberFormat("en-US",{style:"currency",currency:request.currency||"USD"}).format(amount);
+    }
+    async function loadAvailableRequests(){
+      const root=document.getElementById("availableRequestsList");
+      root.className="requests-list";
+      root.replaceChildren();
+      const loading=document.createElement("div");
+      loading.className="requests-empty";
+      loading.textContent="Loading learner requests…";
+      root.appendChild(loading);
+      try{
+        const response=await fetch("/api/marketplace",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||"Unable to load learner requests.");
+        const requests=Array.isArray(data.realLearners)?data.realLearners:[];
+        root.replaceChildren();
+        if(!requests.length){
+          const empty=document.createElement("div");
+          empty.className="requests-empty";
+          empty.textContent="There are no active learner requests at the moment. Please check again later.";
+          root.appendChild(empty);
+          return;
+        }
+        requests.forEach(request=>{
+          const card=document.createElement("article");
+          card.className="request-card";
+          const title=document.createElement("h3");
+          title.textContent=request.subject||"Language learning request";
+          card.appendChild(title);
+          const meta=document.createElement("p");
+          meta.className="request-meta";
+          meta.textContent=[request.full_name||"Learner",request.country||"Country not provided",request.created_at?new Date(request.created_at).toLocaleDateString():""].filter(Boolean).join(" · ");
+          card.appendChild(meta);
+          addRequestDetail(card,"Languages",Array.isArray(request.languages)&&request.languages.length?request.languages.join(", "):"Not specified");
+          addRequestDetail(card,"Learner budget",formatRequestBudget(request));
+          addRequestDetail(card,"Availability",request.availability);
+          addRequestDetail(card,"Preferred schedule",request.preferred_schedule);
+          addRequestDetail(card,"Learning goals",request.description);
+          root.appendChild(card);
+        });
+      }catch(error){
+        root.replaceChildren();
+        const message=document.createElement("div");
+        message.className="requests-empty requests-error";
+        message.textContent=error.message||"Unable to load learner requests.";
+        root.appendChild(message);
+      }
+    }
+    document.getElementById("refreshAvailableRequests").addEventListener("click",loadAvailableRequests);
     loadHubAccess();
+    loadAvailableRequests();
   </script>
 </body>
 </html>
