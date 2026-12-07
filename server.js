@@ -1658,13 +1658,17 @@ app.post("/api/classrooms/:requestId/preparation", requireLogin, async (req, res
   try {
     await client.query("BEGIN");
     const requestResult = await client.query(
-      `SELECT id, tutor_id FROM tutor_lesson_requests
+      `SELECT id, tutor_id, class_started_at FROM tutor_lesson_requests
        WHERE id = $1 AND status = 'accepted' AND learner_id = $2 FOR UPDATE`,
       [requestId, req.session.user.id]
     );
     if (!requestResult.rows.length) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Accepted lesson request not found." });
+    }
+    if (isOutline && !requestResult.rows[0].class_started_at) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "The course outline becomes available to the learner when the class starts." });
     }
     const existing = await client.query(
       "SELECT outline_required, schedule_required FROM lesson_preparation WHERE lesson_request_id=$1 FOR UPDATE",
@@ -1948,9 +1952,13 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
       const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
       teacherPlusActive = packageName === "plus" || packageName === "premium";
     }
+    const classroom = { ...roomResult.rows[0] };
+    const viewerRole = String(req.session.user.role || "").toLowerCase();
+    if (viewerRole === "learner" && !classroom.class_started_at) classroom.course_outline = null;
+    if (viewerRole === "tutor" && !teacherPlusActive) classroom.course_outline = null;
     res.set("Cache-Control", "no-store");
     return res.json({
-      classroom: { ...roomResult.rows[0], teacher_plus_active: teacherPlusActive },
+      classroom: { ...classroom, teacher_plus_active: teacherPlusActive },
       messages: messagesResult.rows.reverse()
     });
   } catch (error) {
