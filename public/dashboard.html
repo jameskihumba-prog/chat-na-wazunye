@@ -2451,7 +2451,7 @@ function openLearnerRequestModal(request){
   addRequestDetail(details,"Availability options",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
   addRequestDetail(details,"Message from learner",request.message);
   addRequestDetail(details,"Request status",String(request.status||"pending").toUpperCase());
-  if(request.status==="accepted"){
+  if(request.status==="accepted" && request.payment_method && request.payment_terms){
     const classSection=document.createElement("section");
     classSection.className="teacher-arrangements";
     appendRequestText(classSection,"h3","Class readiness");
@@ -2463,7 +2463,7 @@ function openLearnerRequestModal(request){
     startButton.type="button";startButton.className="teacher-arrangement-submit";
     startButton.textContent=request.class_started_at?"Class Started":"Start Class";
     startButton.disabled=Boolean(request.class_started_at);
-    startButton.addEventListener("click",()=>startTeacherClass(request,startButton));
+    startButton.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,startButton):openLearnerRequestModal(request));
     classSection.appendChild(startButton);details.appendChild(classSection);
   }
   if(request.payment_method || request.payment_terms){
@@ -2484,7 +2484,7 @@ function openLearnerRequestModal(request){
     if(responseNote.textContent)offer.appendChild(responseNote);
     details.appendChild(offer);
   }
-  if(request.status==="pending"){
+  if(request.status==="accepted" && !request.payment_method && !request.payment_terms){
     const arrangements=document.createElement("section");
     arrangements.className="teacher-arrangements";
     const heading=document.createElement("h3");
@@ -2570,9 +2570,28 @@ function openLearnerRequestModal(request){
     arrangements.appendChild(arrangementActions);
     details.appendChild(arrangements);
 
+  if(request.status==="pending"){
+    const accept=document.createElement("button");
+    accept.type="button";accept.className="button";
+    accept.textContent="Accept Request";
+    accept.addEventListener("click",async()=>{
+      accept.disabled=true;accept.textContent="Accepting…";
+      try{
+        const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id),{
+          method:"PATCH",credentials:"same-origin",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({status:"accepted"})
+        });
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.error||"Unable to accept request.");
+        closeLearnerRequestModal();
+        await loadTeacherLessonRequests();
+        showMessage("Request accepted. Press Start Class to send your teaching conditions.","success");
+      }catch(error){accept.disabled=false;accept.textContent="Accept Request";showMessage(error.message,"warning");}
+    });
+    actions.appendChild(accept);
     const decline=document.createElement("button");
-    decline.type="button";
-    decline.className="button secondary";
+    decline.type="button";decline.className="button secondary";
     decline.textContent="Decline request";
     decline.addEventListener("click",async()=>{
       decline.disabled=true;
@@ -2687,7 +2706,7 @@ async function loadTeacherLessonRequests(){
         const start=document.createElement("button");start.type="button";start.className="teacher-arrangement-submit";
         start.textContent=request.class_started_at?"Class Started":"Start Class";
         start.disabled=Boolean(request.class_started_at);
-        start.addEventListener("click",()=>startTeacherClass(request,start));
+        start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,start):openLearnerRequestModal(request));
         actions.appendChild(start);
       }
       card.append(copy,actions);root.appendChild(card);
