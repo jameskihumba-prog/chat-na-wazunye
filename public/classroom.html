@@ -559,7 +559,11 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
     }
     const button=form.querySelector('button[type="submit"]');
     button.disabled=true;button.textContent="Confirming…";showError("");
-    try{await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/schedule","POST",{startAt:selected.toISOString()});}
+    try{
+      await sendJson("/api/classrooms/"+encodeURIComponent(requestId)+"/schedule","POST",{startAt:selected.toISOString()});
+      button.blur();
+      await loadRoom();
+    }
     catch(error){showError(error.message);button.disabled=false;button.textContent="Confirm class time";}
   }
     function showError(message){feedback.textContent=message||"";}
