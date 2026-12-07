@@ -1895,7 +1895,7 @@ app.patch("/api/classrooms/:requestId/course-outline", requireLogin, async (req,
   }
   const preparationState = await pool.query(
     `SELECT r.class_started_at, p.outline_required, p.schedule_required,
-            p.teacher_outline_available, p.teacher_schedule_available
+            p.teacher_outline_available, p.teacher_schedule_available, p.course_outline
      FROM tutor_lesson_requests r
      LEFT JOIN lesson_preparation p ON p.lesson_request_id = r.id
      WHERE r.id=$1 AND r.tutor_id=$2 AND r.status='accepted'`,
@@ -1905,7 +1905,8 @@ app.patch("/api/classrooms/:requestId/course-outline", requireLogin, async (req,
   const state = preparationState.rows[0];
   const preparationComplete =
     (state.outline_required === true || state.schedule_required === true) &&
-    (!state.outline_required || state.teacher_outline_available === false) &&
+    (!state.outline_required || state.teacher_outline_available === false ||
+      (state.teacher_outline_available === true && String(state.course_outline || "").trim().length > 0)) &&
     (!state.schedule_required || state.teacher_schedule_available === true || state.teacher_schedule_available === false);
   if (!state.class_started_at && preparationComplete) {
     return res.status(403).json({ error: "Your preparation responses are complete. Wait for the learner to schedule the first class." });
