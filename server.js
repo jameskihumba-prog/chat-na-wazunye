@@ -216,7 +216,7 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Teacher Learning Hub: available only to teachers with an active package.
+// Teacher Learning Hub: available only to teachers without an active package.
 app.get("/teacher-learning-hub.html", async (req, res) => {
   if (!req.session || !req.session.user) {
     return res.redirect("/login.html?next=%2Fteacher-learning-hub.html");
@@ -227,8 +227,8 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
 
   try {
     const membership = await getMembership(req.session.user.id);
-    if (!membership) {
-      return res.redirect("/packages.html?required=teacher-learning-hub");
+    if (membership) {
+      return res.redirect("/dashboard.html?hub=package-active");
     }
 
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
@@ -262,18 +262,27 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
   }
 });
 
-// Shared Learning Library: available to signed-in learners and teachers.
-app.get("/learning-library.html", (req, res) => {
+// Learning Library: teacher-only and available only without an active package.
+app.get("/learning-library.html", async (req, res) => {
   if (!req.session || !req.session.user) {
     return res.redirect("/login.html?next=%2Flearning-library.html");
   }
-  if (!["learner", "tutor"].includes(String(req.session.user.role || "").toLowerCase())) {
-    return res.status(403).send("This page is available to learner and teacher accounts.");
+  if (String(req.session.user.role || "").toLowerCase() !== "tutor") {
+    return res.status(403).send("The Learning Library is available only to teachers.");
   }
-  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-  res.set("Pragma", "no-cache");
-  res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "learning-library.html"));
+  try {
+    const membership = await getMembership(req.session.user.id);
+    if (membership) {
+      return res.status(403).send("The Learning Library is available through the Teacher Learning Hub only when you do not have an active package.");
+    }
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.set("Pragma", "no-cache");
+    res.set("Expires", "0");
+    return res.sendFile(path.join(__dirname, "public", "learning-library.html"));
+  } catch (error) {
+    console.error("Learning Library access check:", error.message);
+    return res.status(500).send("Unable to verify your package. Please try again.");
+  }
 });
 
 app.use(express.static(path.join(__dirname, "public")));
@@ -2226,13 +2235,23 @@ app.get("/api/tutor/dashboard", requireTutor, async (req, res) => {
   }
 });
 
-// Teacher Learning Hub membership and Premium feature access.
-app.get("/api/tutor/learning-hub", requireActiveTutor, (req, res) => {
-  const membership = req.membership;
-  const premiumAccess =
-    String(membership.package_name || "").trim().toLowerCase() === "premium";
-  res.set("Cache-Control", "no-store");
-  return res.json({ membership, premiumAccess });
+// Teacher Learning Hub is for teachers without an active package.
+app.get("/api/tutor/learning-hub", requireTutor, async (req, res) => {
+  try {
+    const membership = await getMembership(req.session.user.id);
+    if (membership) {
+      res.set("Cache-Control", "no-store");
+      return res.status(403).json({
+        error: "Teachers with an active package cannot access the Teacher Learning Hub.",
+        membershipActive: true
+      });
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({ membership: null, membershipActive: false, premiumAccess: false });
+  } catch (error) {
+    console.error("Teacher Learning Hub access check:", error.message);
+    return res.status(500).json({ error: "Unable to verify your package." });
+  }
 });
 
 // Premium-only saved lesson plans. Every plan belongs to its creating teacher.
