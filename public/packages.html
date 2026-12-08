@@ -1634,7 +1634,7 @@
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
       <p role="status" style="margin:12px 0;padding:12px;border-radius:10px;background:#fff8e9;border:1px solid #f0dfb9;color:#74551c;font-size:12px;line-height:1.6;text-align:center"><strong>M-Pesa temporarily unavailable.</strong><br>Please use PayPal or Debit/Credit Card to complete your package payment. We apologise for the inconvenience. If you need help, please use the <strong>Contact Support</strong> chat button on this page to message our support team.</p>
       <div class="mpesa-actions">
-        <button type="button" id="chooseMpesa" hidden>Pay with M-Pesa</button>
+        <button type="button" id="chooseMpesa">Pay with M-Pesa</button>
         <button type="button" id="choosePayPal" disabled>Pay with PayPal</button>
       </div>
       <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
@@ -1646,13 +1646,12 @@
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
       <h2 id="mpesaTitle">Pay securely with M-Pesa</h2>
-      <p>Enter your M-Pesa number and approve the payment prompt on your phone.</p>
+      <p>Pay manually using M-PESA Buy Goods. No phone prompt or account number is required.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
-      <label class="mpesa-field-label" for="mpesaPhone">M-Pesa phone number</label>
-      <input id="mpesaPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678" maxlength="16">
+      <div id="mpesaInstructions" class="package-upgrade-warning">Send payment instructions first. Then pay Till 1990871 and submit the confirmation here.</div><label class="mpesa-field-label" for="mpesaReceipt">M-Pesa transaction code</label><input id="mpesaReceipt" type="text" maxlength="20" placeholder="Transaction code"><label class="mpesa-field-label" for="mpesaProofText">Paste the M-Pesa confirmation SMS</label><textarea id="mpesaProofText" rows="4" maxlength="2000" placeholder="Paste the confirmation message"></textarea><label class="mpesa-field-label" for="mpesaProofImage">Or upload a screenshot</label><input id="mpesaProofImage" type="file" accept="image/jpeg,image/png,image/webp">
       <div class="mpesa-actions">
         <button type="button" id="mpesaCancel">Cancel</button>
-        <button type="button" id="mpesaPay">Send payment prompt</button>
+        <button type="button" id="mpesaPay">Send payment instructions</button>
       </div>
       <p id="mpesaStatus" role="status" aria-live="polite"></p>
       <div class="payment-celebration" id="paymentCelebration" hidden>🎉 Payment confirmed! Your teaching journey is ready to grow.</div>
@@ -1730,9 +1729,7 @@
       });
       document.getElementById("mpesaCancel").addEventListener("click", closeMpesaModal);
       document.getElementById("mpesaClose").addEventListener("click", closeMpesaModal);
-      document.getElementById("mpesaPhone").addEventListener("keydown", function (event) {
-        if (event.key === "Enter") startMpesaPayment();
-      });
+      
       document.getElementById("mpesaModal").addEventListener("click", function (event) {
         if (event.target === this && !checkoutInProgress) closeMpesaModal();
       });
@@ -1904,9 +1901,14 @@
       document.getElementById("mpesaStatus").textContent = "";
       document.getElementById("mpesaStatus").className = "";
       document.getElementById("paymentCelebration").hidden = true;
-      document.getElementById("mpesaPhone").value = "";
+      document.getElementById("mpesaReceipt").value = "";
+      document.getElementById("mpesaProofText").value = "";
+      document.getElementById("mpesaProofImage").value = "";
+      document.getElementById("mpesaInstructions").textContent = "Send payment instructions first. Then pay Till 1990871 and submit your M-Pesa confirmation.";
       document.getElementById("mpesaPay").disabled = false;
-      document.getElementById("mpesaPay").textContent = "Send payment prompt";
+      document.getElementById("mpesaPay").textContent = "Send payment instructions";
+      document.getElementById("mpesaPay").dataset.paymentId = "";
+      document.getElementById("mpesaPay").dataset.proofMode = "false";
       const modal = document.getElementById("mpesaModal");
       modal.hidden = false;
       modal.setAttribute("aria-hidden", "false");
@@ -2045,41 +2047,27 @@
       status.className = type || "";
     }
 
-    async function startMpesaPayment() {
-      if (checkoutInProgress || !selectedPackage) return;
-      const phone = normalizeKenyanPhone(document.getElementById("mpesaPhone").value);
-      if (!phone) {
-        setMpesaStatus("Enter a valid Kenyan M-Pesa number, for example 0712345678.", "error");
-        document.getElementById("mpesaPhone").focus();
-        return;
-      }
-
-      checkoutInProgress = true;
-      const payButton = document.getElementById("mpesaPay");
-      payButton.disabled = true;
-      payButton.textContent = "Connecting...";
-      setMpesaStatus("Connecting securely to Safaricom. Please wait.", "");
-
-      try {
-        const response = await fetch("/api/membership/checkout", {
-          method: "POST", credentials: "same-origin",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ packageName: selectedPackage, phone: phone })
-        });
-        const data = await response.json().catch(function () { return {}; });
-        if (!response.ok) throw new Error(data.error || "Unable to start M-Pesa payment.");
-        if (!data.checkoutRequestId) throw new Error("The payment request did not return a checkout reference.");
-
-        setMpesaStatus("Payment prompt sent. Check your phone and enter your M-Pesa PIN. Keep this page open while we confirm payment.", "");
-        payButton.textContent = "Waiting for payment...";
-        paymentCheckAttempts = 0;
-        beginPaymentStatusChecks(data.checkoutRequestId);
-      } catch (error) {
-        setMpesaStatus(error.message || "Unable to start payment.", "error");
-        payButton.disabled = false;
-        payButton.textContent = "Try again";
-        checkoutInProgress = false;
-      }
+    async function startMpesaPayment(){
+      if(checkoutInProgress||!selectedPackage)return;
+      const button=document.getElementById("mpesaPay");checkoutInProgress=true;button.disabled=true;
+      try{
+        if(button.dataset.proofMode!=="true"){
+          setMpesaStatus("Preparing your instructions…","");
+          const r=await fetch("/api/membership/checkout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({packageName:selectedPackage})});
+          const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to create payment instructions.");
+          button.dataset.paymentId=String(d.paymentId);button.dataset.proofMode="true";button.textContent="Submit payment proof";
+          document.getElementById("mpesaInstructions").textContent="Pay KES "+d.amount+" to Buy Goods Till 1990871. No account number is needed. Instructions are also in your Teach & Earn support messages. After paying, enter the transaction code and paste the SMS or upload a screenshot.";
+          setMpesaStatus("Instructions sent to your messages. Pay the Till, then submit proof here.","success");return;
+        }
+        const receipt=document.getElementById("mpesaReceipt").value.trim().toUpperCase(),proofText=document.getElementById("mpesaProofText").value.trim(),file=document.getElementById("mpesaProofImage").files[0];
+        if(!receipt){setMpesaStatus("Enter the transaction code from your confirmation SMS.","error");return;}
+        let proofImage="";if(file){if(file.size>2500000){setMpesaStatus("Screenshot must be 2.5 MB or smaller.","error");return;}proofImage=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});}
+        if(!proofText&&!proofImage){setMpesaStatus("Paste the confirmation SMS or upload its screenshot.","error");return;}
+        const r=await fetch("/api/membership/mpesa/submit-proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({paymentId:Number(button.dataset.paymentId),receiptNumber:receipt,proofText,proofImage})});
+        const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to submit proof.");
+        setMpesaStatus(d.message,"success");button.textContent="Proof submitted";document.getElementById("paymentCelebration").hidden=false;document.getElementById("paymentCelebration").textContent="✓ Payment proof received. Package activation is pending verification.";
+      }catch(e){setMpesaStatus(e.message||"Unable to process payment.","error");}
+      finally{checkoutInProgress=false;button.disabled=button.dataset.proofMode==="true"&&document.getElementById("paymentCelebration").hidden===false;}
     }
 
     function beginPaymentStatusChecks(checkoutRequestId) {
