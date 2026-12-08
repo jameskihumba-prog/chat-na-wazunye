@@ -119,6 +119,22 @@ input:focus, select:focus {
   width: auto;
   margin: 0 5px 0 0;
 }
+.role-option.is-inactive {
+  opacity: .58;
+  background: #f1f4f2;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.role-option.is-inactive label {
+  cursor: not-allowed;
+}
+.role-option .role-status {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
 
 .role-option label {
   display: inline;
@@ -421,14 +437,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     <div class="role-box">
       <div class="role-option">
         <input type="radio" id="tutor" name="role"
-          value="tutor">
+          value="tutor" checked required>
         <label for="tutor">👨‍🏫 Tutor</label>
       </div>
 
-      <div class="role-option">
+      <div class="role-option is-inactive" aria-disabled="true">
         <input type="radio" id="learner" name="role"
-          value="learner" checked>
+          value="learner" disabled>
         <label for="learner">📚 Learner</label>
+        <span class="role-status">Registration temporarily unavailable</span>
       </div>
     </div>
 
@@ -541,11 +558,9 @@ if (requestedNext) {
   }
 }
 
-// Automatically select Tutor when arriving from JOIN NOW.
-if (registrationParams.get("role") === "tutor") {
-  document.getElementById("tutor").checked = true;
-  document.getElementById("learner").checked = false;
-}
+// Tutor registration is currently the only active registration path.
+document.getElementById("tutor").checked = true;
+document.getElementById("learner").checked = false;
 
 // Preserve the destination in the login link.
 const registrationLoginLink =
@@ -580,6 +595,14 @@ form.addEventListener("submit", async function(event) {
     button.disabled = false;
     button.textContent = "Create My Account →";
     confirmPassword.focus();
+    return;
+  }
+
+  const selectedRole = document.querySelector('input[name="role"]:checked');
+  if (!selectedRole || selectedRole.value !== "tutor") {
+    message.textContent = "Tutor registration is currently available. Learner registration will open soon.";
+    button.disabled = false;
+    button.textContent = "Create My Account →";
     return;
   }
 
