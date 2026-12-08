@@ -125,6 +125,20 @@ app.post("/api/ads/:id/displayed", async (req, res) => {
   }
 });
 
+app.post("/api/payment-method-interest", async (req, res) => {
+  const method = String(req.body && req.body.method || "").trim().toLowerCase();
+  const allowedMethods = new Set(["wise","payoneer","skrill","bank_transfer","international_mobile_money","bitcoin","usdt_trc20","usdt_erc20","usdc","stripe"]);
+  if (!allowedMethods.has(method)) return res.status(400).json({ error: "Invalid payment method." });
+  try {
+    await pool.query("INSERT INTO payment_method_clicks(method) VALUES($1)", [method]);
+    res.set("Cache-Control", "no-store");
+    return res.status(201).json({ recorded: true });
+  } catch (error) {
+    console.error("Payment method interest tracking:", error.message);
+    return res.status(500).json({ error: "Unable to record this selection." });
+  }
+});
+
 app.get("/admin-support.html", (req, res, next) => {
   if (!req.session || !req.session.user) return res.redirect("/login.html?next=%2Fadmin-support.html");
   return adminRoutes.requireAdmin(req, res, () => {
@@ -171,6 +185,8 @@ const analyticsSchemaReady = pool.query(
   "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
   "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
   "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
+  "CREATE TABLE IF NOT EXISTS payment_method_clicks (id BIGSERIAL PRIMARY KEY, method TEXT NOT NULL, clicked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+  "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC); " +
   "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
 ).then(() => true).catch(err => {
   console.error("Website analytics schema setup:", err.message);
