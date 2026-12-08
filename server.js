@@ -76,6 +76,9 @@ app.use(session({
 }));
 
 
+
+// Track signed-in teacher/learner activity once per user per EAT hour.
+app.use((req,res,next)=>{const user=req.session&&req.session.user,role=String(user&&user.role||"").toLowerCase();if(!user||!user.id||!["tutor","learner"].includes(role))return next();pool.query("INSERT INTO website_hourly_user_activity(hour_start,user_id,role,last_activity) VALUES(date_trunc('hour',NOW() AT TIME ZONE 'Africa/Nairobi'),$1,$2,NOW()) ON CONFLICT(hour_start,user_id) DO UPDATE SET role=EXCLUDED.role,last_activity=NOW() WHERE website_hourly_user_activity.last_activity < NOW()-INTERVAL '1 minute'",[user.id,role]).catch(err=>console.error("Hourly user activity tracking:",err.message));next();});
 app.get("/api/ads", async (req, res) => {
   const placement = ["homepage", "dashboard"].includes(req.query.placement) ? req.query.placement : null;
   if (!placement) return res.status(400).json({ error: "Invalid advertisement placement." });
@@ -185,6 +188,8 @@ const analyticsSchemaReady = pool.query(
   "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
   "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
   "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
+  "CREATE TABLE IF NOT EXISTS website_hourly_user_activity (hour_start TIMESTAMP NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK (role IN ('tutor','learner')), last_activity TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(hour_start,user_id)); " +
+  "CREATE INDEX IF NOT EXISTS website_hourly_user_activity_hour_idx ON website_hourly_user_activity(hour_start);" +
   "CREATE TABLE IF NOT EXISTS payment_method_clicks (id BIGSERIAL PRIMARY KEY, method TEXT NOT NULL, clicked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
   "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC); " +
   "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
