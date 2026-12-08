@@ -282,7 +282,7 @@ app.use(async (req, res, next) => {
 // Teacher Learning Hub: available only to teachers with an active package.
 app.get("/teacher-learning-hub.html", async (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/register.html?next=%2Fteacher-learning-hub.html");
+    return res.redirect("/login.html?next=%2Fteacher-learning-hub.html");
   }
   if (req.session.user.role !== "tutor") {
     return res.status(403).send("Only teacher accounts can access the Teacher Learning Hub.");
@@ -306,7 +306,7 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
 
 app.get("/teacher-learning-templates.html", async (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/register.html?next=%2Fteacher-learning-templates.html");
+    return res.redirect("/login.html?next=%2Fteacher-learning-templates.html");
   }
   if (req.session.user.role !== "tutor") {
     return res.status(403).send("Only teacher accounts can access Learning Templates.");
@@ -328,7 +328,7 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
 // Shared Learning Library: available to signed-in learners and teachers.
 app.get("/learning-library.html", (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/register.html?next=%2Flearning-library.html");
+    return res.redirect("/login.html?next=%2Flearning-library.html");
   }
   if (!["learner", "tutor"].includes(String(req.session.user.role || "").toLowerCase())) {
     return res.status(403).send("This page is available to learner and teacher accounts.");
@@ -342,7 +342,7 @@ app.get("/learning-library.html", (req, res) => {
 // Packages page: visitors must sign in before viewing membership options.
 app.get("/packages.html", (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/register.html?next=%2Fpackages.html");
+    return res.redirect("/login.html?next=%2Fpackages.html");
   }
 
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
