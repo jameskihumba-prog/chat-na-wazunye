@@ -1629,10 +1629,9 @@
       <p>Select a secure payment method for your Teach &amp; Earn package.</p>
       <div class="mpesa-summary">
         <strong id="choicePackageName">Selected package</strong>
-        <span id="choiceKesAmount">KES 0</span>
+        <span id="choicePackagePrice">USD $0.00</span>
       </div>
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
-      <p id="choiceUsdAmount" class="payment-choice-usd"></p>
       <p role="status" style="margin:12px 0;padding:12px;border-radius:10px;background:#fff8e9;border:1px solid #f0dfb9;color:#74551c;font-size:12px;line-height:1.6;text-align:center"><strong>M-Pesa temporarily unavailable.</strong><br>Please use PayPal or Debit/Credit Card to complete your package payment. We apologise for the inconvenience. If you need help, please use the <strong>Contact Support</strong> chat button on this page to message our support team.</p>
       <div class="mpesa-actions">
         <button type="button" id="chooseMpesa" hidden>Pay with M-Pesa</button>
@@ -1648,7 +1647,7 @@
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
       <h2 id="mpesaTitle">Pay securely with M-Pesa</h2>
       <p>Enter your M-Pesa number and approve the payment prompt on your phone.</p>
-      <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">KES 0</span></div>
+      <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
       <label class="mpesa-field-label" for="mpesaPhone">M-Pesa phone number</label>
       <input id="mpesaPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678" maxlength="16">
       <div class="mpesa-actions">
@@ -1693,7 +1692,7 @@
     let paypalConfig = null;
     let paypalSdkPromise = null;
     let activePaypalOrderId = null;
-    const packagePrices = { Basic: 100, Plus: 300, Premium: 600 };
+    const packagePrices = { Basic: "0.77", Plus: "2.31", Premium: "4.61" };
     const paypalPackagePrices = { Basic: "0.77", Plus: "2.31", Premium: "4.61" };
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -1810,10 +1809,8 @@
       if (!selectedPackage) return;
       closePackageDetails();
       document.getElementById("choicePackageName").textContent = selectedPackage + " package";
-      document.getElementById("choiceKesAmount").textContent =
-        "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
-      document.getElementById("choiceUsdAmount").textContent =
-        "PayPal checkout: USD $" + paypalPackagePrices[selectedPackage];
+      document.getElementById("choicePackagePrice").textContent =
+        "USD $" + Number(packagePrices[selectedPackage]).toFixed(2);
       const upgradeWarning = document.getElementById("packageUpgradeWarning");
       upgradeWarning.hidden = true;
       upgradeWarning.textContent = "";
@@ -1903,7 +1900,7 @@
       closePaymentChoiceModal();
       document.getElementById("mpesaPackageName").textContent = selectedPackage + " package";
       document.getElementById("mpesaAmount").textContent =
-        "KES " + packagePrices[selectedPackage].toLocaleString("en-KE");
+        "USD $" + Number(packagePrices[selectedPackage]).toFixed(2);
       document.getElementById("mpesaStatus").textContent = "";
       document.getElementById("mpesaStatus").className = "";
       document.getElementById("paymentCelebration").hidden = true;
