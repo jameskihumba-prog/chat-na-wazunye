@@ -882,89 +882,107 @@ app.post("/api/login", async (req, res) => {
 });
 
 // =====================================================
-// ONE-TIME ADMIN PASSWORD RECOVERY
-// Requires a private Render environment variable and a one-use DB lock.
+// EMAIL OTP ADMIN PASSWORD RECOVERY
+// Requires RESEND_API_KEY and ADMIN_RECOVERY_FROM in Render.
 // =====================================================
-
-app.post("/api/admin/recover-password", async (req, res) => {
+async function ensureAdminOtpTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS admin_email_recovery (
+      email TEXT PRIMARY KEY,
+      code_hash TEXT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      used_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+}
+app.post("/api/admin/recovery/request-code", async (req, res) => {
   const email = cleanText(req.body && req.body.email, 255).toLowerCase();
-  const recoveryCode = typeof (req.body && req.body.recoveryCode) === "string"
-    ? req.body.recoveryCode
-    : "";
-  const newPassword = typeof (req.body && req.body.newPassword) === "string"
-    ? req.body.newPassword
-    : "";
-  const adminEmails = String(process.env.ADMIN_EMAILS || "")
-    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-  const configuredCode = process.env.ADMIN_RECOVERY_CODE || "";
-
-  if (!configuredCode || Buffer.byteLength(configuredCode, "utf8") < 32) {
-    return res.status(503).json({ error: "Administrator recovery is not enabled. Contact the site owner." });
-  }
-  if (!email || !adminEmails.includes(email)) {
-    return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
-  }
-  if (newPassword.length < 12 || Buffer.byteLength(newPassword, "utf8") > 72) {
-    return res.status(400).json({ error: "Choose a password with at least 12 characters." });
-  }
-
-  const suppliedDigest = crypto.createHash("sha256").update(recoveryCode).digest();
-  const configuredDigest = crypto.createHash("sha256").update(configuredCode).digest();
-  const codeMatches = crypto.timingSafeEqual(suppliedDigest, configuredDigest);
-  const client = await pool.connect();
-
+  const adminEmails = String(process.env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  const apiKey = process.env.RESEND_API_KEY || "";
+  const from = process.env.ADMIN_RECOVERY_FROM || "";
+  if (!apiKey || !from) return res.status(503).json({ error: "Email recovery is not configured yet. Please contact the site owner." });
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Enter a valid administrator email address." });
   try {
-    await client.query("BEGIN");
-    await client.query(
-      "INSERT INTO admin_password_recovery (id) VALUES (1) ON CONFLICT (id) DO NOTHING"
-    );
-    const stateResult = await client.query(
-      "SELECT attempts, locked_until, used_at FROM admin_password_recovery WHERE id=1 FOR UPDATE"
-    );
-    const state = stateResult.rows[0];
-
-    if (state.used_at || (state.locked_until && new Date(state.locked_until) > new Date())) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
+    await ensureAdminOtpTable();
+    const admin = adminEmails.includes(email) ? await pool.query("SELECT id FROM users WHERE LOWER(email)=$1 LIMIT 1", [email]) : { rows: [] };
+    // Keep the response identical for unknown/non-admin addresses.
+    if (!admin.rows.length) return res.json({ message: "If this address belongs to the administrator, a verification code has been sent." });
+    const previous = await pool.query("SELECT last_sent_at FROM admin_email_recovery WHERE email=$1", [email]);
+    if (previous.rows.length && Date.now() - new Date(previous.rows[0].last_sent_at).getTime() < 60_000) {
+      return res.status(429).json({ error: "Please wait one minute before requesting another code." });
     }
-
-    if (!codeMatches) {
-      await client.query(
-        "UPDATE admin_password_recovery SET attempts=attempts+1, locked_until=CASE WHEN attempts+1 >= 5 THEN NOW()+INTERVAL '30 minutes' ELSE locked_until END WHERE id=1"
-      );
-      await client.query("COMMIT");
-      return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    const codeHash = crypto.createHash("sha256").update(email + ":" + code).digest("hex");
+    await pool.query(
+      `INSERT INTO admin_email_recovery(email,code_hash,expires_at,attempts,last_sent_at,used_at,created_at)
+       VALUES($1,$2,NOW()+INTERVAL '10 minutes',0,NOW(),NULL,NOW())
+       ON CONFLICT(email) DO UPDATE SET code_hash=EXCLUDED.code_hash,expires_at=EXCLUDED.expires_at,attempts=0,last_sent_at=NOW(),used_at=NULL,created_at=NOW()`,
+      [email, codeHash]
+    );
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: "Your Teach & Earn administrator verification code",
+        text: "Your administrator password reset code is " + code + ". It expires in 10 minutes. If you did not request this, ignore this email."
+      })
+    });
+    if (!sent.ok) {
+      const details = await sent.json().catch(() => ({}));
+      console.error("Admin recovery email provider error:", sent.status, details.message || details.name || "unknown");
+      await pool.query("DELETE FROM admin_email_recovery WHERE email=$1", [email]);
+      return res.status(502).json({ error: "The verification email could not be sent. Please check the email setup and try again." });
     }
-
-    const userResult = await client.query(
-      "SELECT id FROM users WHERE LOWER(email)=$1 FOR UPDATE",
-      [email]
-    );
-    if (!userResult.rows.length) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Recovery details are invalid or the recovery window has closed." });
-    }
-
-    const passwordHash = await bcrypt.hash(newPassword, 12);
-    await client.query(
-      "UPDATE users SET password_hash=$1 WHERE id=$2",
-      [passwordHash, userResult.rows[0].id]
-    );
-    await client.query(
-      "UPDATE admin_password_recovery SET used_at=NOW(), attempts=0, locked_until=NULL WHERE id=1"
-    );
-    await client.query(
-      "DELETE FROM user_sessions WHERE sess->'user'->>'email'=$1",
-      [email]
-    );
-    await client.query("COMMIT");
-    return res.json({ message: "Administrator password updated. You can now log in with your new password." });
+    return res.json({ message: "A six-digit verification code has been sent to your administrator email. It expires in 10 minutes." });
   } catch (error) {
-    try { await client.query("ROLLBACK"); } catch (rollbackError) {}
-    console.error("Administrator password recovery error:", error.message);
+    console.error("Admin recovery code request:", error.message);
+    return res.status(500).json({ error: "Unable to send a verification code right now." });
+  }
+});
+app.post("/api/admin/recovery/reset-password", async (req, res) => {
+  const email = cleanText(req.body && req.body.email, 255).toLowerCase();
+  const code = typeof (req.body && req.body.code) === "string" ? req.body.code.trim() : "";
+  const newPassword = typeof (req.body && req.body.newPassword) === "string" ? req.body.newPassword : "";
+  const adminEmails = String(process.env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (!email || !adminEmails.includes(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "The email or verification code is incorrect or expired." });
+  if (newPassword.length < 12 || Buffer.byteLength(newPassword, "utf8") > 72) return res.status(400).json({ error: "Choose a password with at least 12 characters." });
+  let client;
+  try {
+    await ensureAdminOtpTable();
+    client = await pool.connect();
+    await client.query("BEGIN");
+    const recovery = await client.query("SELECT * FROM admin_email_recovery WHERE email=$1 FOR UPDATE", [email]);
+    const row = recovery.rows[0];
+    const suppliedHash = crypto.createHash("sha256").update(email + ":" + code).digest("hex");
+    const valid = row && !row.used_at && new Date(row.expires_at) > new Date() && row.attempts < 5 &&
+      crypto.timingSafeEqual(Buffer.from(suppliedHash, "hex"), Buffer.from(row.code_hash, "hex"));
+    if (!valid) {
+      if (row && !row.used_at && new Date(row.expires_at) > new Date()) await client.query("UPDATE admin_email_recovery SET attempts=attempts+1 WHERE email=$1", [email]);
+      await client.query("COMMIT");
+      return res.status(400).json({ error: "The email or verification code is incorrect or expired." });
+    }
+    const user = await client.query("SELECT id FROM users WHERE LOWER(email)=$1 FOR UPDATE", [email]);
+    if (!user.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The email or verification code is incorrect or expired." });
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await client.query("UPDATE users SET password_hash=$1 WHERE id=$2", [passwordHash, user.rows[0].id]);
+    await client.query("UPDATE admin_email_recovery SET used_at=NOW(),code_hash='',attempts=5 WHERE email=$1", [email]);
+    await client.query("DELETE FROM user_sessions WHERE sess->'user'->>'email'=$1", [email]);
+    await client.query("COMMIT");
+    return res.json({ message: "Your administrator password has been reset. You can now log in with your new password." });
+  } catch (error) {
+    if (client) { try { await client.query("ROLLBACK"); } catch (_) {} }
+    console.error("Admin email password reset:", error.message);
     return res.status(500).json({ error: "Password recovery could not be completed. No changes were saved." });
   } finally {
-    client.release();
+    if (client) client.release();
   }
 });
 
