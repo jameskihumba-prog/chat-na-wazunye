@@ -407,7 +407,7 @@ router.get("/payments", async (req, res) => {
   try {
     const [lessonPayments, membershipPayments] = await Promise.all([
       pool.query("SELECT p.id,p.amount,p.currency,p.status,p.payment_reference,p.created_at,l.full_name AS learner_name,t.full_name AS tutor_name FROM payments p LEFT JOIN users l ON l.id=p.payer_id LEFT JOIN users t ON t.id=p.tutor_id ORDER BY p.created_at DESC LIMIT 300"),
-      pool.query("SELECT mp.id,mp.package_name,CASE WHEN mp.currency='USD' THEN mp.amount_usd ELSE mp.amount_kes END AS amount,mp.amount_kes,mp.amount_usd,mp.currency,mp.payment_provider,mp.phone,mp.status,mp.mpesa_receipt_number,mp.paypal_order_id,mp.paypal_capture_id,mp.created_at,mp.verified_at,u.full_name AS tutor_name,u.email AS tutor_email FROM membership_payments mp LEFT JOIN users u ON u.id=mp.tutor_id ORDER BY mp.created_at DESC LIMIT 300")
+      pool.query("SELECT mp.id,mp.package_name,CASE WHEN mp.currency='USD' THEN mp.amount_usd ELSE mp.amount_kes END AS amount,mp.amount_kes,mp.amount_usd,mp.currency,mp.payment_provider,mp.phone,mp.status,mp.mpesa_receipt_number,mp.manual_receipt_number,mp.manual_proof_text,mp.manual_submitted_at,mp.paypal_order_id,mp.paypal_capture_id,mp.created_at,mp.verified_at,u.full_name AS tutor_name,u.email AS tutor_email FROM membership_payments mp LEFT JOIN users u ON u.id=mp.tutor_id ORDER BY mp.created_at DESC LIMIT 300")
     ]);
     res.json({ lessonPayments: lessonPayments.rows, membershipPayments: membershipPayments.rows });
   } catch (error) { console.error("Admin payments:", error.message); res.status(500).json({ error: "Unable to load payment records." }); }
