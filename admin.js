@@ -255,9 +255,10 @@ router.get("/analytics/details", async (req, res) => {
       pool.query("SELECT path, viewed_at FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days' ORDER BY viewed_at DESC LIMIT 150")
     ]);
     const t = totals.rows[0];
+    const activeNow = (await pool.query("SELECT COUNT(*)::int AS n FROM website_visitors WHERE last_seen >= NOW()-INTERVAL '5 minutes'")).rows[0].n;
     res.set("Cache-Control", "no-store");
     res.json({ totals: unique ? { unique_total: (await pool.query("SELECT COUNT(*)::int AS n FROM website_visitors")).rows[0].n, unique_today: t.today, unique_7d: t.last7, unique_30d: t.last30 } : t,
-      daily: daily.rows, hourly: hourly.rows, recent: recent.rows });
+      activeNow, daily: daily.rows, hourly: hourly.rows, recent: recent.rows });
   } catch (error) {
     console.error("Admin analytics details:", error.message);
     res.status(500).json({ error: "Unable to load analytics details." });
