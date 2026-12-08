@@ -3247,6 +3247,9 @@ async function ensurePayPalColumns() {
 // =====================================================
 
 app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async (req, res) => {
+  return res.status(503).json({
+    error: "M-Pesa package payments are temporarily unavailable. Please use PayPal or Debit/Credit Card instead."
+  });
   let paymentId = null;
   try {
     configCheck();
