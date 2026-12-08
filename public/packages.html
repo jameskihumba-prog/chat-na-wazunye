@@ -904,6 +904,18 @@
     #mpesaPhone { display: block; width: 100%; min-height: 48px; border: 1px solid #cbd9d0; border-radius: 10px; padding: 12px 14px; font-size: 16px; outline: none; }
     #mpesaPhone:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(8,123,80,.12); }
     .mpesa-help { font-size: 11px !important; margin: 7px 0 0 !important; }
+    .payment-method-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:16px 0 12px; }
+    .payment-method-tabs button { min-height:48px; border:1px solid #d7e7dc; border-radius:12px; background:#f3f8f4; color:#315544; font-size:14px; font-weight:900; cursor:pointer; transition:background .18s,border-color .18s,transform .18s; }
+    .payment-method-tabs button:hover { border-color:var(--green); transform:translateY(-1px); }
+    .payment-method-tabs button:focus-visible { outline:3px solid #e7b64b; outline-offset:2px; }
+    .payment-method-tabs button:disabled { opacity:.55; cursor:wait; transform:none; }
+    .other-payment-panel { margin:12px 0; padding:15px; border:1px solid #d8e9de; border-radius:14px; background:linear-gradient(145deg,#f5fbf7,#fff); }
+    .other-payment-panel[hidden] { display:none !important; }
+    .other-payment-panel h3 { margin:0 0 11px; color:var(--dark); font-size:15px; }
+    .other-payment-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .other-payment-grid span { display:flex; align-items:center; min-height:38px; padding:8px 10px; border:1px solid #e1ece5; border-radius:9px; background:#fff; color:#315544; font-size:12px; font-weight:800; }
+    .other-payment-panel p { margin:12px 0 0; padding-top:10px; border-top:1px solid #e1ece5; font-size:11px; line-height:1.55; }
+    @media(max-width:380px){ .payment-method-tabs{gap:6px}.payment-method-tabs button{font-size:12px;min-height:44px}.other-payment-grid{grid-template-columns:1fr} }
     .mpesa-actions { display: flex; gap: 10px; margin-top: 20px; }
     .mpesa-actions button { flex: 1; min-height: 47px; border-radius: 10px; border: 0; cursor: pointer; font-weight: 800; }
     #mpesaCancel { background: #edf2ee; color: #405449; }
@@ -1628,19 +1640,26 @@
   <section class="mpesa-modal" id="paymentChoiceModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="paymentChoiceTitle">
       <button type="button" class="mpesa-close" id="paymentChoiceClose" aria-label="Close payment options">&times;</button>
-      <h2 id="paymentChoiceTitle">Choose how to pay</h2>
-      <p>Select a secure payment method for your Teach &amp; Earn package.</p>
+      <h2 id="paymentChoiceTitle">Payment</h2>
       <div class="mpesa-summary">
         <strong id="choicePackageName">Selected package</strong>
         <span id="choicePackagePrice">USD $0.00</span>
       </div>
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
-      <p role="status" style="margin:12px 0;padding:12px;border-radius:10px;background:#fff8e9;border:1px solid #f0dfb9;color:#74551c;font-size:12px;line-height:1.6;text-align:center"><strong>Manual M-Pesa is available.</strong><br>Pay directly using Buy Goods Till <strong>1990871</strong>. Basic: KES 100 · Plus: KES 300 · Premium: KES 600. No account number is required. Your package activates only after we verify the payment.</p>
-      <div class="mpesa-actions">
-        <button type="button" id="choosePayPal" disabled>1. Pay with PayPal</button>
-        <button type="button" id="chooseMpesa">2. Pay with M-Pesa</button>
-        <button type="button" id="chooseOtherPayment">3. Other payment methods</button>
+      <div class="payment-method-tabs" role="group" aria-label="Payment methods">
+        <button type="button" id="choosePayPal" disabled>PayPal</button>
+        <button type="button" id="chooseMpesa">M-Pesa</button>
+        <button type="button" id="chooseOtherPayment" aria-expanded="false" aria-controls="otherPaymentPanel">Other</button>
       </div>
+      <section id="otherPaymentPanel" class="other-payment-panel" hidden>
+        <h3>Other payment methods</h3>
+        <div class="other-payment-grid">
+          <span>Wise</span><span>Payoneer</span><span>Skrill</span>
+          <span>Bank transfer</span><span>International mobile money</span>
+          <span>Bitcoin</span><span>USDT (TRC20)</span><span>USDT (ERC20)</span><span>USDC</span>
+        </div>
+        <p>Contact James through Support messages to confirm which options are available for your package payment and receive instructions.</p>
+      </section>
       <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
     </div>
   </section>
@@ -1649,7 +1668,7 @@
   <section class="mpesa-modal" id="mpesaModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
-      <h2 id="mpesaTitle">Pay securely with M-Pesa</h2>
+      <h2 id="mpesaTitle">M-Pesa</h2>
       <p>Pay manually using M-PESA Buy Goods. No phone prompt or account number is required.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
       <div id="mpesaInstructions" class="package-upgrade-warning"><strong>Local Teach &amp; Earn support agent: James</strong><br><br>Please find your local Teach &amp; Earn support agent in your region and make your package payment.<br>After paying, paste the full M-Pesa confirmation message here for verification.<br>Your package will be activated after the payment is confirmed.</div>
@@ -1669,7 +1688,7 @@
   <section class="mpesa-modal" id="paypalModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="paypalTitle">
       <button type="button" class="mpesa-close" id="paypalClose" aria-label="Close PayPal checkout">&times;</button>
-      <h2 id="paypalTitle">Pay securely with PayPal</h2>
+      <h2 id="paypalTitle">PayPal</h2>
       <p>Complete your package payment in the secure PayPal window.</p>
       <div class="mpesa-summary">
         <strong id="paypalPackageName">Selected package</strong>
@@ -1723,8 +1742,13 @@
       document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
       document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
       document.getElementById("chooseOtherPayment").addEventListener("click", function () {
-        document.getElementById("paymentChoiceStatus").textContent =
-          "For other payment methods, please contact your local Teach & Earn support agent through Support messages. They will guide you on the available options in your region.";
+        const panel = document.getElementById("otherPaymentPanel");
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        this.setAttribute("aria-expanded", String(opening));
+        document.getElementById("paymentChoiceStatus").textContent = opening
+          ? "Contact James through Support messages for package payment instructions."
+          : "Choose a payment method.";
       });
       document.getElementById("paymentChoiceClose").addEventListener("click", closePaymentChoiceModal);
       document.getElementById("paypalClose").addEventListener("click", closePayPalModal);
