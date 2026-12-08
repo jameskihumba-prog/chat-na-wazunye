@@ -242,6 +242,8 @@ router.get("/analytics", async (req, res) => {
       "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
       "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
       "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
+      "CREATE TABLE IF NOT EXISTS payment_method_clicks (id BIGSERIAL PRIMARY KEY, method TEXT NOT NULL, clicked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+      "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC)"
       "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
     );
     const [registrations, requests, revenue, countries, languages, visitTotals, visitsByDay, popularPages, visitorTotals, visitorsByDay] = await Promise.all([
@@ -262,7 +264,10 @@ router.get("/analytics", async (req, res) => {
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(DISTINCT v.visitor_id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day")
     ]);
     res.set("Cache-Control", "no-store");
-    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows, visitors: visitorTotals.rows[0], visitorsByDay: visitorsByDay.rows });
+    const paymentMethodClicks = await pool.query(
+      "SELECT method AS label, COUNT(*)::int AS count FROM payment_method_clicks WHERE clicked_at >= NOW()-INTERVAL '30 days' GROUP BY method ORDER BY count DESC, method ASC"
+    );
+    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows, visitors: visitorTotals.rows[0], visitorsByDay: visitorsByDay.rows, paymentMethodClicks: paymentMethodClicks.rows });
   } catch (error) {
     console.error("Admin analytics:", error.message);
     res.status(500).json({ error: "Unable to load analytics." });
