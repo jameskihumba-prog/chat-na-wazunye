@@ -1575,8 +1575,8 @@
     <!-- PAYMENT INFORMATION -->
     <section class="payment-note">
       <strong>Membership and Payment Information</strong>
-      Package prices are listed in USD. Pay with PayPal in USD or M-Pesa in the local KES equivalent.
-      where PayPal is enabled. A paid membership is activated only after
+      Package prices are listed in USD. PayPal and Debit/Credit Card are currently the available package payment methods.
+      M-Pesa is temporarily unavailable while we improve the service. A paid membership is activated only after
       the payment provider verifies that the payment was completed.
 
       <br>
@@ -1633,8 +1633,9 @@
       </div>
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
       <p id="choiceUsdAmount" class="payment-choice-usd"></p>
+      <p role="status" style="margin:12px 0;padding:12px;border-radius:10px;background:#fff8e9;border:1px solid #f0dfb9;color:#74551c;font-size:12px;line-height:1.6;text-align:center"><strong>M-Pesa temporarily unavailable.</strong><br>Please use PayPal or Debit/Credit Card to complete your package payment. We apologise for the inconvenience.</p>
       <div class="mpesa-actions">
-        <button type="button" id="chooseMpesa">Pay with M-Pesa</button>
+        <button type="button" id="chooseMpesa" hidden>Pay with M-Pesa</button>
         <button type="button" id="choosePayPal" disabled>Pay with PayPal</button>
       </div>
       <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
@@ -1847,11 +1848,11 @@
         await loadPayPalConfig();
         document.getElementById("choosePayPal").disabled = false;
         document.getElementById("paymentChoiceStatus").textContent =
-          "Choose M-Pesa in KES or PayPal in USD.";
+          "M-Pesa is temporarily unavailable. Please continue with PayPal or Debit/Credit Card.";
       } catch (error) {
         document.getElementById("choosePayPal").disabled = true;
         document.getElementById("paymentChoiceStatus").textContent =
-          "PayPal is not configured yet. You can still pay with M-Pesa.";
+          "PayPal is temporarily unavailable. Please try again later or contact support. M-Pesa is also temporarily unavailable.";
       }
     }
 
