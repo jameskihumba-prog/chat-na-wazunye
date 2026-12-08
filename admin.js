@@ -250,15 +250,19 @@ router.get("/analytics/details", async (req, res) => {
         "FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) " +
         "LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT TO_CHAR(h.hour,'Mon DD HH24:00') AS day, " + metric + "::int AS count " +
-        "FROM generate_series(date_trunc('hour',NOW())-INTERVAL '47 hours',date_trunc('hour',NOW()),INTERVAL '1 hour') h(hour) " +
-        "LEFT JOIN website_page_views v ON date_trunc('hour',v.viewed_at)=h.hour GROUP BY h.hour ORDER BY h.hour"),
+        "FROM generate_series(date_trunc('hour',NOW() AT TIME ZONE 'Africa/Nairobi')-INTERVAL '47 hours',date_trunc('hour',NOW() AT TIME ZONE 'Africa/Nairobi'),INTERVAL '1 hour') h(hour) " +
+        "LEFT JOIN website_page_views v ON date_trunc('hour',v.viewed_at AT TIME ZONE 'Africa/Nairobi')=h.hour GROUP BY h.hour ORDER BY h.hour"),
       pool.query("SELECT path, viewed_at FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days' ORDER BY viewed_at DESC LIMIT 150")
     ]);
     const t = totals.rows[0];
-    const activeNow = (await pool.query("SELECT COUNT(*)::int AS n FROM website_visitors WHERE last_seen >= NOW()-INTERVAL '5 minutes'")).rows[0].n;
+    const [activeNowResult,hourlyUsersResult] = await Promise.all([
+      pool.query("SELECT COUNT(*)::int AS n FROM website_visitors WHERE last_seen >= NOW()-INTERVAL '5 minutes'"),
+      pool.query("SELECT TO_CHAR(hour_start,'Mon DD HH24:00') AS day, COUNT(DISTINCT user_id) FILTER (WHERE role='learner')::int AS learners, COUNT(DISTINCT user_id) FILTER (WHERE role='tutor')::int AS teachers, COUNT(DISTINCT user_id)::int AS total FROM website_hourly_user_activity WHERE hour_start >= date_trunc('hour',NOW() AT TIME ZONE 'Africa/Nairobi')-INTERVAL '47 hours' GROUP BY hour_start ORDER BY hour_start")
+    ]);
+    const activeNow = activeNowResult.rows[0].n;
     res.set("Cache-Control", "no-store");
     res.json({ totals: unique ? { unique_total: (await pool.query("SELECT COUNT(*)::int AS n FROM website_visitors")).rows[0].n, unique_today: t.today, unique_7d: t.last7, unique_30d: t.last30 } : t,
-      activeNow, daily: daily.rows, hourly: hourly.rows, recent: recent.rows });
+      activeNow, daily: daily.rows, hourly: hourly.rows, hourlyUsers: hourlyUsersResult.rows, recent: recent.rows });
   } catch (error) {
     console.error("Admin analytics details:", error.message);
     res.status(500).json({ error: "Unable to load analytics details." });
