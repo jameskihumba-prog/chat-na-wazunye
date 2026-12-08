@@ -357,6 +357,9 @@ app.get("/packages.html", (req, res) => {
 app.get("/", (req, res) => res.redirect(302, "/register.html"));
 app.get("/index.html", (req, res) => res.redirect(302, "/register.html"));
 
+app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
+app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
+
 app.use(express.static(path.join(__dirname, "public")));
 
 // =====================================================
