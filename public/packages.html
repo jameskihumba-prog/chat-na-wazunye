@@ -909,6 +909,11 @@
     #mpesaCancel { background: #edf2ee; color: #405449; }
     #mpesaPay { background: var(--green); color: white; }
     #mpesaPay:disabled { opacity: .6; cursor: wait; }
+    .mpesa-copy-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0; padding:12px; border:1px solid #dce9e0; border-radius:10px; background:#f7fbf8; }
+    .mpesa-copy-row > div { display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .mpesa-copy-label { font-size:11px; color:#52645a; }
+    .mpesa-copy-row strong { font-size:17px; color:#06452f; letter-spacing:.3px; }
+    .mpesa-copy-row button { border:0; border-radius:8px; padding:10px 12px; background:#087b50; color:#fff; font-weight:800; cursor:pointer; white-space:nowrap; }
     #mpesaStatus { min-height: 20px; margin: 13px 0 0; font-size: 12px; text-align: center; color: var(--dark); }
     #mpesaStatus.error { color: #a12b2b; }
     #mpesaStatus.success { color: #087b50; font-weight: 800; }
@@ -1648,7 +1653,10 @@
       <h2 id="mpesaTitle">Pay securely with M-Pesa</h2>
       <p>Pay manually using M-PESA Buy Goods. No phone prompt or account number is required.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
-      <div id="mpesaInstructions" class="package-upgrade-warning">M-Pesa automated payments are currently unavailable. You can still pay manually using Buy Goods Till 1990871. We will send the payment instructions to your Teach &amp; Earn support chat. Your package activates only after an administrator verifies your payment.</div><label class="mpesa-field-label" for="mpesaReceipt">M-Pesa transaction code</label><input id="mpesaReceipt" type="text" maxlength="20" placeholder="Transaction code"><label class="mpesa-field-label" for="mpesaProofText">M-Pesa confirmation message</label><textarea id="mpesaProofText" rows="4" maxlength="2000" placeholder="Paste the full M-Pesa confirmation message"></textarea>
+      <div id="mpesaInstructions" class="package-upgrade-warning">Automated M-Pesa payments are currently unavailable. Please check your Teach &amp; Earn Support messages for your payment details and instructions. After paying, paste your M-Pesa confirmation message below. Your package will be activated after payment verification.</div>
+      <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Buy Goods Till number</span><strong id="mpesaTillValue">1990871</strong></div><button type="button" id="copyMpesaTill">Copy Till number</button></div>
+      <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Amount to pay</span><strong id="mpesaAmountKes">KES —</strong></div><button type="button" id="copyMpesaAmount">Copy amount</button></div>
+      <label class="mpesa-field-label" for="mpesaProofText">Paste the M-Pesa confirmation message</label><textarea id="mpesaProofText" rows="5" maxlength="2000" placeholder="Paste the full M-Pesa confirmation SMS here"></textarea>
       <div class="mpesa-actions">
         <button type="button" id="mpesaCancel">Cancel</button>
         <button type="button" id="mpesaPay">Send payment instructions</button>
@@ -1710,6 +1718,8 @@
       }
 
       document.getElementById("mpesaPay").addEventListener("click", startMpesaPayment);
+      document.getElementById("copyMpesaTill").addEventListener("click", function () { copyMpesaValue("1990871", "Till number copied."); });
+      document.getElementById("copyMpesaAmount").addEventListener("click", function () { copyMpesaValue(document.getElementById("mpesaAmountKes").dataset.amount || "", "Amount copied."); });
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
       document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
       document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
@@ -1901,8 +1911,9 @@
       document.getElementById("mpesaStatus").textContent = "";
       document.getElementById("mpesaStatus").className = "";
       document.getElementById("paymentCelebration").hidden = true;
-      document.getElementById("mpesaReceipt").value = "";
       document.getElementById("mpesaProofText").value = "";
+      document.getElementById("mpesaAmountKes").textContent = "KES —";
+      document.getElementById("mpesaAmountKes").dataset.amount = "";
       button.disabled = true;
       button.textContent = "Preparing manual payment…";
       button.dataset.paymentId = "";
@@ -1924,9 +1935,10 @@
         button.dataset.paymentId = String(data.paymentId);
         button.dataset.proofMode = "true";
         button.textContent = "Submit M-Pesa confirmation";
+        document.getElementById("mpesaAmountKes").textContent = "KES " + Number(data.amount).toLocaleString("en-KE");
+        document.getElementById("mpesaAmountKes").dataset.amount = String(data.amount);
         document.getElementById("mpesaInstructions").textContent =
-          "M-Pesa automated payments are unavailable. Pay KES " + data.amount +
-          " using Buy Goods Till 1990871. No account number is required. Instructions have been sent automatically to your Teach & Earn support chat. Paste the transaction code and full confirmation message below. Your package remains pending until an administrator verifies payment.";
+          "Please check your Teach & Earn Support messages for your payment details. After paying, paste the M-Pesa confirmation message below. Your package remains pending until an administrator verifies payment.";
         setMpesaStatus("Payment instructions have been sent automatically to your support chat.", "success");
       } catch (error) {
         setMpesaStatus(error.message || "Unable to send payment instructions.", "error");
@@ -2062,6 +2074,23 @@
       return /^254[17]\d{8}$/.test(phone) ? phone : null;
     }
 
+    async function copyMpesaValue(value, successMessage) {
+      if (!value) { setMpesaStatus("Payment amount is not ready yet. Please wait a moment.", "error"); return; }
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+        else {
+          const field = document.createElement("textarea");
+          field.value = value; field.style.position = "fixed"; field.style.opacity = "0";
+          document.body.appendChild(field); field.select();
+          const copied = document.execCommand("copy"); field.remove();
+          if (!copied) throw new Error("Copy unavailable");
+        }
+        setMpesaStatus(successMessage, "success");
+      } catch (error) {
+        setMpesaStatus("Copy was unavailable. Please select and copy the value manually.", "error");
+      }
+    }
+
     function setMpesaStatus(text, type) {
       const status = document.getElementById("mpesaStatus");
       status.textContent = text;
@@ -2077,11 +2106,9 @@
       }
       checkoutInProgress=true;button.disabled=true;
       try{
-        const receipt=document.getElementById("mpesaReceipt").value.trim().toUpperCase();
         const proofText=document.getElementById("mpesaProofText").value.trim();
-        if(!receipt){setMpesaStatus("Enter the M-Pesa transaction code.","error");return;}
         if(!proofText){setMpesaStatus("Paste the M-Pesa confirmation message.","error");return;}
-        const r=await fetch("/api/membership/mpesa/submit-proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({paymentId:Number(button.dataset.paymentId),receiptNumber:receipt,proofText})});
+        const r=await fetch("/api/membership/mpesa/submit-proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({paymentId:Number(button.dataset.paymentId),proofText})});
         const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to submit confirmation.");
         setMpesaStatus(d.message,"success");button.textContent="Confirmation submitted";document.getElementById("paymentCelebration").hidden=false;document.getElementById("paymentCelebration").textContent="✓ M-Pesa confirmation received. Your package is awaiting administrator verification.";
       }catch(e){setMpesaStatus(e.message||"Unable to submit confirmation.","error");}
