@@ -81,6 +81,8 @@
   }
 
   function addSupportWidget() {
+    // Keep the registration screen focused on account creation; support remains available elsewhere.
+    if (window.location.pathname === "/register.html") return;
     if (document.getElementById("te-support-widget")) return;
     const style = document.createElement("style");
     style.textContent = `
