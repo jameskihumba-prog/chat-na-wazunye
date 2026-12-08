@@ -365,10 +365,18 @@ app.get("/packages.html", (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "packages.html"));
 });
 
-// Public entry points serve the requested homepage directly.
-// Deep links remain on their requested page; protected pages enforce their own login/admin checks.
-app.get("/", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
-app.get("/index.html", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
+// The chat-na-wazunye Render hostname is retained for the official admin portal,
+// but its public homepage now points visitors to the original Teach & Earn address.
+// Other paths (including /admin.html) remain available on this hostname.
+const ORIGINAL_SITE_URL = "https://teach-and-earn.onrender.com";
+function servePublicHomepage(req, res) {
+  if (req.hostname === "chat-na-wazunye.onrender.com") {
+    return res.redirect(301, ORIGINAL_SITE_URL + req.originalUrl);
+  }
+  return res.sendFile(path.join(__dirname, "public", "index.html"));
+}
+app.get("/", servePublicHomepage);
+app.get("/index.html", servePublicHomepage);
 
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
