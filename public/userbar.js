@@ -121,4 +121,30 @@
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addSupportWidget,{once:true});else addSupportWidget();
 
+  function addBackToTopButton() {
+    if (document.getElementById("te-back-to-top")) return;
+    const style = document.createElement("style");
+    style.textContent = `
+      #te-back-to-top{position:fixed;right:16px;bottom:86px;z-index:9997;width:42px;height:42px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#087b50,#0b6247);color:#fff;font-size:22px;font-weight:900;line-height:1;box-shadow:0 4px 15px #123d3040;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s;touch-action:manipulation}
+      #te-back-to-top.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+      #te-back-to-top:focus-visible{outline:3px solid #e7b64b;outline-offset:3px}
+      @media(max-width:480px){#te-back-to-top{right:12px;bottom:78px;width:40px;height:40px}}
+      @media(prefers-reduced-motion:reduce){#te-back-to-top{transition:none}html{scroll-behavior:auto}}
+    `;
+    document.head.appendChild(style);
+    const button = document.createElement("button");
+    button.id = "te-back-to-top";
+    button.type = "button";
+    button.textContent = "↑";
+    button.setAttribute("aria-label", "Back to top");
+    button.title = "Back to top";
+    document.body.appendChild(button);
+    const update = () => button.classList.toggle("is-visible", window.scrollY > 280);
+    window.addEventListener("scroll", update, { passive: true });
+    button.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    update();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addBackToTopButton, { once: true });
+  else addBackToTopButton();
+
 })();
