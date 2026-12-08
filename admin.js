@@ -241,7 +241,7 @@ router.get("/analytics/details", async (req, res) => {
     const unique = type === "unique";
     const metric = unique ? "COUNT(DISTINCT visitor_id)" : "COUNT(*)";
     const [totals, daily, hourly, recent] = await Promise.all([
-      pool.query("SELECT " + metric + "::int AS total, " +
+      pool.query("SELECT COUNT(*)::int AS total, " +
         "COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, " +
         "COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, " +
         "COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 " +
