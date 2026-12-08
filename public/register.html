@@ -484,7 +484,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     Already have an account? <a href="/login.html">Log in</a>
   </div>
 
-  <a href="/" class="back">← Back to homepage</a>
+  
 
 </div>
 
@@ -531,7 +531,7 @@ if (requestedNext) {
 
     if (
       destination.origin === window.location.origin &&
-      destination.pathname === "/packages.html"
+      ["/packages.html", "/admin.html"].includes(destination.pathname)
     ) {
       safeNext =
         destination.pathname +
