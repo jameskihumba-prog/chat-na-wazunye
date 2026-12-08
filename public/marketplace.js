@@ -1029,10 +1029,34 @@
           ? data.practiceProfiles.slice()
           : [];
 
-        // Preferred languages appear first.
+        // Keep priority-language groups first, but shuffle profiles within
+        // each group so visitors see different demo accounts after refresh.
+        // This changes display order only; it does not modify or duplicate data.
         profiles.sort(function (a, b) {
           return languageRank(a) - languageRank(b);
         });
+
+        for (let start = 0; start < profiles.length;) {
+          const rank = languageRank(profiles[start]);
+          let end = start + 1;
+
+          while (
+            end < profiles.length &&
+            languageRank(profiles[end]) === rank
+          ) {
+            end++;
+          }
+
+          // Fisher-Yates shuffle within this language-priority group.
+          for (let i = end - 1; i > start; i--) {
+            const j = start + Math.floor(Math.random() * (i - start + 1));
+            const temporary = profiles[i];
+            profiles[i] = profiles[j];
+            profiles[j] = temporary;
+          }
+
+          start = end;
+        }
 
         if (profiles.length === 0) {
           grid.appendChild(
