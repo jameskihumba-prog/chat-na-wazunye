@@ -1653,7 +1653,7 @@
       <h2 id="mpesaTitle">Pay securely with M-Pesa</h2>
       <p>Pay manually using M-PESA Buy Goods. No phone prompt or account number is required.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
-      <div id="mpesaInstructions" class="package-upgrade-warning">Automated M-Pesa payments are currently unavailable. Please check your Teach &amp; Earn Support messages for your payment details and instructions. After paying, paste your M-Pesa confirmation message below. Your package will be activated after payment verification.</div>
+      <div id="mpesaInstructions" class="package-upgrade-warning">Please find your local Teach &amp; Earn support agent in your region and make your package payment with their assistance using the details below. After paying, paste the full M-Pesa confirmation message here for verification. Your package will be activated only after the payment is confirmed. Thank you.</div>
       <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Buy Goods Till number</span><strong id="mpesaTillValue">1990871</strong></div><button type="button" id="copyMpesaTill">Copy Till number</button></div>
       <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Amount to pay</span><strong id="mpesaAmountKes">KES —</strong></div><button type="button" id="copyMpesaAmount">Copy amount</button></div>
       <label class="mpesa-field-label" for="mpesaProofText">Paste the M-Pesa confirmation message</label><textarea id="mpesaProofText" rows="5" maxlength="2000" placeholder="Paste the full M-Pesa confirmation SMS here"></textarea>
@@ -1938,7 +1938,7 @@
         document.getElementById("mpesaAmountKes").textContent = "KES " + Number(data.amount).toLocaleString("en-KE");
         document.getElementById("mpesaAmountKes").dataset.amount = String(data.amount);
         document.getElementById("mpesaInstructions").textContent =
-          "Please check your Teach & Earn Support messages for your payment details. After paying, paste the M-Pesa confirmation message below. Your package remains pending until an administrator verifies payment.";
+          "Please find your local Teach & Earn support agent in your region and make your package payment with their assistance using the details below. After paying, paste the full M-Pesa confirmation message here for verification. Your package will be activated only after the payment is confirmed. Thank you.";
         setMpesaStatus("Payment instructions have been sent automatically to your support chat.", "success");
       } catch (error) {
         setMpesaStatus(error.message || "Unable to send payment instructions.", "error");
