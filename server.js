@@ -53,6 +53,20 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Forward browser page requests from the legacy Render hostname to the current site.
+// API requests (including payment callbacks) stay on the host that received them.
+app.use((req, res, next) => {
+  const host = String(req.get("host") || "").split(":")[0].toLowerCase();
+  if (
+    host === "teach-and-earn.onrender.com" &&
+    (req.method === "GET" || req.method === "HEAD") &&
+    !String(req.path || "").startsWith("/api/")
+  ) {
+    return res.redirect(301, "https://chat-na-wazunye.onrender.com" + req.originalUrl);
+  }
+  return next();
+});
+
 app.use(session({
   name: "teachEarn.sid",
   store: new PgSession({
