@@ -344,11 +344,13 @@ app.get("/packages.html", (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "packages.html"));
 });
 
-app.use(express.static(path.join(__dirname, "public")));
+// Public entry point: the old marketing homepage is no longer served.
+// Shared website links always begin at account registration; existing users
+// can choose Log in from that page.
+app.get("/", (req, res) => res.redirect(302, "/register.html"));
+app.get("/index.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
+app.use(express.static(path.join(__dirname, "public")));
 
 // =====================================================
 // GENERAL HELPERS
