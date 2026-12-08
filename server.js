@@ -97,7 +97,11 @@ app.use((req, res, next) => {
   try { suppliedToken = cookieMatch ? decodeURIComponent(cookieMatch[1]) : ""; } catch (_) {}
   if (!suppliedToken || !req.session.deviceHash ||
       !crypto.timingSafeEqual(Buffer.from(hashDeviceToken(suppliedToken)), Buffer.from(req.session.deviceHash))) {
-    return req.session.destroy((error) => {
+    // Remove the authentication data but keep the request's session object
+    // available to downstream middleware and routes for this request.
+    req.session.user = null;
+    delete req.session.deviceHash;
+    return req.session.save((error) => {
       if (error) console.error("Untrusted browser session cleanup:", error.message);
       res.clearCookie("teachEarn.sid", { httpOnly: true, secure: true, sameSite: "lax", path: "/" });
       res.clearCookie(DEVICE_COOKIE, { httpOnly: true, secure: true, sameSite: "lax", path: "/" });
