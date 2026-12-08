@@ -234,6 +234,36 @@ router.get("/overview", async (req, res) => {
   }
 });
 
+router.get("/analytics/details", async (req, res) => {
+  try {
+    const type = String(req.query.type || "");
+    if (!["visits", "unique"].includes(type)) return res.status(400).json({ error: "Choose visits or unique." });
+    const unique = type === "unique";
+    const metric = unique ? "COUNT(DISTINCT visitor_id)" : "COUNT(*)";
+    const [totals, daily, hourly, recent] = await Promise.all([
+      pool.query("SELECT " + metric + "::int AS total, " +
+        "COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, " +
+        "COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, " +
+        "COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 " +
+        "FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '365 days'"),
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, " + metric + "::int AS count " +
+        "FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) " +
+        "LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+      pool.query("SELECT TO_CHAR(h.hour,'Mon DD HH24:00') AS day, " + metric + "::int AS count " +
+        "FROM generate_series(date_trunc('hour',NOW())-INTERVAL '47 hours',date_trunc('hour',NOW()),INTERVAL '1 hour') h(hour) " +
+        "LEFT JOIN website_page_views v ON date_trunc('hour',v.viewed_at)=h.hour GROUP BY h.hour ORDER BY h.hour"),
+      pool.query("SELECT path, viewed_at FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days' ORDER BY viewed_at DESC LIMIT 150")
+    ]);
+    const t = totals.rows[0];
+    res.set("Cache-Control", "no-store");
+    res.json({ totals: unique ? { unique_total: (await pool.query("SELECT COUNT(*)::int AS n FROM website_visitors")).rows[0].n, unique_today: t.today, unique_7d: t.last7, unique_30d: t.last30 } : t,
+      daily: daily.rows, hourly: hourly.rows, recent: recent.rows });
+  } catch (error) {
+    console.error("Admin analytics details:", error.message);
+    res.status(500).json({ error: "Unable to load analytics details." });
+  }
+});
+
 router.get("/analytics", async (req, res) => {
   try {
     await pool.query(
