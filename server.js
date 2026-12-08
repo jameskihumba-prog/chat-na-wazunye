@@ -93,7 +93,7 @@ function hashDeviceToken(token) {
 app.use((req, res, next) => {
   if (!req.session || !req.session.user) return next();
     let suppliedToken = "";
-  const cookieMatch = String(req.headers.cookie || "").match(/(?:^|;\\s*)teachEarn\\.device=([^;]+)/);
+  const cookieMatch = String(req.headers.cookie || "").match(/(?:^|;\s*)teachEarn\.device=([^;]+)/);
   try { suppliedToken = cookieMatch ? decodeURIComponent(cookieMatch[1]) : ""; } catch (_) {}
   if (!suppliedToken || !req.session.deviceHash ||
       !crypto.timingSafeEqual(Buffer.from(hashDeviceToken(suppliedToken)), Buffer.from(req.session.deviceHash))) {
