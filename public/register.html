@@ -1,501 +1,38 @@
-
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Create Account | Teach & Earn</title>
-
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Join Teach & Earn</title>
 <style>
-:root {
-  --green: #087b50;
-  --dark: #06452f;
-  --light: #eaf7f0;
-  --gold: #e7b64b;
-  --text: #18372b;
-  --muted: #718078;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: Arial, sans-serif;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #06452f, #0b9863);
-  padding: 25px 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.container {
-  width: 100%;
-  max-width: 560px;
-  background: white;
-  padding: 38px;
-  border-radius: 20px;
-  box-shadow: 0 20px 55px rgba(0,0,0,.2);
-}
-
-.logo {
-  text-align: center;
-  color: var(--green);
-  font-size: 27px;
-  font-weight: 800;
-  margin-bottom: 8px;
-}
-
-.logo span { color: var(--gold); }
-
-.subtitle {
-  text-align: center;
-  color: var(--muted);
-  margin-bottom: 28px;
-  font-size: 14px;
-}
-
-h2 {
-  color: var(--dark);
-  font-size: 23px;
-  margin-bottom: 7px;
-}
-
-.intro {
-  color: var(--muted);
-  font-size: 14px;
-  margin-bottom: 23px;
-}
-
-label {
-  display: block;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  margin-bottom: 7px;
-}
-
-input, select {
-  width: 100%;
-  padding: 13px 14px;
-  border: 1px solid #dce7df;
-  border-radius: 9px;
-  font-size: 15px;
-  outline: none;
-  background: #fbfdfb;
-  margin-bottom: 17px;
-}
-
-input:focus, select:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(8,123,80,.1);
-}
-
-.role-box {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 19px;
-}
-
-.role-option {
-  border: 1px solid #dce7df;
-  border-radius: 10px;
-  padding: 14px;
-  cursor: pointer;
-  text-align: center;
-  background: #fbfdfb;
-}
-
-.role-option:has(input:checked) {
-  border: 2px solid var(--green);
-  background: var(--light);
-}
-
-.role-option input {
-  width: auto;
-  margin: 0 5px 0 0;
-}
-.role-option.is-inactive {
-  opacity: .58;
-  background: #f1f4f2;
-  border-style: dashed;
-  cursor: not-allowed;
-}
-.role-option.is-inactive label {
-  cursor: not-allowed;
-}
-.role-option .role-status {
-  display: block;
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.role-option label {
-  display: inline;
-  cursor: pointer;
-}
-
-.password-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 20px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.password-toggle input {
-  width: auto;
-  margin: 0;
-  cursor: pointer;
-}
-
-.password-field { position: relative; }
-.password-field input { padding-right: 52px; }
-button.password-eye {
-  position: absolute;
-  top: 5px;
-  right: 7px;
-  width: 40px;
-  min-height: 39px;
-  padding: 6px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #087b50;
-  box-shadow: none;
-  font-size: 19px;
-  line-height: 1;
-}
-button.password-eye:hover {
-  transform: none;
-  background: #eaf7f0;
-  box-shadow: none;
-}
-
-button {
-  width: 100%;
-  border: none;
-  padding: 15px;
-  border-radius: 10px;
-  background: var(--green);
-  color: white;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: .2s;
-}
-
-
-.language-picker{margin:-7px 0 17px;padding:10px;border:1px solid #dce7df;border-radius:10px;background:#fbfdfb}
-.language-picker input[type="search"]{width:100%;padding:11px;margin:0;border:1px solid #dce7df;border-radius:8px;font:inherit;background:white}
-.language-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:180px;overflow-y:auto;margin-top:8px}
-.language-option{display:flex;align-items:center;gap:6px;min-width:0;padding:6px;border:1px solid #edf1ee;border-radius:7px;background:white;font-size:11px;font-weight:400;cursor:pointer}
-.language-option input{width:auto;margin:0;accent-color:var(--green)}
-.language-option span{overflow-wrap:anywhere}
-.language-option:has(input:checked){background:var(--light);border-color:#b9dfc8}
-.language-selected{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-.language-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 8px;border-radius:20px;background:#e6f4eb;color:var(--dark);font-size:11px;overflow-wrap:anywhere}
-.language-chip button{width:auto;padding:0;border:0;background:transparent;color:var(--green);font-size:16px;line-height:1;cursor:pointer}
-.language-empty{grid-column:1/-1;padding:8px;color:var(--muted);font-size:11px}
-.language-picker-note,.language-status{display:block;margin-top:7px;color:var(--muted);font-size:11px}
-.button-secondary{width:auto;margin-top:8px;padding:7px 10px;background:#e8f4ec;color:var(--green);font-size:12px}
-
-.country-picker{margin:-7px 0 17px;padding:10px;border:1px solid #dce7df;border-radius:10px;background:#fbfdfb}
-.country-picker input[type="search"]{width:100%;padding:11px;margin:0;border:1px solid #dce7df;border-radius:8px;font:inherit;background:white}
-.country-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:180px;overflow-y:auto;margin-top:8px}
-.country-option{width:100%;padding:8px;text-align:left;border:1px solid #edf1ee;border-radius:7px;background:white;color:var(--text);font-size:12px;font-weight:400}
-.country-option[aria-pressed="true"]{background:var(--light);border-color:#b9dfc8;color:var(--dark)}
-.country-empty,.country-status{display:block;padding:7px;color:var(--muted);font-size:11px}
-
-
-button:hover {
-  background: var(--dark);
-  transform: translateY(-2px);
-}
-
-button:disabled {
-  opacity: .65;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.message {
-  margin-top: 15px;
-  font-size: 14px;
-  text-align: center;
-}
-
-.login-link {
-  text-align: center;
-  margin-top: 22px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-a {
-  color: var(--green);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.back {
-  display: block;
-  text-align: center;
-  margin-top: 17px;
-  font-size: 13px;
-}
-
-@media(max-width: 500px) {
-  .container { padding: 27px 20px; }
-  body { padding: 15px 10px; }
-}
-
-/* Teach & Earn refreshed registration experience */
-body {
-  position: relative;
-  isolation: isolate;
-  overflow-x: hidden;
-  background:
-    radial-gradient(circle at 10% 12%, rgba(231,182,75,.28), transparent 27%),
-    radial-gradient(circle at 90% 86%, rgba(110,231,183,.24), transparent 30%),
-    linear-gradient(135deg, #043b2a 0%, #087b50 52%, #10a36c 100%);
-  background-size: 140% 140%;
-  animation: authBackground 16s ease-in-out infinite alternate;
-}
-body::before, body::after {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: .22;
-  animation: floatOrb 12s ease-in-out infinite alternate;
-}
-body::before {
-  top: 3%;
-  left: -110px;
-  background: #f4c96b;
-}
-body::after {
-  right: -115px;
-  bottom: 2%;
-  width: 290px;
-  height: 290px;
-  background: #b7f7d3;
-  animation-delay: -5s;
-}
-.container {
-  position: relative;
-  z-index: 1;
-  border: 1px solid rgba(255,255,255,.75);
-  border-radius: 30px;
-  box-shadow: 0 28px 75px rgba(0,35,23,.30);
-  animation: authCardIn .75s cubic-bezier(.2,.8,.2,1) both;
-}
-.logo { letter-spacing: -.8px; }
-h2 { letter-spacing: -.5px; }
-input:not([type="checkbox"]), select {
-  min-height: 49px;
-  border-radius: 14px;
-  transition: border-color .22s ease, box-shadow .22s ease, background .22s ease, transform .22s ease;
-}
-input:not([type="checkbox"]):focus, select:focus {
-  background: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 0 0 4px rgba(8,123,80,.12);
-}
-input[type="checkbox"], input[type="radio"] {
-  accent-color: var(--green);
-}
-.role-box { gap: 14px; }
-.role-option {
-  min-height: 58px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #d5e5da;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #fff, #f4faf6);
-  box-shadow: 0 5px 13px rgba(6,69,47,.04);
-  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
-}
-.role-option:hover {
-  transform: translateY(-2px);
-  border-color: #86c6a5;
-}
-.role-option:has(input:checked) {
-  border: 2px solid var(--green);
-  background: linear-gradient(145deg, #eaf7f0, #dff4e8);
-  box-shadow: 0 8px 18px rgba(8,123,80,.10);
-}
-button {
-  min-height: 52px;
-  border-radius: 16px;
-  background: linear-gradient(115deg, #087b50, #0ca36a);
-  box-shadow: 0 10px 22px rgba(8,123,80,.20);
-  transition: transform .22s ease, box-shadow .22s ease, filter .22s ease;
-}
-button:hover {
-  background: linear-gradient(115deg, #06452f, #087b50);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 26px rgba(8,123,80,.25);
-}
-.button-secondary {
-  min-height: 0;
-  border-radius: 10px;
-  box-shadow: none;
-}
-.language-picker, .country-picker {
-  border-radius: 16px;
-  background: linear-gradient(145deg, #fbfdfb, #f4faf6);
-}
-.language-option, .country-option { border-radius: 10px; }
-.login-link {
-  padding: 14px 12px;
-  border-radius: 14px;
-  background: #f4faf6;
-}
-.back { font-weight: 700; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
-  outline: 3px solid rgba(231,182,75,.65);
-  outline-offset: 3px;
-}
-@keyframes authBackground {
-  from { background-position: 0% 0%; }
-  to { background-position: 100% 100%; }
-}
-@keyframes floatOrb {
-  from { transform: translate3d(0,0,0) scale(1); }
-  to { transform: translate3d(24px,-22px,0) scale(1.08); }
-}
-@keyframes authCardIn {
-  from { opacity: 0; transform: translateY(20px) scale(.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-  }
-}
-@media (max-width: 500px) {
-  .container { border-radius: 24px; }
-  .role-box { gap: 9px; }
-}
-
-</style>
-</head>
-
-<body>
-
+:root{--g:#087b50;--d:#06452f;--gold:#e7b64b;--muted:#718078}*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,Arial,sans-serif;min-height:100svh;padding:16px 12px;display:grid;place-items:center;background:radial-gradient(circle at 12% 10%,#e7b64b44,transparent 28%),linear-gradient(140deg,#043b2a,#087b50 58%,#10a36c);color:#18372b}
+.container{width:min(100%,400px);padding:23px 21px 18px;background:#fff;border:1px solid #ffffffaa;border-radius:24px;box-shadow:0 22px 65px #00271955}
+.brand{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:14px}.mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#eaf7f0;color:var(--g)}
+.logo{font-size:22px;font-weight:850;letter-spacing:-.7px;color:var(--g)}.logo span{color:var(--gold)}
+.hero{text-align:center;margin-bottom:16px}.eyebrow{display:inline-block;padding:5px 10px;border-radius:30px;background:#fff5dc;color:#89600d;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+h1{margin:9px 0 6px;color:var(--d);font-size:25px;line-height:1.12;letter-spacing:-.8px}.intro{font-size:13px;line-height:1.5;color:var(--muted)}
+.invite{margin:13px 0 15px;padding:10px 11px;border:1px solid #d8eee1;border-radius:12px;background:linear-gradient(110deg,#f0faf4,#fff9e9);font-size:12px;line-height:1.45;color:#315744;text-align:center}.invite strong{color:var(--g)}
+label{display:block;margin:11px 0 5px;font-size:12px;font-weight:750;color:#254b39}input{width:100%;height:44px;padding:0 12px;border:1px solid #dce7df;border-radius:11px;background:#fbfdfb;font-size:14px;outline:none}
+input:focus{border-color:var(--g);box-shadow:0 0 0 3px #087b5018;background:#fff}.password-field{position:relative}.password-field input{padding-right:47px}
+button.password-eye{position:absolute;right:5px;top:3px;width:37px;height:37px;padding:0;border:0;background:transparent;color:var(--g);font-size:17px}
+button[type=submit]{width:100%;height:48px;margin-top:16px;border:0;border-radius:12px;background:linear-gradient(110deg,#087b50,#0ca36a);color:white;font-size:14px;font-weight:800;box-shadow:0 9px 20px #087b502b;cursor:pointer}
+button:disabled{opacity:.65}.message{min-height:16px;margin-top:9px;text-align:center;font-size:12px}.login-link{text-align:center;margin-top:13px;padding-top:13px;border-top:1px solid #edf2ee;color:var(--muted);font-size:12px}a{color:var(--g);font-weight:800;text-decoration:none}.small-note{text-align:center;margin-top:10px;color:#8a968f;font-size:10px}
+@media(max-width:360px){.container{padding:20px 17px}h1{font-size:23px}}
+@media(prefers-reduced-motion:no-preference){.container{animation:rise .45s ease both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+</style></head><body>
 <div class="container">
-
-  <div class="logo">Teach <span>&</span> Earn</div>
-  <p class="subtitle">Learn. Teach. Connect. Grow.</p>
-
-  <h2>Create Your Account</h2>
-  <p class="intro">Join our worldwide language learning community.</p>
-
-  <form id="registerForm">
-
-    <label for="fullName">Full Name</label>
-    <input id="fullName" name="fullName" type="text"
-      placeholder="Enter your full name" required>
-
-    <label for="email">Email Address</label>
-    <input id="email" name="email" type="email"
-      placeholder="you@example.com" required>
-
-    <label for="phone">Phone Number</label>
-    <input id="phone" name="phone" type="tel"
-      placeholder="Enter your phone number">
-
-    <label for="countrySearch">Country</label>
-    <div class="country-picker" id="registrationCountryPicker">
-      <input id="countrySearch" type="search" data-country-search
-        placeholder="🔎 Search and select your country..." autocomplete="off"
-        aria-label="Search countries">
-      <div class="country-results" data-country-results
-        role="group" aria-label="Country options"></div>
-      <input id="country" name="country" type="hidden" data-country-value>
-      <span class="country-status" data-country-status aria-live="polite"></span>
-    </div>
-
-    <input type="hidden" id="tutor" name="role" value="tutor">
-
-    <label>Languages you teach or want to learn</label>
-    <div class="language-picker" id="registrationLanguagesPicker" data-language-picker>
-      <input type="search" data-language-search
-        placeholder="🔎 Search languages..." autocomplete="off"
-        aria-label="Search languages">
-      <div class="language-results" data-language-results
-        role="group" aria-label="Available languages"></div>
-      <div class="language-selected" data-language-selected aria-live="polite"></div>
-      <button type="button" class="button-secondary"
-        data-language-add hidden>Add language</button>
-      <span class="language-picker-note">
-        Select as many as you need. To add a language not listed, type its name above and choose Add.
-      </span>
-      <span class="language-status" data-language-status></span>
-    </div>
-
-    <div id="rateField" hidden>
-      <label for="hourlyRate">Your hourly teaching rate (KES)</label>
-      <input id="hourlyRate" name="hourlyRate" type="number"
-        min="1" step="1" placeholder="e.g. 500">
-    </div>
-
-    <label for="password">Password</label>
-    <div class="password-field">
-      <input id="password" name="password" type="password"
-        placeholder="At least 8 characters" minlength="8" required>
-      <button type="button" class="password-eye" data-password-target="password"
-        aria-label="Show password" aria-pressed="false">👁</button>
-    </div>
-
-    <label for="confirmPassword">Confirm Password</label>
-    <div class="password-field">
-      <input id="confirmPassword" name="confirmPassword" type="password"
-        placeholder="Re-enter your password" minlength="8" required>
-      <button type="button" class="password-eye" data-password-target="confirmPassword"
-        aria-label="Show confirm password" aria-pressed="false">👁</button>
-    </div>
-
-    <button type="submit" id="submitButton">
-      Create My Account →
-    </button>
-
-    <p class="message" id="message" role="status"></p>
-
-  </form>
-
-  <div class="login-link">
-    Already have an account? <a href="/login.html">Log in</a>
-  </div>
-
-  
-
-</div>
-
-<script src="/languages.js"></script>
-<script src="/countries.js"></script>
+<div class="brand"><div class="mark">✦</div><div class="logo">Teach <span>&</span> Earn</div></div>
+<header class="hero"><span class="eyebrow">Your next opportunity starts here</span><h1>Go beyond this page.</h1><p class="intro">Create your free account and discover language learning, teaching opportunities and new connections.</p></header>
+<div class="invite">✨ <strong>Register today</strong> to unlock your member experience and see what’s waiting inside Teach & Earn.</div>
+<form id="registerForm">
+<label for="fullName">Full name</label><input id="fullName" name="fullName" type="text" placeholder="Your full name" autocomplete="name" required>
+<label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+<input type="hidden" id="tutor" name="role" value="tutor">
+<label for="password">Create password</label><div class="password-field"><input id="password" name="password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required><button type="button" class="password-eye" data-password-target="password" aria-label="Show password" aria-pressed="false">👁</button></div>
+<label for="confirmPassword">Confirm password</label><div class="password-field"><input id="confirmPassword" name="confirmPassword" type="password" placeholder="Enter it again" minlength="8" autocomplete="new-password" required><button type="button" class="password-eye" data-password-target="confirmPassword" aria-label="Show confirm password" aria-pressed="false">👁</button></div>
+<button type="submit" id="submitButton">Create free account →</button><p class="message" id="message" role="status" aria-live="polite"></p></form>
+<div class="login-link">Already a member? <a href="/login.html">Log in</a></div><p class="small-note">Free to join · Your details stay private</p></div>
 <script>
 const form = document.getElementById("registerForm");
 const message = document.getElementById("message");
 const button = document.getElementById("submitButton");
-const rateField = document.getElementById("rateField");
-const hourlyRate = document.getElementById("hourlyRate");
 
 const password = document.getElementById("password");
 const confirmPassword = document.getElementById("confirmPassword");
@@ -509,12 +46,6 @@ document.querySelectorAll("[data-password-target]").forEach(toggle => {
     this.textContent = reveal ? "🙈" : "👁";
   });
 });
-const registrationLanguagesPicker = window.TeachEarnLanguagePicker.init(
-  document.getElementById("registrationLanguagesPicker")
-);
-const registrationCountryPicker = window.TeachEarnCountryPicker.init(
-  document.getElementById("registrationCountryPicker")
-);
 // Preserve the destination selected by JOIN NOW.
 const registrationParams = new URLSearchParams(window.location.search);
 
@@ -554,14 +85,6 @@ if (safeNext) {
   registrationLoginLink.href =
     "/login.html?next=" + encodeURIComponent(safeNext);
 }
-function updateRoleFields() {
-  const isTutor = document.getElementById("tutor").checked;
-  rateField.hidden = !isTutor;
-  hourlyRate.required = isTutor;
-}
-
-updateRoleFields();
-
 form.addEventListener("submit", async function(event) {
   event.preventDefault();
 
@@ -581,24 +104,9 @@ form.addEventListener("submit", async function(event) {
   const data = {
     fullName: document.getElementById("fullName").value.trim(),
     email: document.getElementById("email").value.trim(),
-    phone: document.getElementById("phone").value.trim(),
-    country: registrationCountryPicker.getValue(),
     role: "tutor",
-    languages: registrationLanguagesPicker.getValues(),
     password: password.value
   };
-
-  if (!data.country) {
-    message.textContent = "Please search for and select your country.";
-    button.disabled = false;
-    button.textContent = "Create My Account →";
-    document.getElementById("countrySearch").focus();
-    return;
-  }
-
-  if (data.role === "tutor") {
-    data.hourlyRate = hourlyRate.value;
-  }
 
   try {
     const response = await fetch("/api/register", {
@@ -636,8 +144,4 @@ localStorage.setItem("registeredEmail", data.email);
   }
 });
 </script>
-
-<script src="/userbar.js" defer></script>
-
-</body>
-</html>
+<script src="/userbar.js" defer></script></body></html>
