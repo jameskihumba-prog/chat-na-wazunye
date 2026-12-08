@@ -243,7 +243,7 @@ router.get("/analytics", async (req, res) => {
       "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
       "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
       "CREATE TABLE IF NOT EXISTS payment_method_clicks (id BIGSERIAL PRIMARY KEY, method TEXT NOT NULL, clicked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
-      "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC)"
+      "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC); " +
       "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
     );
     const [registrations, requests, revenue, countries, languages, visitTotals, visitsByDay, popularPages, visitorTotals, visitorsByDay] = await Promise.all([
