@@ -3266,10 +3266,12 @@ app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async
  }catch(e){console.error("Manual M-Pesa checkout:",e.message);return res.status(500).json({error:"Unable to create your manual M-Pesa payment. Please try again."});}
 });
 app.post("/api/membership/mpesa/submit-proof",requireTutor,requireApprovedAccount,async(req,res)=>{
- const id=validId(req.body&&req.body.paymentId),receipt=cleanText(req.body&&req.body.receiptNumber,40).toUpperCase(),proof=cleanText(req.body&&req.body.proofText,2000);
- if(!id||!/^[A-Z0-9]{6,20}$/.test(receipt))return res.status(400).json({error:"Enter the transaction code from your M-PESA confirmation SMS."});
- if(!proof)return res.status(400).json({error:"Paste your M-PESA confirmation message."});
+ const id=validId(req.body&&req.body.paymentId),proof=cleanText(req.body&&req.body.proofText,2000);
+ if(!id)return res.status(400).json({error:"Invalid manual M-Pesa payment reference."});
+ if(!proof)return res.status(400).json({error:"Paste your M-Pesa confirmation message."});
  try{
+  const receiptMatch=proof.toUpperCase().match(/\\b[A-Z0-9]{10}\\b/);
+  const receipt=receiptMatch?receiptMatch[0]:null;
   const r=await pool.query("UPDATE membership_payments SET manual_receipt_number=$1,manual_proof_text=$2,manual_proof_image=NULL,manual_submitted_at=NOW() WHERE id=$3 AND tutor_id=$4 AND payment_provider='mpesa_manual' AND status='pending' RETURNING package_name,amount_kes",[receipt,proof,id,req.session.user.id]);
   if(!r.rows.length)return res.status(404).json({error:"Pending manual M-Pesa payment not found."});
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[req.session.user.id,"We received your M-PESA proof for "+r.rows[0].package_name+" (KES "+r.rows[0].amount_kes+"). It is awaiting verification against our Till notification. Your package is not active yet."]);
