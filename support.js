@@ -81,10 +81,13 @@ router.get("/admin/conversations", requireAdmin, async (req, res) => {
       `SELECT u.id AS user_id, u.full_name, u.email, u.role,
               MAX(m.created_at) AS last_message_at,
               COUNT(*) FILTER (WHERE m.sender_role='user' AND m.read_at IS NULL)::int AS unread_count,
-              (ARRAY_AGG(m.message ORDER BY m.created_at DESC, m.id DESC))[1] AS last_message
-       FROM support_messages m JOIN users u ON u.id=m.user_id
+              (ARRAY_AGG(m.message ORDER BY m.created_at DESC, m.id DESC)
+                FILTER (WHERE m.id IS NOT NULL))[1] AS last_message
+       FROM users u
+       LEFT JOIN support_messages m ON m.user_id=u.id
+       WHERE u.role IN ('tutor','learner')
        GROUP BY u.id, u.full_name, u.email, u.role
-       ORDER BY MAX(m.created_at) DESC LIMIT 200`
+       ORDER BY MAX(m.created_at) DESC NULLS LAST, u.full_name ASC LIMIT 1000`
     );
     res.set("Cache-Control", "no-store");
     return res.json({ conversations: result.rows });
