@@ -817,6 +817,10 @@
       background: #edf8f1; border: 1px solid #d5ebdc;
     }
     .details-price { color: var(--green); font-size: 23px; font-weight: 900; }
+    .details-copy-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 7px; }
+    .details-copy-button { border: 0; border-radius: 8px; padding: 7px 10px; background: var(--green); color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .details-copy-button:active { transform: scale(.97); }
+    .details-copy-status { color: var(--green); font-size: 10px; font-weight: 700; min-height: 14px; }
     .details-period { color: var(--muted); font-size: 11px; }
     .details-match { color: var(--dark); font-size: 12px; font-weight: 800; text-align: right; }
     .details-features-title { color: var(--dark); font-size: 12px; font-weight: 900; margin: 14px 0 5px; }
@@ -1621,6 +1625,10 @@
       <div class="details-price-row">
         <div>
           <div class="details-price" id="detailsPrice"></div>
+          <div class="details-copy-row">
+            <button type="button" class="details-copy-button" id="copySelectedPackageAmount">Copy amount</button>
+            <span class="details-copy-status" id="detailsCopyStatus" role="status" aria-live="polite"></span>
+          </div>
           <div class="details-period" id="detailsPeriod"></div>
         </div>
         <div class="details-match" id="detailsMatches"></div>
@@ -1741,6 +1749,7 @@
       document.getElementById("copyMpesaTill").addEventListener("click", function () { copyMpesaValue("1990871", "Till number copied."); });
       document.getElementById("copyMpesaAmount").addEventListener("click", function () { copyMpesaValue(document.getElementById("mpesaAmountKes").dataset.amount || "", "Amount copied."); });
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
+      document.getElementById("copySelectedPackageAmount").addEventListener("click", copySelectedPackageAmount);
       document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
       document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
       document.getElementById("otherPaymentPanel").addEventListener("click", function (event) {
@@ -1828,7 +1837,9 @@
       if (!card) return;
       document.getElementById("detailsTitle").textContent = packageName + " package";
       document.getElementById("detailsDescription").textContent = card.querySelector(".description").textContent.trim();
-      document.getElementById("detailsPrice").textContent = card.querySelector(".price").textContent.trim();
+      document.getElementById("detailsPrice").textContent = "USD $" + Number(packagePrices[packageName]).toFixed(2);
+      document.getElementById("detailsCopyStatus").textContent = "";
+      document.getElementById("copySelectedPackageAmount").textContent = "Copy amount";
       document.getElementById("detailsPeriod").textContent = card.querySelector(".period").textContent.trim();
       const matchNumber = card.querySelector(".match-number").textContent.trim();
       const matchCaption = card.querySelector(".match-caption").textContent.trim();
@@ -1844,6 +1855,32 @@
       modal.setAttribute("aria-hidden", "false");
       document.body.classList.add("details-modal-open");
       document.getElementById("detailsLater").focus();
+    }
+
+    async function copySelectedPackageAmount() {
+      if (!selectedPackage || !Object.prototype.hasOwnProperty.call(packagePrices, selectedPackage)) return;
+      const amount = "USD $" + Number(packagePrices[selectedPackage]).toFixed(2);
+      const status = document.getElementById("detailsCopyStatus");
+      const button = document.getElementById("copySelectedPackageAmount");
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(amount);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = amount;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("Copy unavailable");
+        }
+        status.textContent = "Copied " + amount;
+        button.textContent = "Copied!";
+      } catch (error) {
+        status.textContent = "Copy unavailable. Select the amount above to copy it.";
+      }
     }
 
     function closePackageDetails() {
