@@ -432,22 +432,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
       <span class="country-status" data-country-status aria-live="polite"></span>
     </div>
 
-    <label>I want to join as:</label>
-
-    <div class="role-box">
-      <div class="role-option">
-        <input type="radio" id="tutor" name="role"
-          value="tutor" checked required>
-        <label for="tutor">👨‍🏫 Tutor</label>
-      </div>
-
-      <div class="role-option is-inactive" aria-disabled="true">
-        <input type="radio" id="learner" name="role"
-          value="learner" disabled>
-        <label for="learner">📚 Learner</label>
-        <span class="role-status">Registration temporarily unavailable</span>
-      </div>
-    </div>
+    <input type="hidden" id="tutor" name="role" value="tutor">
 
     <label>Languages you teach or want to learn</label>
     <div class="language-picker" id="registrationLanguagesPicker" data-language-picker>
@@ -559,8 +544,7 @@ if (requestedNext) {
 }
 
 // Tutor registration is currently the only active registration path.
-document.getElementById("tutor").checked = true;
-document.getElementById("learner").checked = false;
+// All registrations from this form are tutor registrations.
 
 // Preserve the destination in the login link.
 const registrationLoginLink =
@@ -575,10 +559,6 @@ function updateRoleFields() {
   rateField.hidden = !isTutor;
   hourlyRate.required = isTutor;
 }
-
-document.querySelectorAll('input[name="role"]').forEach(input => {
-  input.addEventListener("change", updateRoleFields);
-});
 
 updateRoleFields();
 
@@ -598,20 +578,12 @@ form.addEventListener("submit", async function(event) {
     return;
   }
 
-  const selectedRole = document.querySelector('input[name="role"]:checked');
-  if (!selectedRole || selectedRole.value !== "tutor") {
-    message.textContent = "Tutor registration is currently available. Learner registration will open soon.";
-    button.disabled = false;
-    button.textContent = "Create My Account →";
-    return;
-  }
-
   const data = {
     fullName: document.getElementById("fullName").value.trim(),
     email: document.getElementById("email").value.trim(),
     phone: document.getElementById("phone").value.trim(),
     country: registrationCountryPicker.getValue(),
-    role: document.querySelector('input[name="role"]:checked').value,
+    role: "tutor",
     languages: registrationLanguagesPicker.getValues(),
     password: password.value
   };
