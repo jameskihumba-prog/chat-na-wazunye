@@ -1435,6 +1435,7 @@ body:has(#teacherDashboard:not([hidden])) {
   <div class="header-actions">
     <a href="/#teach-earn-marketplace" id="teacherMarketplaceLink" hidden>Find Learner</a>
     <a href="/teacher-learning-hub.html" id="teacherLearningHubLink" hidden>Teacher Learning Hub</a>
+    <a href="/admin.html" id="backToAdminLink" hidden>↩ Back to Admin</a>
     <a href="/">Home</a>
     <button type="button" id="logoutButton">Log Out</button>
   </div>
@@ -2102,6 +2103,7 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 });
 
 function showLearnerDashboard(user) {
+  document.getElementById("backToAdminLink").hidden = true;
   document.getElementById("teacherMarketplaceLink").hidden = true;
   document.getElementById("teacherLearningHubLink").hidden = true;
   document.getElementById("learnerDashboard").hidden = false;
@@ -2115,6 +2117,8 @@ function showLearnerDashboard(user) {
 }
 
 function showTeacherDashboard(user) {
+  const backToAdminLink = document.getElementById("backToAdminLink");
+  backToAdminLink.hidden = String(user?.email || "").trim().toLowerCase() !== "jameskihumba@gmail.com";
   document.getElementById("teacherMarketplaceLink").hidden = false;
   document.getElementById("teacherLearningHubLink").hidden = false;
   document.getElementById("learnerDashboard").hidden = true;
