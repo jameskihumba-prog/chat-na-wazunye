@@ -92,9 +92,7 @@ function hashDeviceToken(token) {
 
 app.use((req, res, next) => {
   if (!req.session || !req.session.user) return next();
-  const deviceToken = req.cookies && req.cookies[DEVICE_COOKIE];
-  // express-session does not parse cookies; read this one from the request header.
-  let suppliedToken = "";
+    let suppliedToken = "";
   const cookieMatch = String(req.headers.cookie || "").match(/(?:^|;\\s*)teachEarn\\.device=([^;]+)/);
   try { suppliedToken = cookieMatch ? decodeURIComponent(cookieMatch[1]) : ""; } catch (_) {}
   if (!suppliedToken || !req.session.deviceHash ||
