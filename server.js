@@ -200,9 +200,16 @@ app.get("/admin-preview.html", (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "admin-preview.html"));
 });
 
+app.get("/admin-login.html", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+  return res.sendFile(path.join(__dirname, "public", "admin-login.html"));
+});
+
 app.get("/admin.html", (req, res, next) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/register.html?next=%2Fadmin.html");
+    return res.redirect("/admin-login.html");
   }
 
   return adminRoutes.requireAdmin(req, res, () => {
