@@ -3270,7 +3270,7 @@ app.post("/api/membership/mpesa/submit-proof",requireTutor,requireApprovedAccoun
  if(!id)return res.status(400).json({error:"Invalid manual M-Pesa payment reference."});
  if(!proof)return res.status(400).json({error:"Paste your M-Pesa confirmation message."});
  try{
-  const receiptMatch=proof.toUpperCase().match(/\\b[A-Z0-9]{10}\\b/);
+  const receiptMatch=proof.toUpperCase().match(/\b[A-Z0-9]{10}\b/);
   const receipt=receiptMatch?receiptMatch[0]:null;
   const r=await pool.query("UPDATE membership_payments SET manual_receipt_number=$1,manual_proof_text=$2,manual_proof_image=NULL,manual_submitted_at=NOW() WHERE id=$3 AND tutor_id=$4 AND payment_provider='mpesa_manual' AND status='pending' RETURNING package_name,amount_kes",[receipt,proof,id,req.session.user.id]);
   if(!r.rows.length)return res.status(404).json({error:"Pending manual M-Pesa payment not found."});
