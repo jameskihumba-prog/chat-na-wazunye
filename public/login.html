@@ -427,44 +427,17 @@ if (requestedNext) {
   }
 }
 
-// The admin page is a valid post-login destination. The server still
-// enforces the ADMIN_EMAILS allowlist before serving any admin content.
-if (safeNext === "/admin.html") {
-  window.location.href = safeNext;
+// Return to the exact same-site page the visitor originally requested.
+// Protected destinations still run their server-side role and session checks.
+if (safeNext && !["/login.html", "/register.html", "/admin-login.html"].includes(new URL(safeNext, window.location.origin).pathname)) {
+  window.location.assign(safeNext);
   return;
 }
 
 if (result.user.role === "tutor") {
-  const requestedNext = new URLSearchParams(
-    window.location.search
-  ).get("next");
-
-  let destination = "/welcome.html";
-
-  if (requestedNext) {
-    try {
-      const nextUrl = new URL(
-        requestedNext,
-        window.location.origin
-      );
-
-      if (
-        nextUrl.origin === window.location.origin &&
-        nextUrl.pathname === "/packages.html"
-      ) {
-        destination =
-          nextUrl.pathname +
-          nextUrl.search +
-          nextUrl.hash;
-      }
-    } catch (error) {
-      destination = "/welcome.html";
-    }
-  }
-
-  window.location.href = destination;
+  window.location.assign("/welcome.html");
 } else {
-  window.location.href = "/dashboard.html";
+  window.location.assign("/dashboard.html");
 }
 
   } catch (error) {
