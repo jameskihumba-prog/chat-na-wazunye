@@ -53,20 +53,8 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
-// Forward browser page requests from the legacy Render hostname to the current site.
-// API requests (including payment callbacks) stay on the host that received them.
-app.use((req, res, next) => {
-  const host = String(req.get("host") || "").split(":")[0].toLowerCase();
-  if (
-    host === "teach-and-earn.onrender.com" &&
-    (req.method === "GET" || req.method === "HEAD") &&
-    !String(req.path || "").startsWith("/api/")
-  ) {
-    return res.redirect(301, "https://chat-na-wazunye.onrender.com" + req.originalUrl);
-  }
-  return next();
-});
-
+// Keep the original Teach & Earn hostname serving the public website.
+// Do not redirect it to the admin hostname; doing so would create a redirect loop.
 app.use(session({
   name: "teachEarn.sid",
   store: new PgSession({
@@ -366,12 +354,12 @@ app.get("/packages.html", (req, res) => {
 });
 
 // The chat-na-wazunye Render hostname is retained for the official admin portal,
-// but its public homepage now points visitors to the original Teach & Earn address.
-// Other paths (including /admin.html) remain available on this hostname.
+// while its public homepage temporarily points visitors to the original Teach & Earn address.
+// Use 302 so browsers do not permanently cache this routing decision.
 const ORIGINAL_SITE_URL = "https://teach-and-earn.onrender.com";
 function servePublicHomepage(req, res) {
   if (req.hostname === "chat-na-wazunye.onrender.com") {
-    return res.redirect(301, ORIGINAL_SITE_URL + req.originalUrl);
+    return res.redirect(302, ORIGINAL_SITE_URL + req.originalUrl);
   }
   return res.sendFile(path.join(__dirname, "public", "index.html"));
 }
