@@ -75,6 +75,39 @@ app.use(session({
   }
 }));
 
+// Bind each authenticated session to a random, HttpOnly browser cookie.
+// A copied URL never carries this cookie; a different browser must authenticate.
+const DEVICE_COOKIE = "teachEarn.device";
+const DEVICE_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax",
+  path: "/",
+  maxAge: 365 * 24 * 60 * 60 * 1000
+};
+
+function hashDeviceToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+app.use((req, res, next) => {
+  if (!req.session || !req.session.user) return next();
+  const deviceToken = req.cookies && req.cookies[DEVICE_COOKIE];
+  // express-session does not parse cookies; read this one from the request header.
+  let suppliedToken = "";
+  const cookieMatch = String(req.headers.cookie || "").match(/(?:^|;\\s*)teachEarn\\.device=([^;]+)/);
+  try { suppliedToken = cookieMatch ? decodeURIComponent(cookieMatch[1]) : ""; } catch (_) {}
+  if (!suppliedToken || !req.session.deviceHash ||
+      !crypto.timingSafeEqual(Buffer.from(hashDeviceToken(suppliedToken)), Buffer.from(req.session.deviceHash))) {
+    return req.session.destroy((error) => {
+      if (error) console.error("Untrusted browser session cleanup:", error.message);
+      res.clearCookie("teachEarn.sid", { httpOnly: true, secure: true, sameSite: "lax", path: "/" });
+      res.clearCookie(DEVICE_COOKIE, { httpOnly: true, secure: true, sameSite: "lax", path: "/" });
+      next();
+    });
+  }
+  next();
+});
 
 
 // Track signed-in teacher/learner activity once per user per EAT hour.
@@ -143,7 +176,7 @@ app.post("/api/payment-method-interest", async (req, res) => {
 });
 
 app.get("/admin-support.html", (req, res, next) => {
-  if (!req.session || !req.session.user) return res.redirect("/login.html?next=%2Fadmin-support.html");
+  if (!req.session || !req.session.user) return res.redirect("/register.html?next=%2Fadmin-support.html");
   return adminRoutes.requireAdmin(req, res, () => {
     res.sendFile(path.join(__dirname, "public", "admin-support.html"));
   });
@@ -151,7 +184,7 @@ app.get("/admin-support.html", (req, res, next) => {
 
 app.get("/admin-preview.html", (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/login.html?next=%2Fadmin-preview.html");
+    return res.redirect("/register.html?next=%2Fadmin-preview.html");
   }
 
   const email = String(req.session.user.email || "").trim().toLowerCase();
@@ -167,7 +200,7 @@ app.get("/admin-preview.html", (req, res) => {
 
 app.get("/admin.html", (req, res, next) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/login.html?next=%2Fadmin.html");
+    return res.redirect("/register.html?next=%2Fadmin.html");
   }
 
   return adminRoutes.requireAdmin(req, res, () => {
@@ -240,7 +273,7 @@ app.use(async (req, res, next) => {
 // Teacher Learning Hub: available only to teachers with an active package.
 app.get("/teacher-learning-hub.html", async (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/login.html?next=%2Fteacher-learning-hub.html");
+    return res.redirect("/register.html?next=%2Fteacher-learning-hub.html");
   }
   if (req.session.user.role !== "tutor") {
     return res.status(403).send("Only teacher accounts can access the Teacher Learning Hub.");
@@ -264,7 +297,7 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
 
 app.get("/teacher-learning-templates.html", async (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/login.html?next=%2Fteacher-learning-templates.html");
+    return res.redirect("/register.html?next=%2Fteacher-learning-templates.html");
   }
   if (req.session.user.role !== "tutor") {
     return res.status(403).send("Only teacher accounts can access Learning Templates.");
@@ -286,7 +319,7 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
 // Shared Learning Library: available to signed-in learners and teachers.
 app.get("/learning-library.html", (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/login.html?next=%2Flearning-library.html");
+    return res.redirect("/register.html?next=%2Flearning-library.html");
   }
   if (!["learner", "tutor"].includes(String(req.session.user.role || "").toLowerCase())) {
     return res.status(403).send("This page is available to learner and teacher accounts.");
@@ -300,7 +333,7 @@ app.get("/learning-library.html", (req, res) => {
 // Packages page: visitors must sign in before viewing membership options.
 app.get("/packages.html", (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/login.html?next=%2Fpackages.html");
+    return res.redirect("/register.html?next=%2Fpackages.html");
   }
 
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
@@ -818,7 +851,10 @@ app.post("/api/login", async (req, res) => {
         });
       }
 
+      const deviceToken = crypto.randomBytes(32).toString("hex");
       req.session.user = safeUser;
+      req.session.deviceHash = hashDeviceToken(deviceToken);
+      res.cookie(DEVICE_COOKIE, deviceToken, DEVICE_COOKIE_OPTIONS);
       req.session.save((saveError) => {
         if (saveError) {
           console.error("Session save error:", saveError.message);
@@ -960,6 +996,12 @@ app.post("/api/logout", (req, res) => {
     }
 
     res.clearCookie("teachEarn.sid", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/"
+    });
+    res.clearCookie(DEVICE_COOKIE, {
       httpOnly: true,
       secure: true,
       sameSite: "lax",
