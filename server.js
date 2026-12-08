@@ -3210,7 +3210,11 @@ async function ensureMpesaColumns() {
       ADD COLUMN IF NOT EXISTS callback_attempts INTEGER NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS callback_last_error TEXT,
       ADD COLUMN IF NOT EXISTS callback_processed_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ
+      ADD COLUMN IF NOT EXISTS callback_next_retry_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS manual_receipt_number VARCHAR(40),
+      ADD COLUMN IF NOT EXISTS manual_proof_text TEXT,
+      ADD COLUMN IF NOT EXISTS manual_proof_image TEXT,
+      ADD COLUMN IF NOT EXISTS manual_submitted_at TIMESTAMPTZ
   `);
   await pool.query(`
     CREATE INDEX IF NOT EXISTS membership_payments_callback_retry_idx
@@ -3246,91 +3250,32 @@ async function ensurePayPalColumns() {
 // PACKAGE CHECKOUT - M-PESA STK PUSH
 // =====================================================
 
-app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async (req, res) => {
-  return res.status(503).json({
-    error: "M-Pesa package payments are temporarily unavailable. Please use PayPal or Debit/Credit Card instead."
-  });
-  let paymentId = null;
-  try {
-    configCheck();
-    const packageName = cleanText(req.body && req.body.packageName, 20);
-    const packageInfo = PACKAGES[packageName];
-    if (!packageInfo) return res.status(400).json({ error: "Choose Basic, Plus or Premium." });
-    const phone = normalizePhone(req.body && req.body.phone);
-    const tutorId = req.session.user.id;
-
-    const activeMembership = await getMembership(tutorId);
-    if (activeMembership && !(
-      packageName === "Premium" &&
-      ["Basic", "Plus"].includes(activeMembership.package_name)
-    )) {
-      return res.status(409).json({
-        error: "While your package is active, you may upgrade from Basic or Plus to Premium only. Your current package will be forfeited after Premium payment is verified.",
-        membership: activeMembership
-      });
-    }
-
-    const pendingCheck = await pool.query(
-      `SELECT id FROM membership_payments
-       WHERE tutor_id = $1 AND status = 'pending'
-         AND created_at > NOW() - INTERVAL '20 minutes'
-       LIMIT 1`, [tutorId]
-    );
-    if (pendingCheck.rows.length) {
-            return res.status(409).json({ error: "You already have a pending payment. Check your phone or wait for confirmation before trying again." });
-    }
-
-    const pending = await pool.query(
-      `INSERT INTO membership_payments (tutor_id, package_name, amount_kes, phone, status)
-       VALUES ($1,$2,$3,$4,'pending') RETURNING id`,
-      [tutorId, packageName, packageInfo.amount, phone]
-    );
-    paymentId = pending.rows[0].id;
-
-    const timestamp = darajaTimestamp();
-    const payload = {
-      BusinessShortCode: process.env.DARAJA_SHORTCODE,
-      Password: stkPassword(timestamp),
-      Timestamp: timestamp,
-      TransactionType: process.env.DARAJA_TRANSACTION_TYPE || "CustomerBuyGoodsOnline",
-      Amount: packageInfo.amount,
-      PartyA: phone,
-      PartyB: process.env.DARAJA_PARTY_B || process.env.DARAJA_SHORTCODE,
-      PhoneNumber: phone,
-      CallBackURL: process.env.CALLBACK_URL,
-      AccountReference: "TeachEarn",
-      TransactionDesc: packageName + " plan"
-    };
-
-    const data = await authorizedDarajaPost("/mpesa/stkpush/v1/processrequest", payload);
-    if (String(data.ResponseCode) !== "0" || !data.CheckoutRequestID) {
-      await pool.query(`UPDATE membership_payments SET status='failed' WHERE id=$1`, [paymentId]);
-      return res.status(400).json({ error: data.ResponseDescription || "Safaricom did not accept the payment request." });
-    }
-
-    await pool.query(
-      `UPDATE membership_payments SET merchant_request_id=$1, checkout_request_id=$2 WHERE id=$3`,
-      [data.MerchantRequestID || null, data.CheckoutRequestID, paymentId]
-    );
-
-    return res.status(202).json({
-      message: "M-Pesa prompt sent. Check your phone and enter your PIN.",
-      packageName, amount: packageInfo.amount, currency: "KES",
-      checkoutRequestId: data.CheckoutRequestID, paymentStatus: "pending"
-    });
-  } catch (error) {
-    // A network timeout can happen after Safaricom has accepted the request.
-    // Keep the record pending; never tell the user it failed or permit a duplicate charge.
-    console.error("M-Pesa checkout error:", error.message);
-    if (paymentId && error.definitive) {
-      await pool.query(`UPDATE membership_payments SET status='failed' WHERE id=$1 AND status='pending'`, [paymentId]).catch(() => {});
-    }
-    return res.status(error.definitive ? 400 : 503).json({
-      error: error.definitive
-        ? (error.message || "Safaricom could not start the payment.")
-        : "We could not confirm whether Safaricom received the request. Check your M-Pesa phone and do not immediately try again. If a prompt arrived, approve it; otherwise wait a few minutes before retrying."
-    });
-  }
+app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async (req,res)=>{
+ const packageName=cleanText(req.body&&req.body.packageName,20), info=PACKAGES[packageName], tutorId=req.session.user.id;
+ if(!info)return res.status(400).json({error:"Choose Basic, Plus or Premium."});
+ try{
+  const active=await getMembership(tutorId);
+  if(active&&!(packageName==="Premium"&&["Basic","Plus"].includes(active.package_name)))return res.status(409).json({error:"While your package is active, you may upgrade from Basic or Plus to Premium only. Your current package will be forfeited after Premium payment is verified."});
+  const pending=await pool.query("SELECT id,package_name,payment_provider,checkout_request_id FROM membership_payments WHERE tutor_id=$1 AND status='pending' AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1",[tutorId]);
+  if(pending.rows.length){const p=pending.rows[0];if(p.payment_provider!=="mpesa_manual"||p.package_name!==packageName)return res.status(409).json({error:"You already have a pending package payment. Complete or contact support about that payment before starting another."});return res.json({paymentId:p.id,checkoutRequestId:p.checkout_request_id,packageName,amount:info.amount,currency:"KES",reused:true});}
+  const u=await pool.query("SELECT phone FROM users WHERE id=$1",[tutorId]),token="MANUAL-MPESA-"+crypto.randomUUID();
+  const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,phone,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,$5,'pending','mpesa_manual','KES',$6) RETURNING id",[tutorId,packageName,info.amount,u.rows[0]?.phone||null,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
+  const instructions="Your Teach & Earn "+packageName+" package payment instructions:\n\n1. Open M-PESA and choose Lipa na M-PESA → Buy Goods and Services.\n2. Enter Till number: 1990871 (do not enter the store number).\n3. Enter amount: KES "+info.amount+".\n4. Confirm the merchant name shown on your phone before entering your M-PESA PIN.\n5. Return to Packages and submit the transaction code plus the confirmation SMS or a screenshot.\n\nNo account/reference number is required. Your package remains pending until an administrator verifies the payment against the business Till notification. Never share your M-PESA PIN.";
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,instructions]);
+  return res.status(201).json({paymentId:ins.rows[0].id,checkoutRequestId:token,packageName,amount:info.amount,currency:"KES",message:"Payment instructions have been sent to your Teach & Earn support messages."});
+ }catch(e){console.error("Manual M-Pesa checkout:",e.message);return res.status(500).json({error:"Unable to create your manual M-Pesa payment. Please try again."});}
+});
+app.post("/api/membership/mpesa/submit-proof",requireTutor,requireApprovedAccount,async(req,res)=>{
+ const id=validId(req.body&&req.body.paymentId),receipt=cleanText(req.body&&req.body.receiptNumber,40).toUpperCase(),proof=cleanText(req.body&&req.body.proofText,2000),image=typeof(req.body&&req.body.proofImage)==="string"?req.body.proofImage:"";
+ if(!id||!/^[A-Z0-9]{6,20}$/.test(receipt))return res.status(400).json({error:"Enter the transaction code from your M-PESA confirmation SMS."});
+ if(!proof&&!image)return res.status(400).json({error:"Paste your M-PESA confirmation message or upload its screenshot."});
+ if(image&&(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)||image.length>3500000))return res.status(400).json({error:"Upload a JPG, PNG or WEBP screenshot smaller than 2.5 MB."});
+ try{
+  const r=await pool.query("UPDATE membership_payments SET manual_receipt_number=$1,manual_proof_text=$2,manual_proof_image=$3,manual_submitted_at=NOW() WHERE id=$4 AND tutor_id=$5 AND payment_provider='mpesa_manual' AND status='pending' RETURNING package_name,amount_kes",[receipt,proof||null,image||null,id,req.session.user.id]);
+  if(!r.rows.length)return res.status(404).json({error:"Pending manual M-Pesa payment not found."});
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[req.session.user.id,"We received your M-PESA proof for "+r.rows[0].package_name+" (KES "+r.rows[0].amount_kes+"). It is awaiting verification against our Till notification. Your package is not active yet."]);
+  return res.status(201).json({message:"Your M-PESA confirmation has been submitted for administrator verification. Your package is not active yet."});
+ }catch(e){console.error("Manual M-Pesa proof:",e.message);return res.status(500).json({error:"Unable to submit your payment proof."});}
 });
 
 // =====================================================
@@ -3427,6 +3372,9 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
     client.release();
   }
 }
+app.get("/api/admin/manual-mpesa/:id/proof",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("SELECT manual_receipt_number,manual_proof_text,manual_proof_image FROM membership_payments WHERE id=$1 AND payment_provider='mpesa_manual'",[id]);if(!r.rows.length)return res.status(404).json({error:"Payment not found."});res.json({proof:r.rows[0]});}catch(e){res.status(500).json({error:"Unable to load payment proof."});}});
+app.post("/api/admin/manual-mpesa/:id/verify",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id),receipt=cleanText(req.body&&req.body.receiptNumber,40).toUpperCase();if(!id||!receipt)return res.status(400).json({error:"Enter the confirmed Till transaction code."});try{const r=await pool.query("SELECT checkout_request_id,manual_receipt_number,amount_kes,status,tutor_id,package_name FROM membership_payments WHERE id=$1 AND payment_provider='mpesa_manual'",[id]);const p=r.rows[0];if(!p||p.status!=="pending")return res.status(409).json({error:"Payment is no longer pending."});if(p.manual_receipt_number!==receipt)return res.status(400).json({error:"Code does not match the teacher's submitted receipt."});await activateVerifiedPayment(p.checkout_request_id,receipt,Number(p.amount_kes));await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[p.tutor_id,"Your M-PESA payment has been verified and your "+p.package_name+" package is now active."]);return res.json({message:"Payment verified and package activated."});}catch(e){res.status(400).json({error:e.message||"Unable to verify payment."});}});
+app.post("/api/admin/manual-mpesa/:id/reject",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("UPDATE membership_payments SET status='failed' WHERE id=$1 AND payment_provider='mpesa_manual' AND status='pending' RETURNING tutor_id,package_name");if(!r.rows.length)return res.status(409).json({error:"Payment is no longer pending."});await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[r.rows[0].tutor_id,"We could not verify your M-PESA payment for "+r.rows[0].package_name+". Please contact support. No package has been activated."]);return res.json({message:"Payment marked not verified; teacher notified."});}catch(e){res.status(500).json({error:"Unable to reject payment."});}});
 // =====================================================
 // CALLBACK PROCESSING + AUTOMATIC RETRIES
 // =====================================================
