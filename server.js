@@ -178,7 +178,7 @@ app.post("/api/payment-method-interest", async (req, res) => {
 });
 
 app.get("/admin-support.html", (req, res, next) => {
-  if (!req.session || !req.session.user) return res.redirect("/register.html?next=%2Fadmin-support.html");
+  if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
   return adminRoutes.requireAdmin(req, res, () => {
     res.sendFile(path.join(__dirname, "public", "admin-support.html"));
   });
@@ -186,7 +186,7 @@ app.get("/admin-support.html", (req, res, next) => {
 
 app.get("/admin-preview.html", (req, res) => {
   if (!req.session || !req.session.user) {
-    return res.redirect("/register.html?next=%2Fadmin-preview.html");
+    return res.redirect("/admin-login.html");
   }
 
   const email = String(req.session.user.email || "").trim().toLowerCase();
@@ -351,11 +351,10 @@ app.get("/packages.html", (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "packages.html"));
 });
 
-// Public entry point: the old marketing homepage is no longer served.
-// Shared website links always begin at account registration; existing users
-// can choose Log in from that page.
-app.get("/", (req, res) => res.redirect(302, "/register.html"));
-app.get("/index.html", (req, res) => res.redirect(302, "/register.html"));
+// Public entry points serve the requested homepage directly.
+// Deep links remain on their requested page; protected pages enforce their own login/admin checks.
+app.get("/", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
+app.get("/index.html", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
