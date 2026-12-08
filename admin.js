@@ -284,7 +284,7 @@ router.get("/analytics", async (req, res) => {
     const [registrations, requests, revenue, countries, languages, visitTotals, visitsByDay, popularPages, visitorTotals, visitorsByDay] = await Promise.all([
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(u.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN users u ON u.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(r.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN tutor_lesson_requests r ON r.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
-      pool.query("SELECT COALESCE(SUM(amount_kes) FILTER (WHERE currency='KES'),0)::numeric AS total_kes, COALESCE(SUM(amount_usd) FILTER (WHERE currency='USD'),0)::numeric AS total_usd, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending FROM membership_payments"),
+      pool.query("SELECT COALESCE(SUM(amount_kes) FILTER (WHERE currency='KES' AND status='success'),0)::numeric AS total_kes, COALESCE(SUM(amount_usd) FILTER (WHERE currency='USD' AND status='success'),0)::numeric AS total_usd, COUNT(*)::int AS attempts, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE status IN ('failed','cancelled','canceled','error','declined'))::int AS failed, COUNT(*) FILTER (WHERE status NOT IN ('success','pending','failed','cancelled','canceled','error','declined'))::int AS other, COALESCE(SUM(callback_attempts),0)::int AS callback_retries, COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '24 hours')::int AS attempts_24h, COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '7 days')::int AS attempts_7d, COUNT(*) FILTER (WHERE created_at>=NOW()-INTERVAL '30 days')::int AS attempts_30d FROM membership_payments"),
       pool.query("SELECT COALESCE(country,'Not provided') AS label, COUNT(*)::int AS count FROM users GROUP BY country ORDER BY count DESC LIMIT 8"),
       pool.query("SELECT language AS label, COUNT(*)::int AS count FROM tutor_lesson_requests GROUP BY language ORDER BY count DESC LIMIT 8"),
       pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 FROM website_page_views"),
@@ -299,10 +299,12 @@ router.get("/analytics", async (req, res) => {
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(DISTINCT v.visitor_id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day")
     ]);
     res.set("Cache-Control", "no-store");
-    const paymentMethodClicks = await pool.query(
-      "SELECT method AS label, COUNT(*)::int AS count FROM payment_method_clicks WHERE clicked_at >= NOW()-INTERVAL '30 days' GROUP BY method ORDER BY count DESC, method ASC"
-    );
-    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows, visitors: visitorTotals.rows[0], visitorsByDay: visitorsByDay.rows, paymentMethodClicks: paymentMethodClicks.rows });
+    const [paymentMethodClicks, paymentAttemptsByDay, paymentProviders] = await Promise.all([
+      pool.query("SELECT method AS label, COUNT(*)::int AS count FROM payment_method_clicks WHERE clicked_at >= NOW()-INTERVAL '30 days' GROUP BY method ORDER BY count DESC, method ASC"),
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(mp.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN membership_payments mp ON mp.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+      pool.query("SELECT COALESCE(payment_provider,'unknown') AS label, COUNT(*)::int AS count, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE status IN ('failed','cancelled','canceled','error','declined'))::int AS failed FROM membership_payments GROUP BY payment_provider ORDER BY count DESC")
+    ]);
+    res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows, visitors: visitorTotals.rows[0], visitorsByDay: visitorsByDay.rows, paymentMethodClicks: paymentMethodClicks.rows, paymentAttemptsByDay: paymentAttemptsByDay.rows, paymentProviders: paymentProviders.rows });
   } catch (error) {
     console.error("Admin analytics:", error.message);
     res.status(500).json({ error: "Unable to load analytics." });
