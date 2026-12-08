@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#073d2b">
+<title>Private Admin Login | Teach &amp; Earn</title>
+<style>
+:root{color-scheme:light;--forest:#073d2b;--green:#087b50;--mint:#e9f6ee;--gold:#e7b64b;--ink:#18352a;--muted:#6d7f75;--line:#dce9e0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;padding:22px;display:grid;place-items:center;background:radial-gradient(circle at 12% 12%,#1b8b61 0,transparent 34%),radial-gradient(circle at 90% 90%,#d6a53d55 0,transparent 28%),linear-gradient(135deg,#06291f,#0b6847 58%,#073d2b);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+.shell{width:min(100%,460px)}
+.brand{display:flex;align-items:center;justify-content:center;gap:11px;color:#fff;margin:0 0 19px;text-align:left}
+.brand-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#f4d27b,#dba52f);color:#173a2a;font-size:25px;font-weight:900;box-shadow:0 8px 24px #0003}
+.brand-name{font-size:20px;font-weight:850;letter-spacing:.02em}.brand-sub{font-size:10px;letter-spacing:.19em;text-transform:uppercase;color:#d6f1e1;margin-top:3px}
+.card{background:#fff;border:1px solid #ffffffb5;border-radius:25px;padding:30px;box-shadow:0 24px 75px #001b1280;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--gold),#f5df9c,var(--green))}
+.shield{width:62px;height:62px;border-radius:20px;background:var(--mint);display:grid;place-items:center;color:var(--green);font-size:29px;margin:0 auto 15px}
+.eyebrow{text-align:center;color:var(--green);font-size:10px;font-weight:900;letter-spacing:.19em;text-transform:uppercase;margin:0 0 9px}
+h1{text-align:center;font-size:27px;line-height:1.15;margin:0;color:var(--forest);letter-spacing:-.035em}
+.intro{text-align:center;color:var(--muted);font-size:13px;line-height:1.6;margin:11px auto 22px;max-width:330px}
+.private-note{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border:1px solid #f0dfb3;background:#fffaf0;border-radius:13px;color:#70551b;font-size:11px;line-height:1.5;margin:0 0 20px}
+label{display:block;font-size:12px;font-weight:800;color:#294638;margin:15px 0 7px}
+input{width:100%;height:51px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:15px;color:var(--ink);background:#fbfdfb;outline:none}
+input:focus{border-color:var(--green);box-shadow:0 0 0 4px #087b5018;background:#fff}
+.password-wrap{position:relative}.password-wrap input{padding-right:72px}
+.show{position:absolute;right:8px;top:8px;height:35px;padding:0 10px;border:0;border-radius:8px;background:#edf5ef;color:var(--green);font-size:11px;font-weight:800}
+.submit{width:100%;height:53px;margin-top:22px;border:0;border-radius:13px;background:linear-gradient(100deg,#075b3b,#0b9561);color:#fff;font:inherit;font-size:14px;font-weight:900;letter-spacing:.02em;box-shadow:0 9px 20px #087b5030;cursor:pointer}
+.submit:disabled{opacity:.65;cursor:wait}
+.error{display:none;margin:13px 0 0;padding:11px 12px;border-radius:10px;background:#fff0ef;border:1px solid #f1c7c4;color:#a52c25;font-size:12px;line-height:1.5}
+.links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:18px 0 0}
+.links a{color:var(--green);font-size:12px;font-weight:800;text-decoration:none}.links a:hover{text-decoration:underline}
+.footer{text-align:center;color:#d7efe2;font-size:10px;line-height:1.6;margin:17px 12px 0}
+@media(max-width:420px){body{padding:16px}.card{padding:25px 20px;border-radius:21px}h1{font-size:24px}.brand-name{font-size:18px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">T</div><div><div class="brand-name">TEACH &amp; EARN</div><div class="brand-sub">Platform control centre</div></div></div>
+  <section class="card" aria-labelledby="title">
+    <div class="shield" aria-hidden="true">♜</div>
+    <p class="eyebrow">Private administrator access</p>
+    <h1 id="title">This Is Your Admin Login</h1>
+    <p class="intro">Sign in to your private Teach &amp; Earn administrator account to manage your platform.</p>
+    <div class="private-note"><span aria-hidden="true">◆</span><span><strong>Owner access only.</strong> This sign-in is separate from the teacher and learner login. Only accounts authorized in the platform's admin settings can open the backend.</span></div>
+    <form id="adminLogin" autocomplete="on">
+      <label for="email">Administrator email</label>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="Your administrator email" required>
+      <label for="password">Password</label>
+      <div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your admin password" required><button class="show" id="showPassword" type="button">Show</button></div>
+      <button class="submit" id="submit" type="submit">SECURE ADMIN SIGN IN&nbsp; →</button>
+      <div class="error" id="error" role="alert"></div>
+    </form>
+    <div class="links"><a href="/admin-recovery.html">Forgot admin password?</a><a href="/register.html">Main website</a></div>
+  </section>
+  <p class="footer">🔒 Secure private portal · Teach &amp; Earn<br>Unauthorized access is not permitted.</p>
+</main>
+<script>
+const form=document.getElementById("adminLogin"),button=document.getElementById("submit"),errorBox=document.getElementById("error");
+document.getElementById("showPassword").addEventListener("click",()=>{const p=document.getElementById("password");const visible=p.type==="password";p.type=visible?"text":"password";document.getElementById("showPassword").textContent=visible?"Hide":"Show"});
+form.addEventListener("submit",async event=>{event.preventDefault();errorBox.style.display="none";button.disabled=true;button.textContent="VERIFYING ADMIN ACCESS…";try{const response=await fetch("/api/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Unable to sign in. Check your details and try again.");window.location.assign("/admin.html")}catch(error){errorBox.textContent=error.message;errorBox.style.display="block";button.disabled=false;button.textContent="SECURE ADMIN SIGN IN  →"}});
+</script>
+</body>
+</html>
