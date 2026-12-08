@@ -55,7 +55,25 @@ header {
   white-space: nowrap;
 }
 
-.logo span { color: var(--gold); }
+.logo-words > span { color: var(--gold); }
+.logo-mark { width: 42px; height: 42px; flex: 0 0 42px; }
+.logout-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg,#b93838,#8e2020);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 11px rgba(142,32,32,.16);
+}
+.logout-button:hover { background: #7e1b1b; transform: translateY(-2px); }
+.logout-button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 nav {
   display: flex;
@@ -410,9 +428,11 @@ footer strong { color: white; }
   }
 
   .logo {
-    font-size: 23px;
+    font-size: 21px;
     text-align: left;
+    gap: 7px;
   }
+  .logo-mark { width: 36px; height: 36px; flex-basis: 36px; }
 
   nav {
     grid-column: 1 / -1;
@@ -523,6 +543,19 @@ footer strong { color: white; }
 
   nav .dashboard-button {
     background: linear-gradient(135deg, #087b50, #06452f);
+  }
+  nav .logout-button {
+    display: none;
+    min-height: 48px;
+    width: 100%;
+    padding: 8px 2px;
+    border: 1px solid #e7bcbc;
+    border-radius: 12px;
+    background: linear-gradient(145deg,#fff0f0,#fbdada);
+    color: #8e2020;
+    box-shadow: 0 3px 9px rgba(90,20,20,.08);
+    font-size: clamp(10px,3.1vw,12px);
+    font-weight: 800;
   }
 
   #dashboardLinkLabel {
@@ -638,7 +671,15 @@ footer strong { color: white; }
 <body>
 
 <header>
-  <a href="/" class="logo">Teach <span>&</span> Earn</a>
+  <a href="/" class="logo" aria-label="Teach and Earn homepage">
+    <svg class="logo-mark" viewBox="0 0 48 48" role="img" aria-label="Teach and Earn logo">
+      <rect x="2" y="2" width="44" height="44" rx="14" fill="#087b50"/>
+      <path d="M12 15h24M24 15v19M15 34h18" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M31 10l5 5-5 5" fill="none" stroke="#e7b64b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="15" cy="34" r="3" fill="#e7b64b"/>
+    </svg>
+    <span class="logo-words">Teach <span>&</span> Earn</span>
+  </a>
 
   <nav id="mainNavigation" aria-label="Main navigation">
     <a href="#home">Home</a>
@@ -665,6 +706,9 @@ footer strong { color: white; }
     <a href="/register.html" class="nav-button" id="joinLink">
       Join Now
     </a>
+    <button type="button" class="logout-button" id="logoutButton">
+      ↪ Logout
+    </button>
   </nav>
 </header>
 
@@ -870,6 +914,7 @@ async function checkAccountStatus() {
   const dashboardLinkLabel = document.getElementById("dashboardLinkLabel");
   const loginLink = document.getElementById("loginLink");
   const joinLink = document.getElementById("joinLink");
+  const logoutButton = document.getElementById("logoutButton");
 
   function showLoggedOut() {
     accountStatus.textContent = "Not logged in";
@@ -877,6 +922,7 @@ async function checkAccountStatus() {
     dashboardLink.style.display = "none";
     loginLink.style.display = "";
     joinLink.style.display = "";
+    logoutButton.style.display = "none";
   }
 
   try {
@@ -917,6 +963,7 @@ async function checkAccountStatus() {
     dashboardLink.style.display = "inline-flex";
     loginLink.style.display = "none";
     joinLink.style.display = "none";
+    logoutButton.style.display = "inline-flex";
 
   } catch (error) {
     accountStatus.textContent = "Login status unavailable";
@@ -926,6 +973,25 @@ async function checkAccountStatus() {
 }
 
 checkAccountStatus();
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const button = document.getElementById("logoutButton");
+  button.disabled = true;
+  button.textContent = "Logging out…";
+  try {
+    const response = await fetch("/api/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) throw new Error("Logout request failed");
+    window.location.replace("/");
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "↪ Logout";
+    alert("Unable to log out right now. Please try again.");
+  }
+});
 </script>
 
 <script>
