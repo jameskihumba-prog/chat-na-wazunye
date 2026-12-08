@@ -913,7 +913,9 @@
     .other-payment-panel[hidden] { display:none !important; }
     .other-payment-panel h3 { margin:0 0 11px; color:var(--dark); font-size:15px; }
     .other-payment-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-    .other-payment-grid span { display:flex; align-items:center; min-height:38px; padding:8px 10px; border:1px solid #e1ece5; border-radius:9px; background:#fff; color:#315544; font-size:12px; font-weight:800; }
+    .other-payment-grid button { display:flex; align-items:center; min-height:38px; padding:8px 10px; border:1px solid #e1ece5; border-radius:9px; background:#fff; color:#315544; font-size:12px; font-weight:800; cursor:pointer; text-align:left; }
+    .other-payment-grid button:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+    .other-payment-grid button:active { background:#eaf7f0; border-color:var(--green); }
     .other-payment-panel p { margin:12px 0 0; padding-top:10px; border-top:1px solid #e1ece5; font-size:11px; line-height:1.55; }
     @media(max-width:380px){ .payment-method-tabs{gap:6px}.payment-method-tabs button{font-size:12px;min-height:44px}.other-payment-grid{grid-template-columns:1fr} }
     .mpesa-actions { display: flex; gap: 10px; margin-top: 20px; }
@@ -1654,9 +1656,9 @@
       <section id="otherPaymentPanel" class="other-payment-panel" hidden>
         <h3>Other payment methods</h3>
         <div class="other-payment-grid">
-          <span>Wise</span><span>Payoneer</span><span>Skrill</span>
-          <span>Bank transfer</span><span>International mobile money</span>
-          <span>Bitcoin</span><span>USDT (TRC20)</span><span>USDT (ERC20)</span><span>USDC</span>
+          <button type="button" data-payment-method="wise">Wise</button><button type="button" data-payment-method="payoneer">Payoneer</button><button type="button" data-payment-method="skrill">Skrill</button>
+          <button type="button" data-payment-method="bank_transfer">Bank transfer</button><button type="button" data-payment-method="international_mobile_money">International mobile money</button>
+          <button type="button" data-payment-method="bitcoin">Bitcoin</button><button type="button" data-payment-method="usdt_trc20">USDT (TRC20)</button><button type="button" data-payment-method="usdt_erc20">USDT (ERC20)</button><button type="button" data-payment-method="usdc">USDC</button><button type="button" data-payment-method="stripe">Stripe (interest only)</button>
         </div>
         <p>Contact James through Support messages to confirm which options are available for your package payment and receive instructions.</p>
       </section>
@@ -1741,6 +1743,19 @@
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
       document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
       document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
+      document.getElementById("otherPaymentPanel").addEventListener("click", function (event) {
+        const option = event.target.closest("button[data-payment-method]");
+        if (!option) return;
+        const method = option.dataset.paymentMethod;
+        option.disabled = true;
+        fetch("/api/payment-method-interest", {
+          method: "POST", credentials: "same-origin", keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ method })
+        }).catch(function () {}).finally(function () { option.disabled = false; });
+        document.getElementById("paymentChoiceStatus").textContent =
+          option.textContent + " selected. Contact James through Support messages to confirm availability for package payment.";
+      });
       document.getElementById("chooseOtherPayment").addEventListener("click", function () {
         const panel = document.getElementById("otherPaymentPanel");
         const opening = panel.hidden;
