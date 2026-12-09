@@ -79,6 +79,17 @@ header {
   cursor: pointer;
 }
 
+.header-actions #teacherAccountLink {
+  background: linear-gradient(135deg, #f3ca70, #e7b64b);
+  color: #243c2d;
+  box-shadow: 0 3px 9px rgba(231, 182, 75, .22);
+}
+
+.header-actions #teacherAccountLink:hover {
+  background: linear-gradient(135deg, #f7d98e, #e7b64b);
+  transform: translateY(-1px);
+}
+
 .header-actions #teacherMarketplaceLink {
   background: linear-gradient(135deg, #0b9662, #05613f);
   color: #fff;
@@ -1433,6 +1444,7 @@ body:has(#teacherDashboard:not([hidden])) {
   <div class="brand">Teach <span>&</span> Earn</div>
 
   <div class="header-actions">
+    <a href="#accountCard" id="teacherAccountLink" hidden>Teacher Account</a>
     <a href="/#teach-earn-marketplace" id="teacherMarketplaceLink" hidden>Find Learner</a>
     <a href="/teacher-learning-hub.html" id="teacherLearningHubLink" hidden>Teacher Learning Hub</a>
     <a href="/admin.html" id="backToAdminLink" hidden>↩ Back to Admin</a>
@@ -2104,6 +2116,7 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 
 function showLearnerDashboard(user) {
   document.getElementById("backToAdminLink").hidden = true;
+  document.getElementById("teacherAccountLink").hidden = true;
   document.getElementById("teacherMarketplaceLink").hidden = true;
   document.getElementById("teacherLearningHubLink").hidden = true;
   document.getElementById("learnerDashboard").hidden = false;
@@ -2119,6 +2132,7 @@ function showLearnerDashboard(user) {
 function showTeacherDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
   backToAdminLink.hidden = String(user?.email || "").trim().toLowerCase() !== "jameskihumba@gmail.com";
+  document.getElementById("teacherAccountLink").hidden = false;
   document.getElementById("teacherMarketplaceLink").hidden = false;
   document.getElementById("teacherLearningHubLink").hidden = false;
   document.getElementById("learnerDashboard").hidden = true;
