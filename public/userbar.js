@@ -19,10 +19,10 @@
       if (!displayName || document.getElementById("te-userbar")) return;
 
       const style = document.createElement("style");
-      style.textContent = `#te-support-widget{position:fixed;right:22px;bottom:138px;z-index:9998;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17382f}
-#te-support-open{border:1px solid #ffffff55;border-radius:30px;background:linear-gradient(120deg,#087b58,#315e9a);color:#fff;padding:14px 20px;font-weight:850;font-size:14px;letter-spacing:.1px;box-shadow:0 10px 30px #0b543c45;cursor:pointer;transition:transform .2s,box-shadow .2s;animation:teSupportPulse 3.8s ease-in-out infinite}
-#te-support-open:hover{transform:translateY(-3px);box-shadow:0 14px 34px #0b543c55}
-@keyframes teSupportPulse{0%,100%{box-shadow:0 10px 30px #0b543c40}50%{box-shadow:0 12px 34px #315e9a55}}
+      style.textContent = `#te-support-widget{position:fixed;right:14px;bottom:16px;z-index:9998;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17382f}
+#te-support-open{border:1px solid #ffffff55;border-radius:22px;background:#087b50;color:#fff;padding:8px 11px;font-weight:750;font-size:11px;letter-spacing:0;box-shadow:0 3px 10px #0b543c30;cursor:pointer;transition:background .18s,box-shadow .18s;opacity:.92}
+#te-support-open:hover{background:#066744;box-shadow:0 4px 12px #0b543c35;opacity:1}
+
 #te-support-panel{display:none;position:absolute;right:0;bottom:68px;width:min(390px,calc(100vw - 28px));height:min(560px,76vh);min-height:390px;background:#fffffffa;border:1px solid #dcebe3;border-radius:23px;box-shadow:0 22px 70px #102f2940;overflow:hidden;color:#18372b;backdrop-filter:blur(18px)}
 #te-support-panel.open{display:flex;flex-direction:column;animation:teSupportIn .24s ease-out}
 @keyframes teSupportIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -41,7 +41,7 @@
 #te-support-send:disabled{opacity:.55;cursor:wait}
 #te-support-info{padding:14px 15px;font-size:13px;color:#53675b;line-height:1.6;background:#fff;border:1px solid #e7efea;border-radius:14px}
 #te-support-info a{color:#087b58;font-weight:800}
-@media(max-width:480px){#te-support-widget{right:12px;bottom:126px}#te-support-panel{bottom:62px;width:calc(100vw - 24px);height:min(590px,78vh)}}`;
+@media(max-width:480px){#te-support-widget{right:10px;bottom:12px}#te-support-open{padding:7px 10px;font-size:10px}#te-support-panel{bottom:48px;width:calc(100vw - 24px);height:min(590px,78vh)}}`;
       document.head.appendChild(style);
 
       const bar = document.createElement("div");
@@ -86,8 +86,8 @@
     if (document.getElementById("te-support-widget")) return;
     const style = document.createElement("style");
     style.textContent = `
-      #te-support-widget{position:fixed;right:20px;bottom:138px;z-index:9998;font-family:Arial,sans-serif}
-      #te-support-open{border:0;border-radius:28px;background:#087b50;color:#fff;padding:13px 18px;font-weight:800;font-size:14px;box-shadow:0 5px 22px #123d3040;cursor:pointer}
+      #te-support-widget{position:fixed;right:14px;bottom:16px;z-index:9998;font-family:Arial,sans-serif}
+      #te-support-open{border:0;border-radius:22px;background:#087b50;color:#fff;padding:8px 11px;font-weight:750;font-size:11px;box-shadow:0 3px 10px #123d3030;cursor:pointer;opacity:.92}
       #te-support-panel{display:none;position:absolute;right:0;bottom:60px;width:min(360px,calc(100vw - 28px));height:440px;max-height:70vh;background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 12px 40px #102a4333;overflow:hidden;color:#18372b}
       #te-support-panel.open{display:flex;flex-direction:column}
       #te-support-head{background:#0d553b;color:#fff;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
@@ -100,11 +100,11 @@
       #te-support-text{min-width:0;flex:1;resize:none;height:54px;border:1px solid #cbd9cf;border-radius:8px;padding:8px;font:13px Arial}
       #te-support-send{border:0;border-radius:8px;background:#087b50;color:#fff;padding:0 12px;font-weight:700;cursor:pointer}
       #te-support-info{padding:14px;font-size:13px;color:#53675b;line-height:1.5}
-      @media(max-width:480px){#te-support-widget{right:12px;bottom:126px}#te-support-panel{bottom:58px}}
+      @media(max-width:480px){#te-support-widget{right:10px;bottom:12px}#te-support-open{padding:7px 10px;font-size:10px}#te-support-panel{bottom:48px}}
     `;
     document.head.appendChild(style);
     const root=document.createElement("div");root.id="te-support-widget";
-    root.innerHTML='<section id="te-support-panel" aria-label="Customer support chat"><div id="te-support-head"><span>💬 Teach & Earn Support</span><button id="te-support-close" aria-label="Close">×</button></div><div id="te-support-messages"><div id="te-support-info">Hello! Sign in as a teacher or learner to send our team a message.</div></div><form id="te-support-form" hidden><textarea id="te-support-text" maxlength="2000" placeholder="Type your message…" required></textarea><button id="te-support-send" type="submit">Send</button></form></section><button id="te-support-open" type="button">💬 Contact Support</button>';
+    root.innerHTML='<section id="te-support-panel" aria-label="Customer support chat"><div id="te-support-head"><span>💬 Teach & Earn Support</span><button id="te-support-close" aria-label="Close">×</button></div><div id="te-support-messages"><div id="te-support-info">Hello! Sign in as a teacher or learner to send our team a message.</div></div><form id="te-support-form" hidden><textarea id="te-support-text" maxlength="2000" placeholder="Type your message…" required></textarea><button id="te-support-send" type="submit">Send</button></form></section><button id="te-support-open" type="button" aria-label="Open support chat" title="Contact Support">💬 Support</button>';
     document.body.appendChild(root);
     const panel=root.querySelector("#te-support-panel"),messages=root.querySelector("#te-support-messages"),form=root.querySelector("#te-support-form"),textarea=root.querySelector("#te-support-text");
     const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
