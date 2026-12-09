@@ -46,8 +46,29 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
 .teacher-request-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 .teacher-request-actions button{min-height:44px;flex:1 1 145px;font-size:14px}
 @media(max-width:520px){.teacher-request-card{padding:12px}.teacher-request-details{grid-template-columns:1fr}.teacher-request-actions{display:grid;grid-template-columns:1fr}.teacher-request-actions button{width:100%;min-height:48px;font-size:15px}}
- .mpesa-message-cell{white-space:pre-wrap;overflow-wrap:anywhere;min-width:220px;max-width:360px;max-height:190px;overflow:auto;margin:0;padding:10px;border:1px solid #d8e7dc;border-radius:9px;background:#f5faf6;color:#173d2d;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.mpesa-review-card{border:2px solid #e7d39b;background:#fffdf7}.mpesa-sms-label{display:block;margin:14px 0 7px;color:#123d30;font-size:13px}.mpesa-message-card{max-width:none;width:100%;max-height:260px;min-height:90px;font-size:13px}.mpesa-review-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mpesa-review-actions button{min-height:48px;white-space:normal}@media(max-width:520px){.mpesa-review-actions{grid-template-columns:1fr}.mpesa-review-actions button{width:100%;min-height:50px;font-size:14px}} .chart-point-readout{display:flex;align-items:center;min-height:34px;margin:5px 0 7px;padding:7px 10px;border:1px solid #d8e8dc;border-radius:8px;background:#f3f8f4;color:#14583d;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.line-point{cursor:pointer;touch-action:manipulation}</style></head><body>
-<header><strong>Teach & Earn · Owner Portal</strong><button id="logout">Log Out</button><a href="/admin-support.html" style="display:inline-block;margin-left:10px;background:#fff;color:#0d553b;padding:9px 12px;border-radius:9px;text-decoration:none;font-weight:800">💬 Customer Support</a></header><main>
+ .mpesa-message-cell{white-space:pre-wrap;overflow-wrap:anywhere;min-width:220px;max-width:360px;max-height:190px;overflow:auto;margin:0;padding:10px;border:1px solid #d8e7dc;border-radius:9px;background:#f5faf6;color:#173d2d;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.mpesa-review-card{border:2px solid #e7d39b;background:#fffdf7}.mpesa-sms-label{display:block;margin:14px 0 7px;color:#123d30;font-size:13px}.mpesa-message-card{max-width:none;width:100%;max-height:260px;min-height:90px;font-size:13px}.mpesa-review-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mpesa-review-actions button{min-height:48px;white-space:normal}@media(max-width:520px){.mpesa-review-actions{grid-template-columns:1fr}.mpesa-review-actions button{width:100%;min-height:50px;font-size:14px}} .chart-point-readout{display:flex;align-items:center;min-height:34px;margin:5px 0 7px;padding:7px 10px;border:1px solid #d8e8dc;border-radius:8px;background:#f3f8f4;color:#14583d;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.line-point{cursor:pointer;touch-action:manipulation}
+/* Compact, always-visible Kenya date and time */
+#adminLiveClock{position:fixed;right:12px;bottom:12px;z-index:10050;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 24px);padding:8px 11px;border:1px solid #e7b64b;border-radius:12px;background:linear-gradient(120deg,#123d30f5,#087b50f5);color:#fff;box-shadow:0 5px 18px #102a4333;backdrop-filter:blur(10px);font-variant-numeric:tabular-nums;pointer-events:none}
+#adminLiveClock .clock-icon{font-size:17px;line-height:1}
+#adminLiveClock .clock-copy{display:grid;gap:2px;min-width:0}
+#adminLiveClock .clock-date{font-size:10px;font-weight:750;letter-spacing:.025em;white-space:nowrap}
+#adminLiveClock .clock-time{font-size:14px;font-weight:850;line-height:1.1;white-space:nowrap}
+#adminLiveClock .clock-zone{font-size:9px;color:#f7dda0;font-weight:750;white-space:nowrap}
+@media(max-width:480px){#adminLiveClock{right:8px;bottom:8px;padding:7px 9px;gap:7px;border-radius:10px}#adminLiveClock .clock-icon{font-size:15px}#adminLiveClock .clock-date{font-size:9px}#adminLiveClock .clock-time{font-size:13px}#adminLiveClock .clock-zone{font-size:8px}}
+@media print{#adminLiveClock{display:none!important}}
+
+</style></head><body>
+<header><strong>Teach & Earn · Owner Portal</strong><button id="logout">Log Out</button><a href="/admin-support.html" style="display:inline-block;margin-left:10px;background:#fff;color:#0d553b;padding:9px 12px;border-radius:9px;text-decoration:none;font-weight:800">💬 Customer Support</a></header>
+
+<div id="adminLiveClock" role="status" aria-live="off" aria-label="Current Kenya date and time">
+  <span class="clock-icon" aria-hidden="true">🕒</span>
+  <span class="clock-copy">
+    <span class="clock-date" id="adminClockDate">Loading date…</span>
+    <span class="clock-time" id="adminClockTime">--:--:--</span>
+    <span class="clock-zone">KENYA TIME · EAT (UTC+3)</span>
+  </span>
+</div>
+<main>
 <section class="welcome"><div class="welcome-row"><div><h1 id="welcomeTitle">Welcome back 👋</h1><p>Your platform, at a glance. Track growth, support your community and keep Teach & Earn moving.</p></div><div class="welcome-meta"><span id="todayLabel">Owner control centre</span><small style="display:block;margin-top:6px;font-size:11px;opacity:.85">🌱 Website established: 2 December 2026</small></div></div></section><div class="quick-actions" aria-label="Quick actions"><button type="button" data-view="users">👥 Manage users</button><button type="button" data-view="analytics">📊 View analytics</button><button type="button" data-view="payments">💳 Check payments</button><button type="button" data-view="pending-package-payments">📩 M-Pesa SMS approvals</button><button type="button" data-view="withdrawals">↗ Review withdrawals</button><button type="button" id="refreshDashboard">↻ Refresh data</button></div><div id="notice" role="status"></div><section class="cards" id="cards" hidden aria-hidden="true">Loading totals…</section>
 <nav id="tabs"><a href="/dashboard.html" class="admin-teacher-account-link" style="display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 13px;border:1px solid #e7b64b;border-radius:9px;background:linear-gradient(135deg,#087b50,#06452f);color:#fff;text-decoration:none;font-weight:850;white-space:nowrap">👩‍🏫 My Teacher Account</a><button class="active" data-view="users">All users</button><button data-view="teachers">Teachers</button><button data-view="learners">Learners</button><button data-view="active-packages">Active packages</button><button data-view="lesson-requests">Teacher requests</button><button data-view="learner-requests">Learner listings</button><button data-view="pending-package-payments">📩 M-Pesa SMS approvals</button><button data-view="analytics">Analytics</button><button data-view="payments">All payments</button><button data-view="memberships">All packages</button><button data-view="withdrawals">Withdrawals</button><button data-view="ads">📺 Advertisements</button></nav>
 <section class="panel" id="adsPanel" hidden>
@@ -379,4 +400,23 @@ document.getElementById("userSearch").addEventListener("keydown",e=>{if(e.key===
 document.getElementById("roleFilter").addEventListener("change",()=>loadView("users"));
 document.getElementById("logout").addEventListener("click",async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});location.href="/login.html"});
 (async()=>{try{await loadOverview();await loadAutoApprovalSetting();await loadView("users")}catch(e){notice.textContent=e.message;notice.style.display="block"}})();
-</script><script src="/userbar.js"></script></body></html>
+</script><script src="/userbar.js"></script>
+<script>
+(function(){
+  const dateEl=document.getElementById("adminClockDate");
+  const timeEl=document.getElementById("adminClockTime");
+  if(!dateEl||!timeEl)return;
+  const zone="Africa/Nairobi";
+  const dateFormat=new Intl.DateTimeFormat("en-KE",{timeZone:zone,weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+  const timeFormat=new Intl.DateTimeFormat("en-KE",{timeZone:zone,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true});
+  function updateKenyaClock(){
+    const now=new Date();
+    dateEl.textContent=dateFormat.format(now);
+    timeEl.textContent=timeFormat.format(now);
+  }
+  updateKenyaClock();
+  setInterval(updateKenyaClock,1000);
+})();
+</script>
+
+</body></html>
