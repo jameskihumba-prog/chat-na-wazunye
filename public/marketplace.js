@@ -1147,22 +1147,27 @@
         const practiceProfiles = Array.isArray(data.practiceProfiles)
           ? data.practiceProfiles
           : [];
-        const profiles = realProfiles.concat(registeredProfiles, practiceProfiles);
+        // Keep the existing live-request and practice profiles first.
+        // Newly registered learners are deliberately placed at the bottom,
+        // with the most recently registered learners appearing last.
+        const existingProfiles = realProfiles.concat(practiceProfiles);
+        const newestRegisteredLast = registeredProfiles.slice().sort(function (a, b) {
+          return new Date(a.created_at || 0).getTime() -
+            new Date(b.created_at || 0).getTime();
+        });
 
-        // Keep priority-language groups first, but shuffle profiles within
-        // each group so visitors see different demo accounts after refresh.
-        // This changes display order only; it does not modify or duplicate data.
-        profiles.sort(function (a, b) {
+        // Keep priority-language groups first among the existing profiles.
+        existingProfiles.sort(function (a, b) {
           return languageRank(a) - languageRank(b);
         });
 
-        for (let start = 0; start < profiles.length;) {
-          const rank = languageRank(profiles[start]);
+        for (let start = 0; start < existingProfiles.length;) {
+          const rank = languageRank(existingProfiles[start]);
           let end = start + 1;
 
           while (
-            end < profiles.length &&
-            languageRank(profiles[end]) === rank
+            end < existingProfiles.length &&
+            languageRank(existingProfiles[end]) === rank
           ) {
             end++;
           }
@@ -1170,13 +1175,15 @@
           // Fisher-Yates shuffle within this language-priority group.
           for (let i = end - 1; i > start; i--) {
             const j = start + Math.floor(Math.random() * (i - start + 1));
-            const temporary = profiles[i];
-            profiles[i] = profiles[j];
-            profiles[j] = temporary;
+            const temporary = existingProfiles[i];
+            existingProfiles[i] = existingProfiles[j];
+            existingProfiles[j] = temporary;
           }
 
           start = end;
         }
+
+        const profiles = existingProfiles.concat(newestRegisteredLast);
 
         if (profiles.length === 0) {
           grid.appendChild(
