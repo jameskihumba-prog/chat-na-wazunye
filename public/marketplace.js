@@ -767,12 +767,14 @@
     view.modal.appendChild(
       element(
         "p",
-        profile.profile_type === "real"
+        profile.profile_type === "real" || profile.profile_type === "registered"
           ? "te-live-disclosure"
           : "te-practice-disclosure",
         profile.profile_type === "real"
           ? "Live learner request"
-          : "Practice profile · Not a live learner request."
+          : profile.profile_type === "registered"
+            ? "Registered learner · Profile created on sign-up"
+            : "Practice profile · Not a live learner request."
       )
     );
 
@@ -1082,10 +1084,13 @@
         const realProfiles = Array.isArray(data.realLearners)
           ? data.realLearners
           : [];
+        const registeredProfiles = Array.isArray(data.registeredLearners)
+          ? data.registeredLearners
+          : [];
         const practiceProfiles = Array.isArray(data.practiceProfiles)
           ? data.practiceProfiles
           : [];
-        const profiles = realProfiles.concat(practiceProfiles);
+        const profiles = realProfiles.concat(registeredProfiles, practiceProfiles);
 
         // Keep priority-language groups first, but shuffle profiles within
         // each group so visitors see different demo accounts after refresh.
