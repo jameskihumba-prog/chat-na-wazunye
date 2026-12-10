@@ -990,7 +990,7 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
       headers: { "Accept": "application/json" }
     });
     if (!response.ok) throw new Error("Logout request failed");
-    window.location.replace("/");
+    window.location.replace("/login.html");
   } catch (error) {
     button.disabled = false;
     button.textContent = "↪ Logout";
