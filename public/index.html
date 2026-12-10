@@ -731,7 +731,7 @@ footer strong { color: white; }
     </p>
 
     <div class="actions">
-      <a href="/login.html" class="btn btn-gold">Login to Continue →</a>
+      <a href="/login.html" class="btn btn-gold" id="heroPrimaryAction">Login to Continue →</a>
       <a href="#how" class="btn btn-outline">Discover More</a>
     </div>
   </div>
@@ -915,6 +915,7 @@ async function checkAccountStatus() {
   const loginLink = document.getElementById("loginLink");
   const joinLink = document.getElementById("joinLink");
   const logoutButton = document.getElementById("logoutButton");
+  const heroPrimaryAction = document.getElementById("heroPrimaryAction");
 
   function showLoggedOut() {
     accountStatus.textContent = "Not logged in";
@@ -923,6 +924,8 @@ async function checkAccountStatus() {
     loginLink.style.display = "";
     joinLink.style.display = "";
     logoutButton.style.display = "none";
+    heroPrimaryAction.href = "/login.html";
+    heroPrimaryAction.textContent = "Login to Continue →";
   }
 
   try {
@@ -964,6 +967,8 @@ async function checkAccountStatus() {
     loginLink.style.display = "none";
     joinLink.style.display = "none";
     logoutButton.style.display = "inline-flex";
+    heroPrimaryAction.href = "/dashboard.html";
+    heroPrimaryAction.textContent = "Go to Dashboard →";
 
   } catch (error) {
     accountStatus.textContent = "Login status unavailable";
