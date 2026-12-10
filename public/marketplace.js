@@ -319,6 +319,13 @@
       cursor: not-allowed;
     }
 
+    .te-live-disclosure {
+      color: #176b55 !important;
+      font-size: 11px !important;
+      font-weight: bold;
+      margin-top: 8px;
+    }
+
     /* Small, subtle practice-profile note */
     .te-practice-disclosure {
       background: transparent;
@@ -756,12 +763,16 @@
       );
     }
 
-    // Small note instead of the large yellow warning box.
+    // Clearly distinguish genuine requests from practice examples.
     view.modal.appendChild(
       element(
         "p",
-        "te-practice-disclosure",
-        "Practice profile · Not a live learner request."
+        profile.profile_type === "real"
+          ? "te-live-disclosure"
+          : "te-practice-disclosure",
+        profile.profile_type === "real"
+          ? "Live learner request"
+          : "Practice profile · Not a live learner request."
       )
     );
 
@@ -862,6 +873,18 @@
         "",
         "Schedule: " +
           (profile.preferred_schedule || "Not specified")
+      )
+    );
+
+    content.appendChild(
+      element(
+        "p",
+        profile.profile_type === "real"
+          ? "te-live-disclosure"
+          : "te-practice-disclosure",
+        profile.profile_type === "real"
+          ? "LIVE LEARNER"
+          : "PRACTICE PROFILE"
       )
     );
 
@@ -1053,11 +1076,16 @@
           );
         }
 
-        // Genuine learner requests remain hidden.
-        // Only practiceProfiles are displayed here.
-        const profiles = Array.isArray(data.practiceProfiles)
-          ? data.practiceProfiles.slice()
+        // Show genuine learner requests together with the existing
+        // practice profiles. Keep the profile_type marker so visitors
+        // can distinguish live requests from practice examples.
+        const realProfiles = Array.isArray(data.realLearners)
+          ? data.realLearners
           : [];
+        const practiceProfiles = Array.isArray(data.practiceProfiles)
+          ? data.practiceProfiles
+          : [];
+        const profiles = realProfiles.concat(practiceProfiles);
 
         // Keep priority-language groups first, but shuffle profiles within
         // each group so visitors see different demo accounts after refresh.
