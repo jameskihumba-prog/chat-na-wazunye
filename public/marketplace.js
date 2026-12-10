@@ -218,6 +218,32 @@
       line-height: 1.5;
     }
 
+    .te-see-more-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 18px 0 8px;
+    }
+
+    .te-see-more-button {
+      border: 0;
+      border-radius: 9px;
+      padding: 12px 26px;
+      background: #176b55;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 180px;
+    }
+
+    .te-see-more-button:hover {
+      background: #10533f;
+    }
+
+    .te-profile-card.te-profile-hidden {
+      display: none;
+    }
+
     .te-market-error {
       color: #a12626;
       background: #fff0f0;
@@ -983,6 +1009,35 @@
 
     root.appendChild(status);
 
+    const seeMoreWrap = element("div", "te-see-more-wrap");
+    const seeMoreButton = element("button", "te-see-more-button", "SEE MORE LEARNERS");
+    seeMoreButton.type = "button";
+    seeMoreButton.hidden = true;
+    seeMoreWrap.appendChild(seeMoreButton);
+    root.appendChild(seeMoreWrap);
+
+    let showAllProfiles = false;
+    const INITIAL_PROFILE_COUNT = 6;
+
+    seeMoreButton.addEventListener("click", function () {
+      showAllProfiles = !showAllProfiles;
+      renderVisibleProfiles();
+    });
+
+    function renderVisibleProfiles() {
+      const cards = Array.from(grid.querySelectorAll(".te-profile-card"));
+      const hiddenCount = Math.max(0, cards.length - INITIAL_PROFILE_COUNT);
+      cards.forEach(function (card, index) {
+        const shouldHide = !showAllProfiles && index >= INITIAL_PROFILE_COUNT;
+        card.classList.toggle("te-profile-hidden", shouldHide);
+      });
+      seeMoreButton.hidden = hiddenCount === 0;
+      seeMoreButton.textContent = showAllProfiles
+        ? "SHOW FEWER LEARNERS"
+        : "SEE MORE LEARNERS (" + hiddenCount + ")";
+      seeMoreButton.setAttribute("aria-expanded", String(showAllProfiles));
+    }
+
     const pageMain =
       document.querySelector("main") ||
       document.querySelector(".container") ||
@@ -1045,6 +1100,8 @@
 
       status.className = "te-market-status";
       status.textContent = "Updating language learners...";
+      showAllProfiles = false;
+      seeMoreButton.hidden = true;
       grid.replaceChildren();
 
       const params = new URLSearchParams();
@@ -1133,6 +1190,7 @@
           profiles.forEach(function (profile) {
             grid.appendChild(createProfileCard(profile));
           });
+          renderVisibleProfiles();
         }
 
         status.textContent =
