@@ -635,7 +635,37 @@
   }
 
   // --------------------------------------------------
-  // MAIN JOIN NOW ACTION
+  // MEMBERSHIP PROMPT BEFORE STARTING A CLASS
+  // --------------------------------------------------
+
+  function showMembershipPrompt() {
+    const view = createModal("Become a Teach & Earn Member?");
+    view.modal.appendChild(
+      element(
+        "p",
+        "",
+        "To start teaching learners on the marketplace, you need an active tutor membership. Would you like to become a member now?"
+      )
+    );
+
+    const sureButton = element("button", "te-join-button", "SURE — VIEW PACKAGES");
+    sureButton.type = "button";
+    sureButton.addEventListener("click", function () {
+      window.location.assign(PACKAGE_URL);
+    });
+    view.modal.appendChild(sureButton);
+
+    const laterButton = element("button", "te-join-button", "NOT NOW");
+    laterButton.type = "button";
+    laterButton.style.background = "#64748b";
+    laterButton.addEventListener("click", function () {
+      view.overlay.remove();
+    });
+    view.modal.appendChild(laterButton);
+  }
+
+  // --------------------------------------------------
+  // MAIN START CLASS ACTION
   // --------------------------------------------------
 
   async function continueToJoin(button) {
@@ -664,9 +694,9 @@
         return;
       }
 
-      // Tutors can continue directly to the existing package selection flow.
+      // Ask tutors before sending them to the membership packages.
       if (result.user.role === "tutor") {
-        window.location.assign(PACKAGE_URL);
+        showMembershipPrompt();
         return;
       }
 
@@ -674,7 +704,7 @@
       showLearnerAccountMessage();
 
     } catch (error) {
-      console.error("JOIN NOW account check:", error);
+      console.error("START CLASS account check:", error);
       goToLoggedOutPage();
     }
   }
@@ -738,7 +768,7 @@
     const joinButton = element(
       "button",
       "te-join-button",
-      "JOIN NOW"
+      "START CLASS"
     );
 
     joinButton.type = "button";
@@ -839,7 +869,7 @@
       element(
         "p",
         "te-card-hint",
-        "View profile and JOIN NOW →"
+        "View profile and START CLASS →"
       )
     );
 
