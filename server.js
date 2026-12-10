@@ -2454,10 +2454,46 @@ app.get("/api/marketplace", async (req, res) => {
       values
     );
 
+    // Registered learner accounts are discoverable immediately, even before
+    // they publish a separate learner request. Avoid duplicates when they
+    // already have an active request, which is shown with its full details.
+    const registeredResult = await pool.query(
+      `SELECT
+         u.id,
+         u.full_name,
+         u.country,
+         COALESCE(lp.languages_wanted[1], 'Language') AS subject,
+         lp.languages_wanted AS languages,
+         NULL::numeric AS budget,
+         'USD'::text AS currency,
+         array_to_string(COALESCE(lp.availability_options, ARRAY[]::text[]), ', ') AS availability,
+         NULL::text AS preferred_schedule,
+         lp.bio AS description,
+         u.created_at,
+         'registered' AS profile_type
+       FROM users u
+       LEFT JOIN learner_profiles lp ON lp.user_id = u.id
+       WHERE lower(u.role) = 'learner'
+         AND NOT EXISTS (
+           SELECT 1 FROM learner_requests lr
+           WHERE lr.learner_id = u.id AND lr.active = TRUE
+         )
+         AND ($1::text IS NULL OR EXISTS (
+           SELECT 1 FROM unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(language)
+           WHERE wanted.language ILIKE '%' || $1 || '%'
+         ))
+         AND ($2::text IS NULL OR u.country ILIKE '%' || $2 || '%')
+         AND $3::numeric IS NULL AND $4::numeric IS NULL
+       ORDER BY u.created_at DESC`,
+      values
+    );
+
+    res.set("Cache-Control", "no-store");
     res.json({
       realLearners: realResult.rows,
+      registeredLearners: registeredResult.rows,
       practiceProfiles: sampleResult.rows,
-      message: "Real learner requests and practice profiles are kept separate."
+      message: "Registered learners appear automatically; published requests include their full details."
     });
 
   } catch (error) {
