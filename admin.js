@@ -316,13 +316,34 @@ router.get("/users", async (req, res) => {
     const q = String(req.query.q || "").trim().slice(0, 120);
     const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
     const result = await pool.query(
-      "SELECT id,full_name,email,phone,country,role,created_at FROM users WHERE ($1::text IS NULL OR role=$1) AND ($2::text IS NULL OR full_name ILIKE '%'||$2||'%' OR email ILIKE '%'||$2||'%' OR phone ILIKE '%'||$2||'%') ORDER BY created_at DESC LIMIT 500",
+      "SELECT id,full_name,email,phone,country,role,teacher_code,created_at FROM users WHERE ($1::text IS NULL OR role=$1) AND ($2::text IS NULL OR full_name ILIKE '%'||$2||'%' OR email ILIKE '%'||$2||'%' OR phone ILIKE '%'||$2||'%' OR teacher_code ILIKE $2) ORDER BY created_at DESC LIMIT 500",
       [role, q || null]
     );
     res.json({ users: result.rows });
   } catch (error) {
     console.error("Admin users:", error.message);
     res.status(500).json({ error: "Unable to load users." });
+  }
+});
+
+router.put("/users/:id/teacher-code", async (req, res) => {
+  const id = Number(req.params.id);
+  const teacherCode = String(req.body && req.body.teacherCode || "").trim().toUpperCase();
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid teacher account." });
+  if (!/^[A-Z0-9_-]{3,40}$/.test(teacherCode)) {
+    return res.status(400).json({ error: "Enter a code of 3–40 characters using letters, numbers, hyphens or underscores." });
+  }
+  try {
+    const result = await pool.query(
+      "UPDATE users SET teacher_code=$2 WHERE id=$1 AND role='tutor' RETURNING id,full_name,teacher_code",
+      [id, teacherCode]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Teacher account not found." });
+    res.json({ teacher: result.rows[0], message: "Teacher code saved successfully." });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ error: "That teacher code is already assigned to another teacher. Choose a different code." });
+    console.error("Save teacher code:", error.message);
+    res.status(500).json({ error: "Unable to save teacher code." });
   }
 });
 
