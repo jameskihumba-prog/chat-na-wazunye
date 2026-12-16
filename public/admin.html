@@ -287,7 +287,7 @@ async function makeTeacherPayment(teacher,button){
   if(!confirm("Confirm adding $"+Number(normalized).toFixed(2)+" USD to "+teacher.full_name+"'s wallet? This will increase their available balance and total earnings. No external money transfer will be made."))return;
   const original=button.textContent;button.disabled=true;button.textContent="Processing…";
   try{
-    const accountKey = teacher.id !== undefined && teacher.id !== null && /^\\d+$/.test(String(teacher.id))
+    const accountKey = teacher.id !== undefined && teacher.id !== null && /^\d+$/.test(String(teacher.id))
       ? String(teacher.id)
       : String(teacher.email || "");
     if (!accountKey) throw new Error("This teacher row has no usable account ID or email. Refresh the user list and try again.");
@@ -303,7 +303,7 @@ async function deductTeacherFunds(teacher,button){
   const amount=prompt("Enter the USD amount to deduct from "+teacher.full_name+"'s teacher account:");
   if(amount===null)return;
   const normalized=amount.trim();
-  if(!/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(normalized)||Number(normalized)<=0||Number(normalized)>1000000){alert("Enter a valid amount between $0.01 and $1,000,000.00.");return;}
+  if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(normalized)||Number(normalized)<=0||Number(normalized)>1000000){alert("Enter a valid amount between $0.01 and $1,000,000.00.");return;}
   const description=prompt("Enter the reason for this deduction:");
   if(description===null)return;
   if(!description.trim()){alert("A reason is required. No funds were deducted.");return;}
