@@ -1443,7 +1443,6 @@
         </p>
 
         <div class="price">USD $0.77</div>
-        <div class="price-kes">KES 100 payable</div>
         <p class="period">Per month</p>
 
         <div class="match-limit">
@@ -1478,7 +1477,6 @@
         </p>
 
         <div class="price">USD $2.31</div>
-        <div class="price-kes">KES 300 payable</div>
         <p class="period">Per month</p>
 
         <div class="match-limit">
@@ -1514,7 +1512,6 @@
         </p>
 
         <div class="price">USD $4.61</div>
-        <div class="price-kes">KES 600 payable</div>
         <p class="period">Per month</p>
 
         <div class="match-limit">
@@ -1639,7 +1636,6 @@
       <div class="details-price-row">
         <div>
           <div class="details-price" id="detailsPrice"></div>
-          <div class="details-price-kes" id="detailsPriceKes"></div>
           <div class="details-copy-row">
             <button type="button" class="details-copy-button" id="copySelectedPackageAmount">Copy amount</button>
             <span class="details-copy-status" id="detailsCopyStatus" role="status" aria-live="polite"></span>
@@ -1669,7 +1665,6 @@
       <div class="mpesa-summary">
         <strong id="choicePackageName">Selected package</strong>
         <span id="choicePackagePrice">USD $0.00</span>
-         <span class="kes-price" id="choicePackagePriceKes">KES — payable by M-Pesa</span>
       </div>
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
       <div class="payment-method-tabs" role="group" aria-label="Payment methods">
@@ -1696,8 +1691,8 @@
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
       <h2 id="mpesaTitle">M-Pesa Send Money</h2>
       <p>Pay directly using M-Pesa Send Money. Enter the number below as the recipient phone number and complete the transfer on your phone.</p>
-      <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
-      <div id="mpesaInstructions" class="package-upgrade-warning"><strong>Pay directly to Teach &amp; Earn</strong><br><br>Send the exact amount shown using M-Pesa Send Money to <strong>0136349871</strong>.<br>Then paste the full M-Pesa confirmation message below. Your package will be activated after the payment is verified.</div>
+      <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong></div>
+      <p class="mpesa-payment-hint">Use M-Pesa Send Money and enter these payment details:</p>
       <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Send Money number</span><strong id="mpesaTillValue">0136349871</strong></div><button type="button" id="copyMpesaTill">Copy number</button></div>
       <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Amount to pay</span><strong id="mpesaAmountKes">KES —</strong></div><button type="button" id="copyMpesaAmount">Copy amount</button></div>
       <label class="mpesa-field-label" for="mpesaProofText">Paste the M-Pesa confirmation message</label><textarea id="mpesaProofText" rows="5" maxlength="2000" placeholder="Paste the full M-Pesa confirmation SMS here"></textarea>
@@ -1855,7 +1850,6 @@
       document.getElementById("detailsTitle").textContent = packageName + " package";
       document.getElementById("detailsDescription").textContent = card.querySelector(".description").textContent.trim();
       document.getElementById("detailsPrice").textContent = "USD $" + Number(packagePrices[packageName]).toFixed(2);
-      document.getElementById("detailsPriceKes").textContent = "KES " + packagePricesKes[packageName] + " payable";
       document.getElementById("detailsCopyStatus").textContent = "";
       document.getElementById("copySelectedPackageAmount").textContent = "Copy amount";
       document.getElementById("detailsPeriod").textContent = card.querySelector(".period").textContent.trim();
@@ -1915,8 +1909,6 @@
       document.getElementById("choicePackageName").textContent = selectedPackage + " package";
       document.getElementById("choicePackagePrice").textContent =
         "USD $" + Number(packagePrices[selectedPackage]).toFixed(2);
-      document.getElementById("choicePackagePriceKes").textContent =
-        "KES " + packagePricesKes[selectedPackage] + " payable by M-Pesa";
       const upgradeWarning = document.getElementById("packageUpgradeWarning");
       upgradeWarning.hidden = true;
       upgradeWarning.textContent = "";
@@ -2006,7 +1998,6 @@
       closePaymentChoiceModal();
       const button = document.getElementById("mpesaPay");
       document.getElementById("mpesaPackageName").textContent = selectedPackage + " package";
-      document.getElementById("mpesaAmount").textContent = "USD $" + Number(packagePrices[selectedPackage]).toFixed(2);
       document.getElementById("mpesaStatus").textContent = "";
       document.getElementById("mpesaStatus").className = "";
       document.getElementById("paymentCelebration").hidden = true;
@@ -2034,10 +2025,9 @@
         button.dataset.paymentId = String(data.paymentId);
         button.dataset.proofMode = "true";
         button.textContent = "Submit M-Pesa confirmation";
-        document.getElementById("mpesaAmountKes").textContent = "KES " + Number(data.amount).toLocaleString("en-KE");
-        document.getElementById("mpesaAmountKes").dataset.amount = String(data.amount);
-        document.getElementById("mpesaInstructions").innerHTML =
-          "<strong>Teach &amp; Earn support team</strong><br><br>Please find your local Teach &amp; Earn support agent in your region and make your package payment.<br>After paying, paste the full M-Pesa confirmation message here for verification.<br>Your package will be activated after the payment is confirmed.";
+        const kesAmount = packagePricesKes[selectedPackage];
+        document.getElementById("mpesaAmountKes").textContent = "KES " + kesAmount.toLocaleString("en-KE");
+        document.getElementById("mpesaAmountKes").dataset.amount = String(kesAmount);
         setMpesaStatus("Your direct payment instructions are ready. Pay using M-Pesa Send Money, then submit your confirmation message below.", "success");
       } catch (error) {
         setMpesaStatus(error.message || "Unable to send payment instructions.", "error");
