@@ -61,6 +61,13 @@ async function createRegisteredAccount(client, account) {
       );
     }
 
+    // Send the welcome and membership-upgrade encouragement directly
+    // to every newly registered teacher or learner in their support inbox.
+    await client.query(
+      "INSERT INTO support_messages (user_id, sender_role, message) VALUES ($1, 'admin', $2)",
+      [user.id, "Welcome to Teach & Earn! 🎉\n\nWe are excited to have you join the Teach & Earn community. This is your opportunity to grow, connect with learners, share your knowledge, and turn your teaching skills into earnings.\n\nReady to unlock more opportunities?\n\nBecome an active member by choosing a package and unlock more features, reach more learners, access additional teaching tools, and grow your earning potential.\n\nDon't just watch opportunities pass you by — take the next step today!\n\nJoin, upgrade, unlock more, and start earning with Teach & Earn.\n\nYour knowledge has value. Let the world benefit from it! 🌟"]
+    );
+
     await client.query("COMMIT");
     return user;
   } catch (error) {
