@@ -287,7 +287,11 @@ async function makeTeacherPayment(teacher,button){
   if(!confirm("Confirm adding $"+Number(normalized).toFixed(2)+" USD to "+teacher.full_name+"'s wallet? This will increase their available balance and total earnings. No external money transfer will be made."))return;
   const original=button.textContent;button.disabled=true;button.textContent="Processing…";
   try{
-    const result=await api("users/"+encodeURIComponent(teacher.id)+"/credit",{method:"POST",body:JSON.stringify({amount:normalized,description:description.trim()})});
+    const accountKey = teacher.id !== undefined && teacher.id !== null && /^\\d+$/.test(String(teacher.id))
+      ? String(teacher.id)
+      : String(teacher.email || "");
+    if (!accountKey) throw new Error("This teacher row has no usable account ID or email. Refresh the user list and try again.");
+    const result=await api("users/"+encodeURIComponent(accountKey)+"/credit",{method:"POST",body:JSON.stringify({amount:normalized,description:description.trim()})});
     notice.textContent="Payment added successfully: $"+Number(result.transaction.amount).toFixed(2)+" USD credited to "+teacher.full_name+". Updated available balance: $"+Number(result.wallet.available_balance).toFixed(2)+".";
     notice.style.display="block";
     await loadView(currentView);
