@@ -330,8 +330,8 @@ router.post("/users/:id/credit", async (req, res) => {
   // The owner portal normally sends the numeric users.id. Also accept an
   // exact email address as a safe fallback for older/stale account rows.
   const accountKey = String(req.params.id || "").trim();
-  const id = /^\\d+$/.test(accountKey) ? Number(accountKey) : null;
-  const emailKey = id === null && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accountKey)
+  const id = /^\d+$/.test(accountKey) ? Number(accountKey) : null;
+  const emailKey = id === null && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accountKey)
     ? accountKey.toLowerCase()
     : null;
   if ((id !== null && (!Number.isSafeInteger(id) || id < 1)) || (id === null && !emailKey)) {
@@ -339,7 +339,7 @@ router.post("/users/:id/credit", async (req, res) => {
   }
 
   const rawAmount = String(req.body && req.body.amount !== undefined ? req.body.amount : "").trim();
-  if (!/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(rawAmount)) {
+  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(rawAmount)) {
     return res.status(400).json({ error: "Enter a valid USD amount with up to two decimal places." });
   }
   const amount = Number(rawAmount);
@@ -375,7 +375,7 @@ router.post("/users/:id/credit", async (req, res) => {
        (tutor_id, transaction_type, amount, currency, status, reference, description)
        VALUES ($1, 'admin_credit', $2, 'USD', 'available', $3, $4)
        RETURNING id, amount, currency, status, reference, description, created_at`,
-      [id, amount, reference, description]
+      [target.id, amount, reference, description]
     );
 
     await client.query(
@@ -387,7 +387,7 @@ router.post("/users/:id/credit", async (req, res) => {
        VALUES ($1, 'credit_teacher_wallet', $2, $3, $4)`,
       [
         req.session.user.email,
-        id,
+        target.id,
         target.email,
         JSON.stringify({ amount, currency: "USD", reference, description, wallet_transaction_id: inserted.rows[0].id })
       ]
@@ -398,7 +398,7 @@ router.post("/users/:id/credit", async (req, res) => {
               COALESCE(SUM(amount) FILTER (WHERE amount > 0 AND status <> 'reversed'), 0) AS total_positive_earnings
        FROM wallet_transactions
        WHERE tutor_id=$1`,
-      [id]
+      [target.id]
     );
     await client.query("COMMIT");
     return res.status(201).json({
@@ -418,10 +418,10 @@ router.post("/users/:id/credit", async (req, res) => {
 
 
 router.post("/users/:id/deduct", async (req, res) => {
-  const id = /^\\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
+  const id = /^\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
   if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid teacher account." });
   const rawAmount = String(req.body && req.body.amount !== undefined ? req.body.amount : "").trim();
-  if (!/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(rawAmount)) return res.status(400).json({ error: "Enter a valid USD amount with up to two decimal places." });
+  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(rawAmount)) return res.status(400).json({ error: "Enter a valid USD amount with up to two decimal places." });
   const amount = Number(rawAmount);
   if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) return res.status(400).json({ error: "The deduction must be between $0.01 and $1,000,000.00." });
   const description = String(req.body && req.body.description || "").trim().slice(0, 250);
