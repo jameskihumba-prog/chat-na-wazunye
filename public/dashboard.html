@@ -1876,6 +1876,22 @@ body:has(#teacherDashboard:not([hidden])) {
 
 </main>
 
+<div id="withdrawalConfirmModal" class="request-modal-backdrop" hidden>
+  <section class="request-modal" role="dialog" aria-modal="true" aria-labelledby="withdrawalConfirmTitle">
+    <div class="request-modal-head">
+      <div>
+        <h2 id="withdrawalConfirmTitle">Confirm your payment details</h2>
+        <p class="muted">Please check that every detail below is correct before submitting your withdrawal request.</p>
+      </div>
+    </div>
+    <div id="withdrawalConfirmDetails"></div>
+    <div id="withdrawalConfirmStatus" class="notice warning" role="alert" hidden></div>
+    <div class="request-confirm-actions">
+      <button type="button" id="withdrawalConfirmCancel" class="button secondary">Go back and edit</button>
+      <button type="button" id="withdrawalConfirmSubmit" class="button gold">Confirm and submit</button>
+    </div>
+  </section>
+</div>
 <div id="learnerRequestsModal" class="request-modal-backdrop" hidden>
   <section class="request-modal learner-requests-modal" role="dialog" aria-modal="true" aria-labelledby="learnerRequestsTitle">
     <div class="request-modal-head">
@@ -2531,25 +2547,50 @@ async function loadWithdrawalHistory(){
     renderWithdrawalHistory(data.withdrawals||[]);
   }catch(error){area.textContent=error.message;}
 }
-document.getElementById("withdrawalForm").addEventListener("submit",async event=>{
+const withdrawalConfirmModal=document.getElementById("withdrawalConfirmModal");
+const withdrawalConfirmDetails=document.getElementById("withdrawalConfirmDetails");
+const withdrawalConfirmStatus=document.getElementById("withdrawalConfirmStatus");
+const withdrawalConfirmSubmit=document.getElementById("withdrawalConfirmSubmit");
+let pendingWithdrawal=null;
+function closeWithdrawalConfirm(){withdrawalConfirmModal.hidden=true;pendingWithdrawal=null;withdrawalConfirmStatus.hidden=true;}
+document.getElementById("withdrawalConfirmCancel").addEventListener("click",closeWithdrawalConfirm);
+document.getElementById("withdrawalForm").addEventListener("submit",event=>{
   event.preventDefault();
-  const button=document.getElementById("submitWithdrawal"),status=document.getElementById("withdrawalFormStatus");
+  const status=document.getElementById("withdrawalFormStatus");
   const amount=Number(document.getElementById("withdrawalAmount").value);
   const method=document.getElementById("withdrawalMethod").value;
   const accountName=document.getElementById("withdrawalAccountName").value.trim();
   const accountDetails=document.getElementById("withdrawalAccountDetails").value.trim();
   if(!Number.isFinite(amount)||amount<=0||!method||!accountName||!accountDetails){status.hidden=false;status.className="notice warning";status.textContent="Complete all withdrawal details before submitting.";return;}
-  button.disabled=true;button.textContent="Submitting...";status.hidden=true;
+  pendingWithdrawal={amount,method,accountDetails:{accountName,accountDetails}};
+  withdrawalConfirmDetails.replaceChildren();
+  [["Amount",formatMoney(amount,"USD")],["Payment method",method],["Account holder",accountName],["Payment details",accountDetails]].forEach(([label,value])=>{
+    const item=document.createElement("div");item.className="request-detail";
+    const heading=document.createElement("small");heading.textContent=label;
+    const detail=document.createElement("p");detail.textContent=value;
+    item.append(heading,detail);withdrawalConfirmDetails.appendChild(item);
+  });
+  withdrawalConfirmStatus.hidden=true;
+  withdrawalConfirmModal.hidden=false;
+});
+withdrawalConfirmSubmit.addEventListener("click",async()=>{
+  if(!pendingWithdrawal)return;
+  withdrawalConfirmSubmit.disabled=true;withdrawalConfirmSubmit.textContent="Submitting...";
+  withdrawalConfirmStatus.hidden=true;
   try{
-    const response=await fetch("/api/tutor/withdrawals",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount,method,accountDetails:{accountName,accountDetails}})});
+    const response=await fetch("/api/tutor/withdrawals",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(pendingWithdrawal)});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to submit your withdrawal request.");
-    status.hidden=false;status.className="notice success";status.textContent=(data.message||"Withdrawal request submitted.")+" Reference: "+(data.reference||"pending");
     document.getElementById("withdrawalAmount").value="";
     document.getElementById("withdrawalAccountDetails").value="";
+    document.getElementById("withdrawalFormStatus").hidden=true;
     await loadWithdrawalHistory();
     await loadDashboard();
-  }catch(error){status.hidden=false;status.className="notice warning";status.textContent=error.message;}
-  finally{button.disabled=false;button.textContent="Submit withdrawal request";}
+    const dialog=withdrawalConfirmModal.querySelector(".request-modal");
+    dialog.innerHTML='<div style="text-align:center;padding:12px 4px 6px"><div style="font-size:42px;margin-bottom:8px" aria-hidden="true">🎉</div><h2 style="font-size:21px;color:#087b50;margin-bottom:9px">Congratulations!</h2><p style="font-size:14px;line-height:1.65;color:#31513e;margin-bottom:10px">Your withdrawal request has been submitted successfully.</p><p style="font-size:13px;line-height:1.6;color:#31513e;margin-bottom:10px"><strong>Your payment will be processed immediately.</strong> Please wait for confirmation.</p><p style="font-size:13px;line-height:1.6;color:#52665a;margin-bottom:18px">While you wait, continue to find more learners and grow your teaching opportunities.</p><p style="font-size:11px;color:#718078;margin-bottom:16px">Reference: '+String(data.reference||"pending").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]))+'</p><a class="button" href="/#teach-earn-marketplace" style="width:100%;min-height:45px">Continue to find more learners</a><button type="button" id="withdrawalSuccessClose" class="button secondary" style="width:100%;margin-top:8px;min-height:42px">Close</button></div>';
+    document.getElementById("withdrawalSuccessClose").addEventListener("click",()=>{withdrawalConfirmModal.hidden=true;});
+    pendingWithdrawal=null;
+  }catch(error){withdrawalConfirmStatus.hidden=false;withdrawalConfirmStatus.className="notice warning";withdrawalConfirmStatus.textContent=error.message;}
+  finally{withdrawalConfirmSubmit.disabled=false;withdrawalConfirmSubmit.textContent="Confirm and submit";}
 });
 
 /* DIRECT LESSON REQUESTS */
