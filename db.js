@@ -41,6 +41,12 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS users_role_idx
         ON users (role);
 
+      -- Manually assigned teacher codes, unique across teacher accounts.
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS teacher_code VARCHAR(40);
+      CREATE UNIQUE INDEX IF NOT EXISTS users_teacher_code_unique_idx
+        ON users (UPPER(teacher_code))
+        WHERE teacher_code IS NOT NULL AND BTRIM(teacher_code) <> '';
+
       -- Account approval gate. Existing accounts are reviewed by an administrator;
       -- the platform owner's designated teacher account is always approved.
       ALTER TABLE users
