@@ -663,7 +663,12 @@ async function getWallet(tutorId) {
        COALESCE(SUM(
          CASE WHEN status = 'reserved'
          THEN amount ELSE 0 END
-       ), 0) AS reserved_balance
+       ), 0) AS reserved_balance,
+
+       COALESCE(SUM(
+         CASE WHEN amount > 0 AND status <> 'reversed'
+         THEN amount ELSE 0 END
+       ), 0) AS total_earnings
 
      FROM wallet_transactions
      WHERE tutor_id = $1`,
