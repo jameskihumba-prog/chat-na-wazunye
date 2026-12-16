@@ -1490,7 +1490,7 @@ body:has(#teacherDashboard:not([hidden])) {
 
   <section class="account-card" id="accountCard" hidden>
     <div class="account-main">
-      <div class="account-avatar" id="accountAvatar">T</div>
+      <div class="account-avatar" id="accountAvatar" style="overflow:hidden"><span id="accountAvatarInitial">T</span><img id="accountAvatarPhoto" alt="Profile photo" hidden style="width:100%;height:100%;object-fit:cover"></div>
 
       <div class="account-details">
         <h1>Hello, <span id="accountName">Teacher</span>!</h1>
@@ -1525,6 +1525,15 @@ body:has(#teacherDashboard:not([hidden])) {
             <label for="profileFullName">Public display name</label>
             <input id="profileFullName" type="text" maxlength="150" autocomplete="name" required placeholder="Enter the name learners will see">
             <p class="muted">This is the name shown on your public account.</p>
+            <div class="profile-photo-editor" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px">
+              <img id="profilePhotoPreview" alt="Profile photo preview" hidden style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #b9d9c7">
+              <div style="display:grid;gap:6px;min-width:0;flex:1">
+                <label for="profilePhotoInput">Profile photo</label>
+                <input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" style="max-width:100%">
+                <small class="muted">Choose a clear JPG, PNG or WebP photo. It will be resized before saving.</small>
+                <button type="button" class="button secondary" id="removeProfilePhoto" style="width:max-content">Remove photo</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -2057,6 +2066,48 @@ function setAvailabilitySelection(containerId, selected) {
   });
 }
 
+let pendingProfilePhoto;
+function setProfilePhotoPreview(src) {
+  const preview=document.getElementById("profilePhotoPreview");
+  if(src){preview.src=src;preview.hidden=false;}else{preview.removeAttribute("src");preview.hidden=true;}
+}
+function renderAccountProfilePhoto(src,name) {
+  const photo=document.getElementById("accountAvatarPhoto");
+  const initial=document.getElementById("accountAvatarInitial");
+  if(!photo||!initial)return;
+  if(src){photo.src=src;photo.hidden=false;initial.hidden=true;}
+  else{photo.removeAttribute("src");photo.hidden=true;initial.hidden=false;initial.textContent=(name||"U").trim().charAt(0).toUpperCase()||"U";}
+}
+function resizeProfilePhoto(file) {
+  return new Promise((resolve,reject)=>{
+    if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)){reject(new Error("Please choose a JPG, PNG or WebP image."));return;}
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error("Unable to read that image."));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error("That image could not be opened."));
+      img.onload=()=>{
+        const scale=Math.min(1,600/Math.max(img.width,img.height));
+        const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+        const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        const data=canvas.toDataURL("image/jpeg",0.78);
+        if(data.length>1100000){reject(new Error("This image is too large. Choose a smaller photo."));return;}
+        resolve(data);
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+document.getElementById("profilePhotoInput").addEventListener("change",async event=>{
+  const file=event.target.files&&event.target.files[0];if(!file)return;
+  const status=document.getElementById("basicProfileStatus");status.textContent="Preparing photo…";
+  try{pendingProfilePhoto=await resizeProfilePhoto(file);setProfilePhotoPreview(pendingProfilePhoto);status.textContent="Photo ready. Save your profile to publish it.";}
+  catch(error){status.textContent=error.message;event.target.value="";}
+});
+document.getElementById("removeProfilePhoto").addEventListener("click",()=>{
+  pendingProfilePhoto="";document.getElementById("profilePhotoInput").value="";setProfilePhotoPreview("");document.getElementById("basicProfileStatus").textContent="Photo will be removed when you save.";
+});
 async function loadBasicProfile(role) {
   const status = document.getElementById("basicProfileStatus");
   document.getElementById("profileLanguagesLabel").textContent =
@@ -2069,6 +2120,8 @@ async function loadBasicProfile(role) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to load your profile.");
     document.getElementById("profileFullName").value = data.profile.full_name || "";
+    setProfilePhotoPreview(data.profile.profile_photo || "");
+    renderAccountProfilePhoto(data.profile.profile_photo || "", data.profile.full_name || "");
     basicLanguagesPicker.setValues(data.profile.languages || []);
     setAvailabilitySelection("profileAvailabilityOptions", data.profile.availability_options || []);
   } catch (error) {
@@ -2106,6 +2159,7 @@ document.getElementById("basicProfileForm").addEventListener("submit", async eve
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({
         fullName: document.getElementById("profileFullName").value,
+        profilePhoto: pendingProfilePhoto,
         languages: basicLanguagesPicker.getValues(),
         availabilityOptions: getAvailabilitySelection("profileAvailabilityOptions")
       })
@@ -2114,7 +2168,7 @@ document.getElementById("basicProfileForm").addEventListener("submit", async eve
     if (!response.ok) throw new Error(data.error || "Unable to save your profile.");
     const name = data.profile.full_name;
     setText("accountName", name);
-    setText("accountAvatar", name.trim().charAt(0).toUpperCase() || "U");
+    renderAccountProfilePhoto(data.profile.profile_photo || "", name);
     status.textContent = "Saved successfully.";
     button.textContent = "Saved";
     setText("accountStatus", "Profile saved successfully");
