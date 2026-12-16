@@ -94,8 +94,8 @@
       #te-support-close{background:transparent;color:white;border:0;font-size:22px;cursor:pointer}
       #te-support-messages{padding:12px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px;background:#f7faf8}
       .te-support-bubble{max-width:88%;padding:9px 11px;border-radius:12px;background:#e7eee9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.4;align-self:flex-start}
-      .te-support-bubble.admin{background:#d9f1e2;align-self:flex-end}
-      .te-support-time{display:block;font-size:10px;color:#64766b;margin-top:4px}
+      .te-support-bubble.admin{background:linear-gradient(135deg,#fff200 0%,#ffb000 48%,#ff6b35 100%);color:#321600;border:2px solid #ff8a00;box-shadow:0 7px 22px #ff8a0055,0 0 0 3px #fff2a8;align-self:flex-end;border-radius:17px 17px 5px 17px;font-weight:750;font-size:14px;line-height:1.55;padding:13px 15px;animation:teSupportNoticeGlow 2.2s ease-in-out infinite alternate}
+      @keyframes teSupportNoticeGlow{from{box-shadow:0 6px 17px #ff8a0044,0 0 0 2px #fff2a8}to{box-shadow:0 8px 26px #ff5a0080,0 0 0 4px #ffe34d}}\n      @media(prefers-reduced-motion:reduce){.te-support-bubble.admin{animation:none}}\n      .te-support-time{display:block;font-size:10px;color:#64766b;margin-top:4px}
       #te-support-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e4ece6}
       #te-support-text{min-width:0;flex:1;resize:none;height:54px;border:1px solid #cbd9cf;border-radius:8px;padding:8px;font:13px Arial}
       #te-support-send{border:0;border-radius:8px;background:#087b50;color:#fff;padding:0 12px;font-weight:700;cursor:pointer}
