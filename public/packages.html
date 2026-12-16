@@ -1678,11 +1678,11 @@
   <section class="mpesa-modal" id="mpesaModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
-      <h2 id="mpesaTitle">M-Pesa</h2>
-      <p>Pay manually using M-PESA Buy Goods. No phone prompt or account number is required.</p>
+      <h2 id="mpesaTitle">M-Pesa Send Money</h2>
+      <p>Send your package payment using M-Pesa Send Money to the number below. Enter it as the recipient account/phone number.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
       <div id="mpesaInstructions" class="package-upgrade-warning"><strong>Local Teach &amp; Earn support agent: James</strong><br><br>Please find your local Teach &amp; Earn support agent in your region and make your package payment.<br>After paying, paste the full M-Pesa confirmation message here for verification.<br>Your package will be activated after the payment is confirmed.</div>
-      <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Buy Goods Till number</span><strong id="mpesaTillValue">1990871</strong></div><button type="button" id="copyMpesaTill">Copy Till number</button></div>
+      <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Send Money number</span><strong id="mpesaTillValue">0136349871</strong></div><button type="button" id="copyMpesaTill">Copy number</button></div>
       <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Amount to pay</span><strong id="mpesaAmountKes">KES —</strong></div><button type="button" id="copyMpesaAmount">Copy amount</button></div>
       <label class="mpesa-field-label" for="mpesaProofText">Paste the M-Pesa confirmation message</label><textarea id="mpesaProofText" rows="5" maxlength="2000" placeholder="Paste the full M-Pesa confirmation SMS here"></textarea>
       <div class="mpesa-actions">
@@ -1746,7 +1746,7 @@
       }
 
       document.getElementById("mpesaPay").addEventListener("click", startMpesaPayment);
-      document.getElementById("copyMpesaTill").addEventListener("click", function () { copyMpesaValue("1990871", "Till number copied."); });
+      document.getElementById("copyMpesaTill").addEventListener("click", function () { copyMpesaValue("0136349871", "Send Money number copied."); });
       document.getElementById("copyMpesaAmount").addEventListener("click", function () { copyMpesaValue(document.getElementById("mpesaAmountKes").dataset.amount || "", "Amount copied."); });
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
       document.getElementById("copySelectedPackageAmount").addEventListener("click", copySelectedPackageAmount);
