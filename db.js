@@ -40,6 +40,7 @@ async function initDb() {
 
       CREATE INDEX IF NOT EXISTS users_role_idx
         ON users (role);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo TEXT;
 
       -- Manually assigned teacher codes, unique across teacher accounts.
       ALTER TABLE users ADD COLUMN IF NOT EXISTS teacher_code VARCHAR(40);
