@@ -410,6 +410,56 @@ router.post("/users/:id/credit", async (req, res) => {
   }
 });
 
+
+router.post("/users/:id/deduct", async (req, res) => {
+  const id = /^\\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid teacher account." });
+  const rawAmount = String(req.body && req.body.amount !== undefined ? req.body.amount : "").trim();
+  if (!/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(rawAmount)) return res.status(400).json({ error: "Enter a valid USD amount with up to two decimal places." });
+  const amount = Number(rawAmount);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) return res.status(400).json({ error: "The deduction must be between $0.01 and $1,000,000.00." });
+  const description = String(req.body && req.body.description || "").trim().slice(0, 250);
+  if (!description) return res.status(400).json({ error: "Enter a reason for this account deduction." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query("SELECT id,full_name,email,role FROM users WHERE id=$1 FOR UPDATE", [id]);
+    if (!found.rows.length) { await client.query("ROLLBACK"); return res.status(404).json({ error: "User account not found." }); }
+    const target = found.rows[0];
+    if (target.role !== "tutor") { await client.query("ROLLBACK"); return res.status(400).json({ error: "Only teacher accounts can have wallet adjustments." }); }
+    const current = await client.query("SELECT COALESCE(SUM(amount),0) AS available_balance FROM wallet_transactions WHERE tutor_id=$1 AND status='available'", [id]);
+    if (Number(current.rows[0].available_balance) < amount) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Insufficient available balance. No funds were deducted." });
+    }
+    const reference = "ADMIN-DEDUCTION-" + require("crypto").randomUUID();
+    const inserted = await client.query(
+      `INSERT INTO wallet_transactions (tutor_id,transaction_type,amount,currency,status,reference,description)
+       VALUES ($1,'admin_deduction',$2,'USD','available',$3,$4)
+       RETURNING id,amount,currency,status,reference,description,created_at`,
+      [id, -amount, reference, description]
+    );
+    await client.query("CREATE TABLE IF NOT EXISTS admin_audit_logs (id BIGSERIAL PRIMARY KEY, admin_email TEXT NOT NULL, action TEXT NOT NULL, target_user_id INTEGER, target_email TEXT, target_snapshot JSONB, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await client.query(
+      `INSERT INTO admin_audit_logs (admin_email,action,target_user_id,target_email,target_snapshot)
+       VALUES ($1,'deduct_teacher_wallet',$2,$3,$4)`,
+      [req.session.user.email,id,target.email,JSON.stringify({amount,currency:"USD",reference,description,wallet_transaction_id:inserted.rows[0].id})]
+    );
+    const balance = await client.query(
+      `SELECT COALESCE(SUM(amount) FILTER (WHERE status='available'),0) AS available_balance,
+              COALESCE(SUM(amount) FILTER (WHERE amount > 0 AND status <> 'reversed'),0)
+                + COALESCE(SUM(amount) FILTER (WHERE transaction_type='admin_deduction' AND status <> 'reversed'),0) AS total_earnings
+       FROM wallet_transactions WHERE tutor_id=$1`, [id]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({message:"Teacher wallet deduction recorded successfully. No external payment was sent.",teacher:{id:target.id,full_name:target.full_name,email:target.email},transaction:inserted.rows[0],wallet:balance.rows[0]});
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Admin teacher wallet deduction:",error.message);
+    return res.status(500).json({error:"Unable to deduct from this teacher account. No changes were saved."});
+  } finally { client.release(); }
+});
+
 router.delete("/users/:id", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid user account." });
