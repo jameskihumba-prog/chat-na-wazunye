@@ -125,7 +125,7 @@
       const d=await r.json().catch(()=>({}));
       if(r.status===401){messages.innerHTML='<div id="te-support-info">Please <a href="/login.html">sign in</a> as a teacher or learner to send a support message.</div>';form.hidden=true;return;}
       if(!r.ok)throw new Error(d.error||"Unable to load messages.");
-      messages.innerHTML=(d.messages||[]).map(m=>'<div class="te-support-bubble '+(m.sender_role==="admin"?"admin":"")+'">'+escapeHtml(m.message)+'<span class="te-support-time">'+(m.sender_role==="admin"?"Support team":"You")+' · '+new Date(m.created_at).toLocaleString()+'</span></div>').join("")||'<div id="te-support-info">Welcome! Send us a message and our team will get back to you here.</div>';
+      messages.innerHTML=(d.messages||[]).map(m=>'<div class="te-support-bubble '+(m.sender_role==="admin"?"admin":"")+'">'+escapeHtml(m.message)+'<span class="te-support-time">'+(m.sender_role==="admin"?"Support team":"You")+' · '+new Date(m.created_at).toLocaleString()+(m.sender_role==="user"?(m.read_at?" · ✓✓ Read by support":" · ✓ Sent") : "")+'</span></div>').join("")||'<div id="te-support-info">Welcome! Send us a message and our team will get back to you here.</div>';
       form.hidden=false;messages.scrollTop=messages.scrollHeight;
     }
     root.querySelector("#te-support-open").addEventListener("click",async()=>{panel.classList.toggle("open");if(panel.classList.contains("open")){try{await loadMessages()}catch(e){messages.textContent=e.message;}}});
