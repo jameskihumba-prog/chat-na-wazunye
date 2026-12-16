@@ -87,10 +87,10 @@
     const style = document.createElement("style");
     style.textContent = `
       #te-support-widget{position:fixed;right:14px;bottom:16px;z-index:9998;font-family:Arial,sans-serif}
-      #te-support-open{border:0;border-radius:22px;background:#087b50;color:#fff;padding:8px 11px;font-weight:750;font-size:11px;box-shadow:0 3px 10px #123d3030;cursor:pointer;opacity:.92}
-      #te-support-panel{display:none;position:absolute;right:0;bottom:60px;width:min(360px,calc(100vw - 28px));height:440px;max-height:70vh;background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 12px 40px #102a4333;overflow:hidden;color:#18372b}
+      #te-support-open{position:relative;border:1px solid #ffffff55;border-radius:24px;background:linear-gradient(120deg,#087b50,#06452f);color:#fff;padding:11px 16px;font-weight:800;font-size:13px;box-shadow:0 8px 24px #123d3040;cursor:pointer;opacity:1;touch-action:manipulation}\n      #te-support-open:hover{filter:brightness(1.07);transform:translateY(-1px)}\n      #te-support-unread{display:none;position:absolute;top:-7px;right:-7px;min-width:21px;height:21px;padding:0 6px;border:2px solid #fff;border-radius:20px;background:#e74747;color:#fff;font:800 11px/17px Arial,sans-serif;text-align:center;box-shadow:0 2px 8px #0003}\n      #te-support-unread.visible{display:block}
+      #te-support-panel{display:none;position:absolute;right:0;bottom:60px;width:min(410px,calc(100vw - 28px));height:min(620px,80vh);max-height:calc(100dvh - 100px);background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 12px 40px #102a4333;overflow:hidden;color:#18372b}
       #te-support-panel.open{display:flex;flex-direction:column}
-      #te-support-head{background:#0d553b;color:#fff;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+      #te-support-head{background:linear-gradient(120deg,#073f32,#087b58 58%,#315e9a);color:#fff;padding:16px 17px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
       #te-support-close{background:transparent;color:white;border:0;font-size:22px;cursor:pointer}
       #te-support-messages{padding:12px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px;background:#f7faf8}
       .te-support-bubble{max-width:88%;padding:9px 11px;border-radius:12px;background:#e7eee9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.4;align-self:flex-start}
@@ -100,14 +100,26 @@
       #te-support-text{min-width:0;flex:1;resize:none;height:54px;border:1px solid #cbd9cf;border-radius:8px;padding:8px;font:13px Arial}
       #te-support-send{border:0;border-radius:8px;background:#087b50;color:#fff;padding:0 12px;font-weight:700;cursor:pointer}
       #te-support-info{padding:14px;font-size:13px;color:#53675b;line-height:1.5}
-      @media(max-width:480px){#te-support-widget{right:10px;bottom:12px}#te-support-open{padding:7px 10px;font-size:10px}#te-support-panel{bottom:48px}}
+      @media(max-width:600px){#te-support-widget{right:10px;bottom:max(12px,env(safe-area-inset-bottom))}#te-support-open{padding:10px 13px;font-size:12px}#te-support-panel{right:0;bottom:58px;width:calc(100vw - 20px);height:min(74dvh,680px);max-height:calc(100dvh - 92px);border-radius:19px}}
     `;
     document.head.appendChild(style);
     const root=document.createElement("div");root.id="te-support-widget";
-    root.innerHTML='<section id="te-support-panel" aria-label="Customer support chat"><div id="te-support-head"><span>💬 Teach & Earn Support</span><button id="te-support-close" aria-label="Close">×</button></div><div id="te-support-messages"><div id="te-support-info">Hello! Sign in as a teacher or learner to send our team a message.</div></div><form id="te-support-form" hidden><textarea id="te-support-text" maxlength="2000" placeholder="Type your message…" required></textarea><button id="te-support-send" type="submit">Send</button></form></section><button id="te-support-open" type="button" aria-label="Open support chat" title="Contact Support">💬 Support</button>';
+    root.innerHTML='<section id="te-support-panel" aria-label="Customer support chat"><div id="te-support-head"><span>💬 Teach & Earn Support</span><button id="te-support-close" aria-label="Close">×</button></div><div id="te-support-messages"><div id="te-support-info">Hello! Sign in as a teacher or learner to send our team a message.</div></div><form id="te-support-form" hidden><textarea id="te-support-text" maxlength="2000" placeholder="Type your message…" required></textarea><button id="te-support-send" type="submit">Send</button></form></section><button id="te-support-open" type="button" aria-label="Open support chat" title="Contact Support">💬 Support <span id="te-support-unread" aria-live="polite"></span></button>';
     document.body.appendChild(root);
     const panel=root.querySelector("#te-support-panel"),messages=root.querySelector("#te-support-messages"),form=root.querySelector("#te-support-form"),textarea=root.querySelector("#te-support-text");
     const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    async function refreshUnreadCount(){
+      try{
+        const r=await fetch("/api/support/unread-count",{credentials:"same-origin",cache:"no-store"});
+        if(!r.ok)return;
+        const d=await r.json();
+        const count=Math.max(0,Number(d.unreadCount)||0);
+        const badge=root.querySelector("#te-support-unread");
+        badge.textContent=count>99?"99+":String(count);
+        badge.classList.toggle("visible",count>0);
+        root.querySelector("#te-support-open").setAttribute("aria-label",count?("Open support chat, "+count+" unread messages"):"Open support chat");
+      }catch(_error){}
+    }
     async function loadMessages(){
       const r=await fetch("/api/support/messages",{credentials:"same-origin",cache:"no-store"});
       const d=await r.json().catch(()=>({}));
@@ -118,7 +130,7 @@
     }
     root.querySelector("#te-support-open").addEventListener("click",async()=>{panel.classList.toggle("open");if(panel.classList.contains("open")){try{await loadMessages()}catch(e){messages.textContent=e.message;}}});
     root.querySelector("#te-support-close").addEventListener("click",()=>panel.classList.remove("open"));
-    setInterval(()=>{if(panel.classList.contains("open"))loadMessages().catch(()=>{});},10000);
+    refreshUnreadCount();\n    setInterval(()=>{refreshUnreadCount();if(panel.classList.contains("open"))loadMessages().catch(()=>{});},10000);
     form.addEventListener("submit",async e=>{e.preventDefault();const message=textarea.value.trim();if(!message)return;const send=root.querySelector("#te-support-send");send.disabled=true;try{const r=await fetch("/api/support/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to send message.");textarea.value="";await loadMessages();}catch(err){messages.insertAdjacentHTML("beforeend",'<div id="te-support-info">'+escapeHtml(err.message)+'</div>');}finally{send.disabled=false;}});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addSupportWidget,{once:true});else addSupportWidget();
