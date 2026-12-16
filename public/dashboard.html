@@ -458,6 +458,23 @@ h2 {
   margin-top: 5px;
 }
 
+/* WALLET TABS AND WITHDRAWAL */
+.wallet-tabs{display:flex;gap:8px;margin:12px 0 10px;padding:5px;border:1px solid #dce9e1;border-radius:12px;background:#eef6f0}
+.wallet-tab{flex:1;min-height:42px;padding:9px 12px;border:0;border-radius:9px;background:transparent;color:#31513e;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.wallet-tab.active{background:linear-gradient(110deg,#087b50,#147db5 58%,#7654bd);color:#fff;box-shadow:0 3px 10px #14532d22}
+.withdrawal-panel{border-top:3px solid #16a085;background:linear-gradient(145deg,#fff,#f5fbf7)}
+.withdrawal-balance{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0;padding:13px;border:1px solid #bce6ce;border-radius:11px;background:#e9fbf1;color:#31513e;font-size:12px}
+.withdrawal-balance strong{color:#06452f;font-size:21px}
+.withdrawal-form{display:grid;gap:7px}
+.withdrawal-form label{margin-top:5px;color:#214b35;font-size:12px;font-weight:800}
+.withdrawal-form input,.withdrawal-form select,.withdrawal-form textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbded2;border-radius:9px;background:#fff;color:#18372b;font:inherit;font-size:14px}
+.withdrawal-form textarea{min-height:82px;resize:vertical}
+.withdrawal-form input:focus,.withdrawal-form select:focus,.withdrawal-form textarea:focus{outline:3px solid #087b5020;border-color:#087b50}
+.withdrawal-form .button{min-height:45px;margin-top:8px}
+.withdrawal-history{margin-top:22px;padding-top:14px;border-top:1px solid #e4eee8}
+.withdrawal-history h2{margin-bottom:9px}
+@media(max-width:520px){.wallet-tab{min-height:40px;padding:8px 7px;font-size:12px}.withdrawal-balance{padding:10px}.withdrawal-balance strong{font-size:18px}}
+
 /* REWARD */
 
 .reward-panel {
@@ -797,8 +814,7 @@ th {
 .teacher-arrangement-field:first-of-type{border-top:0}
 .teacher-arrangement-label{display:block;font-size:12px;font-weight:800;color:var(--dark);margin-bottom:8px}
 .teacher-arrangement-tabs{display:flex;flex-wrap:wrap;gap:7px}
-.teacher-arrangement-tab{border:1px solid #d7e5dc;border-radius:999px;background:#f7fbf8;color:var(--text);padding:8px 11px;font-size:11px;font-weight:750;cursor:pointer;min-height:35px}
-.teacher-arrangement-tab[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#fff;box-shadow:0 2px 7px #087b5026}
+.teacher-arrangement-tab{border:1px solid #d7e5dc;border-radius:999px;background:#f7fbf8;color:var(--text);padding:8px 11px;font-size:11px;font-weight:750;cursor:pointer;min-height:35px}.teacher-arrangement-tab[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#fff;box-shadow:0 2px 7px #087b5026}
 .teacher-arrangement-actions{border-top:1px solid #dcebe1;padding-top:12px;margin-top:3px}
 .teacher-arrangement-submit{width:100%;border:0;border-radius:9px;background:var(--green);color:#fff;padding:11px 14px;font-size:12px;font-weight:850;cursor:pointer}
 .teacher-arrangement-submit:disabled{opacity:.6;cursor:wait}
@@ -1597,8 +1613,7 @@ body:has(#teacherDashboard:not([hidden])) {
         <div>
           <h2>Edit Your Learner Bio</h2>
           <p class="muted">Help tutors understand who you are and what you want to learn.</p>
-        </div>
-        <button class="button secondary" type="button" id="closeLearnerProfile">Close</button>
+        </div>        <button class="button secondary" type="button" id="closeLearnerProfile">Close</button>
       </div>
       <form id="learnerProfileForm">
         <div class="learner-profile-fields">
@@ -1711,7 +1726,15 @@ body:has(#teacherDashboard:not([hidden])) {
 
     <!-- WALLET -->
 
-    <h2 class="section-title">💰 Your USD Wallet</h2>
+        <!-- WALLET TABS -->
+    <div class="wallet-tabs" role="tablist" aria-label="Wallet sections">
+      <button type="button" class="wallet-tab active" id="walletOverviewTab" role="tab" aria-selected="true">💰 Wallet</button>
+      <button type="button" class="wallet-tab" id="walletWithdrawTab" role="tab" aria-selected="false">↗ Withdraw</button>
+    </div>
+
+    <div id="walletOverview">
+
+<h2 class="section-title">💰 Your USD Wallet</h2>
 
     <div class="wallet-grid">
       <div class="wallet-card available">
@@ -1803,6 +1826,41 @@ body:has(#teacherDashboard:not([hidden])) {
       require a configured payout provider and payment processing.
       No transfer is made simply by viewing your wallet.
     </div>
+    </div>
+
+    <!-- WITHDRAWAL TAB -->
+    <section class="panel withdrawal-panel" id="withdrawalPanel" role="tabpanel" hidden>
+      <h2>💸 Request a Withdrawal</h2>
+      <p class="muted" style="margin-bottom:12px;">Request payment of your available USD earnings. Requests are reviewed by the admin; submitting a request does not send money automatically.</p>
+      <div class="withdrawal-balance">
+        <span>Available to withdraw</span>
+        <strong id="withdrawalAvailable">$0.00</strong>
+      </div>
+      <form id="withdrawalForm" class="withdrawal-form">
+        <label for="withdrawalAmount">Amount (USD)</label>
+        <input id="withdrawalAmount" name="amount" type="number" min="0.01" step="0.01" max="1000000" placeholder="e.g. 10.00" required>
+        <label for="withdrawalMethod">Payment method</label>
+        <select id="withdrawalMethod" name="method" required>
+          <option value="">Choose payment method</option>
+          <option value="M-Pesa">M-Pesa</option>
+          <option value="PayPal">PayPal</option>
+          <option value="Bank transfer">Bank transfer</option>
+          <option value="International mobile money">International mobile money</option>
+          <option value="Other">Other</option>
+        </select>
+        <label for="withdrawalAccountName">Account holder name</label>
+        <input id="withdrawalAccountName" type="text" maxlength="180" autocomplete="name" placeholder="Name on your payment account" required>
+        <label for="withdrawalAccountDetails" id="withdrawalDetailsLabel">Payment account details</label>
+        <textarea id="withdrawalAccountDetails" rows="3" maxlength="250" placeholder="Enter your M-Pesa number, PayPal email, or bank details" required></textarea>
+        <p class="muted" id="withdrawalMethodHint">Use the correct details for the payment method selected.</p>
+        <button type="submit" class="button gold" id="submitWithdrawal">Submit withdrawal request</button>
+        <div id="withdrawalFormStatus" class="notice info" role="status" hidden></div>
+      </form>
+      <div class="withdrawal-history">
+        <h2>📋 Your Withdrawal History</h2>
+        <div id="withdrawalHistoryArea"><div class="empty">Loading withdrawal history...</div></div>
+      </div>
+    </section>
 
   </section>
 
@@ -2397,8 +2455,7 @@ function renderTeacherData(data, loggedInUser) {
     } else {
       rewardNotice.className = "notice info";
       rewardNotice.textContent =
-        "Your reward has a recorded status of: " + reward.status;
-    }
+        "Your reward has a recorded status of: " + reward.status;    }
 
   } else {
     setText("rewardAmount", "$0.00");
@@ -2419,6 +2476,74 @@ function renderTeacherData(data, loggedInUser) {
 
   renderTransactions(data.transactions || []);
 }
+
+/* WITHDRAWAL TAB */
+function setWalletTab(tab){
+  const overview=tab==="wallet";
+  document.getElementById("walletOverview").hidden=!overview;
+  document.getElementById("withdrawalPanel").hidden=overview;
+  document.getElementById("walletOverviewTab").classList.toggle("active",overview);
+  document.getElementById("walletWithdrawTab").classList.toggle("active",!overview);
+  document.getElementById("walletOverviewTab").setAttribute("aria-selected",String(overview));
+  document.getElementById("walletWithdrawTab").setAttribute("aria-selected",String(!overview));
+  if(!overview){loadWithdrawalHistory();loadDashboard();}
+}
+document.getElementById("walletOverviewTab").addEventListener("click",()=>setWalletTab("wallet"));
+document.getElementById("walletWithdrawTab").addEventListener("click",()=>setWalletTab("withdraw"));
+const withdrawalMethodHints={
+  "M-Pesa":"Enter the M-Pesa phone number that should receive the payment.",
+  "PayPal":"Enter the email address registered to your PayPal account.",
+  "Bank transfer":"Enter your bank name, account number, branch and any required routing details.",
+  "International mobile money":"Enter your mobile money number and country.",
+  "Other":"Describe the payment destination clearly."
+};
+document.getElementById("withdrawalMethod").addEventListener("change",event=>{
+  const method=event.target.value;
+  document.getElementById("withdrawalMethodHint").textContent=withdrawalMethodHints[method]||"Use the correct details for the payment method selected.";
+  document.getElementById("withdrawalDetailsLabel").textContent=method==="PayPal"?"PayPal email address":method==="M-Pesa"?"M-Pesa phone number":"Payment account details";
+});
+function renderWithdrawalHistory(items){
+  const area=document.getElementById("withdrawalHistoryArea");
+  if(!Array.isArray(items)||!items.length){area.innerHTML='<div class="empty">You have not submitted any withdrawal requests yet.</div>';return;}
+  const table=document.createElement("table"),thead=document.createElement("thead"),head=document.createElement("tr");
+  ["Date","Amount","Method","Status","Reference"].forEach(label=>{const th=document.createElement("th");th.textContent=label;head.appendChild(th);});
+  thead.appendChild(head);table.appendChild(thead);
+  const body=document.createElement("tbody");
+  items.forEach(item=>{
+    const row=document.createElement("tr");
+    [formatDate(item.created_at),formatMoney(item.amount,item.currency||"USD"),item.method||"—",item.status||"—",item.reference||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);row.appendChild(td);});
+    body.appendChild(row);
+  });
+  table.appendChild(body);const wrap=document.createElement("div");wrap.className="table-wrap";wrap.appendChild(table);area.replaceChildren(wrap);
+}
+async function loadWithdrawalHistory(){
+  const area=document.getElementById("withdrawalHistoryArea");
+  try{
+    const response=await fetch("/api/tutor/withdrawals",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load withdrawal history.");
+    renderWithdrawalHistory(data.withdrawals||[]);
+  }catch(error){area.textContent=error.message;}
+}
+document.getElementById("withdrawalForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=document.getElementById("submitWithdrawal"),status=document.getElementById("withdrawalFormStatus");
+  const amount=Number(document.getElementById("withdrawalAmount").value);
+  const method=document.getElementById("withdrawalMethod").value;
+  const accountName=document.getElementById("withdrawalAccountName").value.trim();
+  const accountDetails=document.getElementById("withdrawalAccountDetails").value.trim();
+  if(!Number.isFinite(amount)||amount<=0||!method||!accountName||!accountDetails){status.hidden=false;status.className="notice warning";status.textContent="Complete all withdrawal details before submitting.";return;}
+  button.disabled=true;button.textContent="Submitting...";status.hidden=true;
+  try{
+    const response=await fetch("/api/tutor/withdrawals",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount,method,accountDetails:{accountName,accountDetails}})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to submit your withdrawal request.");
+    status.hidden=false;status.className="notice success";status.textContent=(data.message||"Withdrawal request submitted.")+" Reference: "+(data.reference||"pending");
+    document.getElementById("withdrawalAmount").value="";
+    document.getElementById("withdrawalAccountDetails").value="";
+    await loadWithdrawalHistory();
+    await loadDashboard();
+  }catch(error){status.hidden=false;status.className="notice warning";status.textContent=error.message;}
+  finally{button.disabled=false;button.textContent="Submit withdrawal request";}
+});
 
 /* DIRECT LESSON REQUESTS */
 function appendRequestText(parent,tag,value){const node=document.createElement(tag);node.textContent=value||"";parent.appendChild(node);return node;}
