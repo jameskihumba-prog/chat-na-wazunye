@@ -92,7 +92,7 @@ router.post("/messages", requireLogin, async (req, res) => {
 router.get("/admin/conversations", requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT u.id AS user_id, u.full_name, u.email, u.role,
+      `SELECT u.id AS user_id, u.full_name, u.email, u.role, u.profile_photo,
               MAX(m.created_at) AS last_message_at,
               COUNT(*) FILTER (WHERE m.sender_role='user' AND m.read_at IS NULL)::int AS unread_count,
               (ARRAY_AGG(m.message ORDER BY m.created_at DESC, m.id DESC)
@@ -115,7 +115,7 @@ router.get("/admin/conversations/:userId", requireAdmin, async (req, res) => {
   const userId = Number(req.params.userId);
   if (!Number.isSafeInteger(userId) || userId < 1) return res.status(400).json({ error: "Invalid conversation." });
   try {
-    const user = await pool.query("SELECT id, full_name, email, role FROM users WHERE id=$1", [userId]);
+    const user = await pool.query("SELECT id, full_name, email, role, profile_photo FROM users WHERE id=$1", [userId]);
     if (!user.rows.length) return res.status(404).json({ error: "User not found." });
     const messages = await pool.query(
       "SELECT id, sender_role, message, created_at FROM support_messages WHERE user_id=$1 ORDER BY created_at ASC, id ASC LIMIT 500",
