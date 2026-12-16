@@ -190,6 +190,10 @@ h2 {
 .profile-payment-settings .payment-field input,.profile-payment-settings .payment-field select,.profile-payment-settings .payment-field textarea{min-height:35px;padding:7px 9px;font-size:11px}
 .profile-payment-settings .payment-actions{gap:7px;margin-top:9px}
 .profile-payment-settings .payment-actions .button{padding:7px 9px;font-size:10px}
+@media (max-width: 420px) {
+  .wallet-secondary-grid { grid-template-columns: 1fr 1fr; }
+  .wallet-balance-primary { padding: 18px 14px; }
+}
 @media(max-width:520px){.basic-profile-panel{padding:10px}.basic-profile-grid{gap:8px}.profile-payment-settings .payment-list{grid-template-columns:1fr}}
 
 .basic-profile-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:13px}
@@ -412,9 +416,22 @@ h2 {
   margin: 17px 0 9px;
 }
 
-.wallet-grid {
+.wallet-balance-primary {
+  margin: 0 0 10px;
+  padding: 20px 18px;
+}
+.wallet-balance-primary .wallet-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .35px;
+}
+.wallet-balance-primary .wallet-value {
+  font-size: clamp(32px,7vw,42px);
+  margin-top: 4px;
+}
+.wallet-secondary-grid {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 10px;
 }
 
@@ -1730,13 +1747,13 @@ body:has(#teacherDashboard:not([hidden])) {
 
 <h2 class="section-title">💰 Your USD Wallet</h2>
 
-    <div class="wallet-grid">
-      <div class="wallet-card available">
-        <div class="wallet-label">Available balance</div>
-        <div class="wallet-value" id="availableBalance">$0.00</div>
-        <div class="wallet-description">Currently available funds</div>
-      </div>
+    <div class="wallet-balance-primary wallet-card available">
+      <div class="wallet-label">💰 ACCOUNT BALANCE · AVAILABLE TO WITHDRAW</div>
+      <div class="wallet-value" id="availableBalance">$0.00</div>
+      <div class="wallet-description">Your current available account balance</div>
+    </div>
 
+    <div class="wallet-secondary-grid">
       <div class="wallet-card">
         <div class="wallet-label">Locked balance</div>
         <div class="wallet-value" id="lockedBalance">$0.00</div>
