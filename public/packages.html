@@ -1410,6 +1410,14 @@
       </p>
     </section>
 
+
+
+    <section id="paymentHelpNotice" class="first-income-message" aria-live="polite">
+      <h2>Payment Assistance Is Available</h2>
+      <p>Need help with your package payment? Our support team can assist you.</p>
+      <p><strong>You can also pay directly now:</strong> choose PayPal or M-Pesa Send Money, follow the instructions and submit your payment confirmation. You do not need to wait for an agent.</p>
+    </section>
+
     <section class="section-heading">
       <p class="eyebrow">MEMBERSHIP OPTIONS</p>
       <h2>Find the Right Plan for You</h2>
@@ -1679,9 +1687,9 @@
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="mpesaTitle">
       <button type="button" class="mpesa-close" id="mpesaClose" aria-label="Close payment window">&times;</button>
       <h2 id="mpesaTitle">M-Pesa Send Money</h2>
-      <p>Send your package payment using M-Pesa Send Money to the number below. Enter it as the recipient account/phone number.</p>
+      <p>Pay directly using M-Pesa Send Money. Enter the number below as the recipient phone number and complete the transfer on your phone.</p>
       <div class="mpesa-summary"><strong id="mpesaPackageName">Selected package</strong><span id="mpesaAmount">USD $0.00</span></div>
-      <div id="mpesaInstructions" class="package-upgrade-warning"><strong>Teach &amp; Earn support team</strong><br><br>Please find your local Teach &amp; Earn support agent in your region and make your package payment.<br>After paying, paste the full M-Pesa confirmation message here for verification.<br>Your package will be activated after the payment is confirmed.</div>
+      <div id="mpesaInstructions" class="package-upgrade-warning"><strong>Pay directly to Teach &amp; Earn</strong><br><br>Send the exact amount shown using M-Pesa Send Money to <strong>0136349871</strong>.<br>Then paste the full M-Pesa confirmation message below. Your package will be activated after the payment is verified.</div>
       <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Send Money number</span><strong id="mpesaTillValue">0136349871</strong></div><button type="button" id="copyMpesaTill">Copy number</button></div>
       <div class="mpesa-copy-row"><div><span class="mpesa-copy-label">Amount to pay</span><strong id="mpesaAmountKes">KES —</strong></div><button type="button" id="copyMpesaAmount">Copy amount</button></div>
       <label class="mpesa-field-label" for="mpesaProofText">Paste the M-Pesa confirmation message</label><textarea id="mpesaProofText" rows="5" maxlength="2000" placeholder="Paste the full M-Pesa confirmation SMS here"></textarea>
@@ -2001,7 +2009,7 @@
       modal.hidden = false;
       modal.setAttribute("aria-hidden", "false");
       document.body.classList.add("mpesa-modal-open");
-      setMpesaStatus("Automated M-Pesa payments are unavailable. Sending manual payment instructions to your support chat…", "");
+      setMpesaStatus("Preparing your direct M-Pesa Send Money payment…", "");
       checkoutInProgress = true;
       try {
         const response = await fetch("/api/membership/checkout", {
@@ -2018,7 +2026,7 @@
         document.getElementById("mpesaAmountKes").dataset.amount = String(data.amount);
         document.getElementById("mpesaInstructions").innerHTML =
           "<strong>Teach &amp; Earn support team</strong><br><br>Please find your local Teach &amp; Earn support agent in your region and make your package payment.<br>After paying, paste the full M-Pesa confirmation message here for verification.<br>Your package will be activated after the payment is confirmed.";
-        setMpesaStatus("Payment instructions have been sent automatically to your support chat.", "success");
+        setMpesaStatus("Your direct payment instructions are ready. Pay using M-Pesa Send Money, then submit your confirmation message below.", "success");
       } catch (error) {
         setMpesaStatus(error.message || "Unable to send payment instructions.", "error");
         button.textContent = "Try again";
