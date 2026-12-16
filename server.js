@@ -668,6 +668,10 @@ async function getWallet(tutorId) {
        COALESCE(SUM(
          CASE WHEN amount > 0 AND status <> 'reversed'
          THEN amount ELSE 0 END
+       ), 0)
+       + COALESCE(SUM(
+         CASE WHEN transaction_type = 'admin_deduction' AND status <> 'reversed'
+         THEN amount ELSE 0 END
        ), 0) AS total_earnings
 
      FROM wallet_transactions
