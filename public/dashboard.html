@@ -1755,6 +1755,11 @@ body:has(#teacherDashboard:not([hidden])) {
 
     <div class="wallet-secondary-grid">
       <div class="wallet-card">
+        <div class="wallet-label">Total earnings</div>
+        <div class="wallet-value" id="totalEarnings">$0.00</div>
+        <div class="wallet-description">All earnings and admin credits recorded</div>
+      </div>
+      <div class="wallet-card">
         <div class="wallet-label">Locked balance</div>
         <div class="wallet-value" id="lockedBalance">$0.00</div>
         <div class="wallet-description">Not yet available for withdrawal</div>
@@ -2440,6 +2445,7 @@ function renderTeacherData(data, loggedInUser) {
   const wallet = data.wallet || {};
 
   setText("availableBalance", formatMoney(wallet.available_balance));
+  setText("totalEarnings", formatMoney(wallet.total_earnings));
   setText("lockedBalance", formatMoney(wallet.locked_balance));
   setText("reservedBalance", formatMoney(wallet.reserved_balance));
 
