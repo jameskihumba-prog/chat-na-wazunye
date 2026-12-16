@@ -1070,7 +1070,7 @@ app.post("/api/logout", (req, res) => {
 app.get("/api/profile/basic", requireLogin, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT u.id, u.full_name, u.role,
+      `SELECT u.id, u.full_name, u.role, u.profile_photo,
          CASE WHEN u.role = 'tutor'
            THEN COALESCE(tp.languages, ARRAY[]::text[])
            ELSE COALESCE(lp.languages_wanted, ARRAY[]::text[])
@@ -1097,15 +1097,23 @@ app.put("/api/profile/basic", requireLogin, async (req, res) => {
   const fullName = cleanText(req.body && req.body.fullName, 150);
   const languages = cleanLanguages(req.body && req.body.languages);
   const availabilityOptions = cleanAvailabilityOptions(req.body && req.body.availabilityOptions);
+  const profilePhoto = req.body && req.body.profilePhoto;
   if (!fullName) return res.status(400).json({ error: "Enter your full name." });
+  if (profilePhoto !== undefined && profilePhoto !== null && profilePhoto !== "") {
+    if (typeof profilePhoto !== "string" || profilePhoto.length > 1100000 ||
+        !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(profilePhoto)) {
+      return res.status(400).json({ error: "Choose a valid JPG, PNG or WebP image smaller than 800 KB after resizing." });
+    }
+  }
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const userResult = await client.query(
-      `UPDATE users SET full_name = $1
-       WHERE id = $2 RETURNING id, full_name, role`,
-      [fullName, req.session.user.id]
+      `UPDATE users SET full_name = $1,
+         profile_photo = CASE WHEN $3::boolean THEN $4 ELSE profile_photo END
+       WHERE id = $2 RETURNING id, full_name, role, profile_photo`,
+      [fullName, req.session.user.id, profilePhoto !== undefined, profilePhoto || null]
     );
     if (!userResult.rows.length) {
       await client.query("ROLLBACK");
@@ -1138,7 +1146,7 @@ app.put("/api/profile/basic", requireLogin, async (req, res) => {
     });
     res.json({
       message: "Your name and language preferences have been updated.",
-      profile: { full_name: user.full_name, role: user.role, languages, availability_options: availabilityOptions }
+      profile: { full_name: user.full_name, role: user.role, profile_photo: user.profile_photo, languages, availability_options: availabilityOptions }
     });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) {
