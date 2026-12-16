@@ -17,6 +17,20 @@ function cleanMessage(value) {
   return typeof value === "string" ? value.trim().slice(0, 2000) : "";
 }
 
+router.get("/unread-count", requireLogin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT COUNT(*)::int AS unread_count FROM support_messages WHERE user_id=$1 AND sender_role='admin' AND read_at IS NULL",
+      [req.session.user.id]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ unreadCount: result.rows[0].unread_count || 0 });
+  } catch (error) {
+    console.error("Unread support count:", error.message);
+    return res.status(500).json({ error: "Unable to check unread support messages." });
+  }
+});
+
 router.get("/messages", requireLogin, async (req, res) => {
   try {
     const userId = req.session.user.id;
