@@ -4228,11 +4228,32 @@ async function ensureSupportTables() {
   `);
 }
 
+const TEACHER_WELCOME_ANNOUNCEMENT = "Welcome to Teach & Earn! 🎉\n\nWe are excited to have you join the Teach & Earn community. This is your opportunity to grow, connect with learners, share your knowledge, and turn your teaching skills into earnings.\n\nReady to unlock more opportunities?\n\nBecome an active member by choosing a package and unlock more features, reach more learners, access additional teaching tools, and grow your earning potential.\n\nDon't just watch opportunities pass you by — take the next step today!\n\nJoin, upgrade, unlock more, and start earning with Teach & Earn.\n\nYour knowledge has value. Let the world benefit from it! 🌟";
+
+async function sendWelcomeAnnouncementToExistingTeachers() {
+  // Idempotent: each existing teacher receives this campaign only once,
+  // even when Render restarts or redeploys the service.
+  const result = await pool.query(
+    `INSERT INTO support_messages (user_id, sender_role, message)
+     SELECT u.id, 'admin', $1
+     FROM users u
+     WHERE u.role='tutor'
+       AND NOT EXISTS (
+         SELECT 1 FROM support_messages m
+         WHERE m.user_id=u.id AND m.sender_role='admin' AND m.message=$1
+       )
+     RETURNING id`,
+    [TEACHER_WELCOME_ANNOUNCEMENT]
+  );
+  console.log("Teacher welcome announcements sent:", result.rowCount);
+}
+
 initDb()
   .then(async () => {
     await ensureMpesaColumns();
     await ensurePayPalColumns();
     await ensureSupportTables();
+    await sendWelcomeAnnouncementToExistingTeachers();
     // Recover callbacks that arrived while the service was restarting.
     setInterval(retryPendingMpesaCallbacks, 30000);
     retryPendingMpesaCallbacks();
