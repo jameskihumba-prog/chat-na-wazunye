@@ -2449,6 +2449,16 @@ function renderTeacherData(data, loggedInUser) {
   setText("lockedBalance", formatMoney(wallet.locked_balance));
   setText("reservedBalance", formatMoney(wallet.reserved_balance));
 
+  // Keep the withdrawal form synced with the teacher's current withdrawable balance.
+  const withdrawable = Math.max(0, Number(wallet.available_balance) || 0);
+  const withdrawalAvailable = document.getElementById("withdrawalAvailable");
+  const withdrawalAmountInput = document.getElementById("withdrawalAmount");
+  if (withdrawalAvailable) withdrawalAvailable.textContent = formatMoney(withdrawable, "USD");
+  if (withdrawalAmountInput) {
+    withdrawalAmountInput.max = withdrawable.toFixed(2);
+    withdrawalAmountInput.value = withdrawable > 0 ? withdrawable.toFixed(2) : "";
+  }
+
   /* MEMBERSHIP REWARD */
 
   const reward = data.reward;
