@@ -35,7 +35,7 @@ router.get("/messages", requireLogin, async (req, res) => {
   try {
     const userId = req.session.user.id;
     const result = await pool.query(
-      "SELECT id, sender_role, message, created_at FROM support_messages WHERE user_id=$1 ORDER BY created_at ASC, id ASC LIMIT 300",
+      "SELECT id, sender_role, message, created_at, read_at FROM support_messages WHERE user_id=$1 ORDER BY created_at ASC, id ASC LIMIT 300",
       [userId]
     );
     await pool.query("UPDATE support_messages SET read_at=NOW() WHERE user_id=$1 AND sender_role='admin' AND read_at IS NULL", [userId]);
