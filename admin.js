@@ -327,9 +327,15 @@ router.get("/users", async (req, res) => {
 });
 
 router.post("/users/:id/credit", async (req, res) => {
-  const id = /^\\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
-  if (!Number.isSafeInteger(id) || id < 1) {
-    return res.status(400).json({ error: "Invalid teacher account." });
+  // The owner portal normally sends the numeric users.id. Also accept an
+  // exact email address as a safe fallback for older/stale account rows.
+  const accountKey = String(req.params.id || "").trim();
+  const id = /^\\d+$/.test(accountKey) ? Number(accountKey) : null;
+  const emailKey = id === null && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accountKey)
+    ? accountKey.toLowerCase()
+    : null;
+  if ((id !== null && (!Number.isSafeInteger(id) || id < 1)) || (id === null && !emailKey)) {
+    return res.status(400).json({ error: "Invalid teacher account. Refresh the user list and try again." });
   }
 
   const rawAmount = String(req.body && req.body.amount !== undefined ? req.body.amount : "").trim();
@@ -350,8 +356,8 @@ router.post("/users/:id/credit", async (req, res) => {
   try {
     await client.query("BEGIN");
     const found = await client.query(
-      "SELECT id,full_name,email,role FROM users WHERE id=$1 FOR UPDATE",
-      [id]
+      "SELECT id,full_name,email,role FROM users WHERE ($1::integer IS NOT NULL AND id=$1) OR ($2::text IS NOT NULL AND lower(email)=$2) FOR UPDATE",
+      [id, emailKey]
     );
     if (!found.rows.length) {
       await client.query("ROLLBACK");
