@@ -100,7 +100,7 @@
       #te-support-text{min-width:0;flex:1;resize:none;height:54px;border:1px solid #cbd9cf;border-radius:8px;padding:8px;font:13px Arial}
       #te-support-send{border:0;border-radius:8px;background:#087b50;color:#fff;padding:0 12px;font-weight:700;cursor:pointer}
       #te-support-info{padding:14px;font-size:13px;color:#53675b;line-height:1.5}
-      @media(max-width:600px){#te-support-widget{right:10px;bottom:max(12px,env(safe-area-inset-bottom))}#te-support-open{padding:10px 13px;font-size:12px}#te-support-panel{right:0;bottom:58px;width:calc(100vw - 20px);height:min(74dvh,680px);max-height:calc(100dvh - 92px);border-radius:19px}}
+      @media(max-width:600px){#te-support-widget{right:8px;bottom:max(9px,env(safe-area-inset-bottom))}#te-support-open{padding:7px 10px;font-size:10px;border-radius:18px}#te-support-panel{right:0;bottom:44px;width:calc(100vw - 16px);height:min(62dvh,520px);min-height:300px;max-height:calc(100dvh - 70px);border-radius:14px}#te-support-head{padding:9px 11px;font-size:12px}#te-support-close{font-size:19px;padding:2px 7px}#te-support-messages{padding:8px;gap:6px}.te-support-bubble{max-width:92%;padding:7px 9px;font-size:11px;line-height:1.35}.te-support-bubble.admin{font-size:12px;line-height:1.4;padding:9px 10px;border-width:1px;border-radius:12px 12px 4px 12px}.te-support-time{font-size:9px;margin-top:3px}#te-support-form{gap:6px;padding:7px}#te-support-text{height:42px;max-height:76px;padding:7px 8px;font-size:12px}#te-support-send{height:36px;padding:0 10px;font-size:11px}#te-support-info{padding:9px;font-size:11px;line-height:1.4}}
     `;
     document.head.appendChild(style);
     const root=document.createElement("div");root.id="te-support-widget";
