@@ -439,6 +439,8 @@ async function initDb() {
       );
 
       CREATE INDEX IF NOT EXISTS lesson_chat_messages_request_idx
+
+      ALTER TABLE lesson_chat_messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ;
         ON lesson_chat_messages (lesson_request_id, created_at ASC, id ASC);
 
       -- =================================================
