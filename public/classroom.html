@@ -378,7 +378,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       </div>
     </div>
   </div>
-  <section class="intro-template" id="introTemplate" aria-live="polite"><div class="intro-top"><span class="intro-kicker">60-minute introduction class</span><span class="intro-step" id="introStep">Step 1 of 10 · 6 min</span></div><h2 id="introTopic">Welcome &amp; introductions</h2><div class="intro-prompt" id="introPrompt"></div><div class="intro-progress"><span id="introProgress"></span></div></section>
+  
   <div class="messages" id="messages" aria-live="polite"><div class="empty">Loading messages…</div></div>
   <form class="composer" id="messageForm">
     <textarea id="messageInput" maxlength="3000" placeholder="Write a message to your teacher or learner…" required></textarea>
@@ -413,7 +413,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   ];
   let introIndex=0;
   let translationInput=null;
-  function renderIntroPrompt(){if(!introPanel||currentUserRole!=="tutor")return;introPanel.classList.add("active");const item=introLessons[Math.min(introIndex,introLessons.length-1)];introStep.textContent=introIndex<introLessons.length?"Step "+(introIndex+1)+" of "+introLessons.length+" · "+item.minutes+" min":"Introduction complete";introTopic.textContent=introIndex<introLessons.length?item.topic:"Great work — class introduction completed";introPrompt.textContent=introIndex<introLessons.length?item.en:"You have completed the 60-minute introduction sequence. Continue with the learner’s questions and practice.";introProgress.style.width=Math.min(100,introIndex/introLessons.length*100)+"%";if(introIndex<introLessons.length&&!input.value.trim())input.value=item.en;if(translationInput)translationInput.placeholder="Teacher: translate this message into Kiswahili…";}
+  function renderIntroPrompt(){if(currentUserRole!=="tutor")return;const item=introLessons[Math.min(introIndex,introLessons.length-1)];if(introPanel){introPanel.classList.add("active");introStep.textContent=introIndex<introLessons.length?"Step "+(introIndex+1)+" of "+introLessons.length+" · "+item.minutes+" min":"Introduction complete";introTopic.textContent=introIndex<introLessons.length?item.topic:"Great work — class introduction completed";introPrompt.textContent=introIndex<introLessons.length?item.en:"You have completed the 60-minute introduction sequence. Continue with the learner’s questions and practice.";introProgress.style.width=Math.min(100,introIndex/introLessons.length*100)+"%";}if(introIndex<introLessons.length&&!input.value.trim())input.value=item.en;if(translationInput)translationInput.placeholder="Teacher: translate this message into Kiswahili…";}
 
   const feedback=document.getElementById("feedback");
   let currentUserId=null;
