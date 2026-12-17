@@ -326,10 +326,19 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 @media(max-width:360px){header{padding-left:8px;padding-right:8px}.brand{font-size:15px}header a{font-size:9px;padding:6px 7px}.message-text{font-size:11.5px}.composer button{min-width:52px;padding:7px 8px}}
 @media(prefers-reduced-motion:reduce){.message{animation:none!important;transition:none!important}}
 
+
+.classroom-top{display:flex;align-items:center;gap:10px}
+.class-timer{display:flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid rgba(255,255,255,.35);border-radius:11px;background:rgba(255,255,255,.13);color:#fff;white-space:nowrap}
+.timer-label{font-size:9px;font-weight:800;letter-spacing:.09em;opacity:.85}
+.class-timer strong{font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.class-timer.is-warning{background:#fff0d7;border-color:#ffd18a;color:#8a4a00}
+.class-timer.is-finished{background:#ffe4e4;border-color:#ffb8b8;color:#8c2525}
+@media(max-width:600px){.classroom-top{gap:6px}.class-timer{gap:5px;padding:5px 7px;border-radius:9px}.timer-label{font-size:7px}.class-timer strong{font-size:14px}.classroom-top a{font-size:9px;padding:6px 7px}}
+
 </style>
 </head>
 <body>
-<header><div class="brand">Teach <span>&amp;</span> Earn</div><a href="/dashboard.html">Back to Dashboard</a></header>
+<header><div class="brand">Teach <span>&amp;</span> Earn</div><div class="classroom-top"><div id="classTimer" class="class-timer" role="timer" aria-live="off"><span class="timer-label">CLASS TIME</span><strong id="classTimerValue">60:00</strong></div><a href="/dashboard.html">Back to Dashboard</a></div></header>
 <main>
 <section class="panel" aria-label="Private classroom">
   <div class="room-head">
@@ -386,6 +395,30 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   let currentUserRole="";
   let latestMessageId=0;
   let polling=false;
+  let classTimerInterval=null;
+  let classTimerStartedAt=null;
+  const classTimer=document.getElementById("classTimer");
+  const classTimerValue=document.getElementById("classTimerValue");
+  function updateClassTimer(){
+    if(!classTimerStartedAt)return;
+    const remaining=Math.max(0,60*60*1000-(Date.now()-classTimerStartedAt));
+    const totalSeconds=Math.ceil(remaining/1000);
+    const minutes=String(Math.floor(totalSeconds/60)).padStart(2,"0");
+    const seconds=String(totalSeconds%60).padStart(2,"0");
+    classTimerValue.textContent=minutes+":"+seconds;
+    classTimer.classList.toggle("is-warning",remaining>0&&remaining<=10*60*1000);
+    classTimer.classList.toggle("is-finished",remaining<=0);
+    classTimer.setAttribute("aria-label",remaining>0?"One-hour class timer: "+minutes+" minutes "+seconds+" seconds remaining":"One-hour class time has ended");
+    if(remaining<=0&&classTimerInterval){clearInterval(classTimerInterval);classTimerInterval=null;}
+  }
+  function startClassTimer(startAt){
+    const parsed=Date.parse(startAt||"");
+    if(!Number.isFinite(parsed))return;
+    classTimerStartedAt=parsed;
+    updateClassTimer();
+    if(classTimerInterval)clearInterval(classTimerInterval);
+    classTimerInterval=window.setInterval(updateClassTimer,1000);
+  }
 
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   let preparationDraft="";
@@ -666,6 +699,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       const room=data.classroom||{};
       document.getElementById("participants").textContent="Teacher: "+room.teacher_name+" · Learner: "+room.learner_name+" · "+room.language;
       document.getElementById("classStatus").textContent="LEARNING CHATROOM OPEN";
+      if(room.class_started_at)startClassTimer(room.class_started_at);
       const startLessonButton=document.getElementById("startLessonButton");
       const classTimeReached=room.confirmed_start_at&&new Date(room.confirmed_start_at).getTime()<=Date.now();
       startLessonButton.style.display="none";
