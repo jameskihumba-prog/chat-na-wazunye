@@ -379,6 +379,21 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 .next-lesson-button{min-height:34px;padding:8px 13px;border-radius:11px;background:linear-gradient(110deg,#6655a7,#087b70)!important;color:#fff;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(80,78,145,.18)}
 .next-lesson-button[hidden]{display:none}
 @media(max-width:600px){.lesson-controls{padding:5px 9px 0}.next-lesson-button{min-height:32px;padding:7px 11px;font-size:10px}}
+
+/* Clear sent-versus-received message distinction for both classroom roles */
+.message.sent{align-self:flex-end;margin-left:auto;background:linear-gradient(135deg,#087b70 0%,#267c91 100%);border:1px solid #087b70;border-radius:17px 17px 5px 17px;box-shadow:0 5px 14px rgba(8,123,112,.16)}
+.message.received{align-self:flex-start;margin-right:auto;background:linear-gradient(145deg,#fff 0%,#f0edff 100%);border:1px solid #d9d2f3;border-left:4px solid #7561b8;border-radius:17px 17px 17px 5px;box-shadow:0 4px 13px rgba(83,70,140,.08)}
+.message.sent .sender{color:#d9fff2}
+.message.sent .message-text{color:#fff}
+.message.sent .time{color:rgba(255,255,255,.78)}
+.message.received .sender{color:#5c4a9a}
+.message.received .message-text{color:#28344d}
+.message.received .time{color:#77728d}
+.sender.sent-label:after,.sender.received-label:after{display:inline-block;margin-left:7px;padding:2px 6px;border-radius:20px;font-size:8px;font-weight:900;letter-spacing:.07em;vertical-align:1px}
+.sender.sent-label:after{content:"SENT";background:rgba(255,255,255,.2);color:#fff}
+.sender.received-label:after{content:"RECEIVED";background:#e5defb;color:#59458f}
+@media(max-width:600px){.message.sent,.message.received{max-width:90%;padding:9px 11px}}
+
 </style>
 </head>
 <body>
@@ -773,9 +788,10 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     }
     messages.forEach(message=>{
       const bubble=document.createElement("article");
-      bubble.className="message"+(Number(message.sender_id)===Number(currentUserId)?" mine":"");
-      const sender=document.createElement("div");sender.className="sender";
-      sender.textContent=Number(message.sender_id)===Number(currentUserId)?"You":(message.sender_name||"Class participant");
+      const isMine=Number(message.sender_id)===Number(currentUserId);
+      bubble.className="message "+(isMine?"mine sent":"received");
+      const sender=document.createElement("div");sender.className="sender "+(isMine?"sent-label":"received-label");
+      sender.textContent=isMine?"You":(message.sender_name||"Teacher / Learner");
       const body=document.createElement("div");body.className="message-text";body.textContent=message.message||"";
       const time=document.createElement("div");time.className="time";
       time.textContent=formatTime(message.created_at)+(message.edited_at?" · Edited":"");
