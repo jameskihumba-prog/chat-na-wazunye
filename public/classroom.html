@@ -1075,3 +1075,22 @@ body.chat-panel-collapsed .chat-tools{padding-bottom:5px;border-top:1px solid #e
   .chat-tools .chat-panel-toggle{width:36px;min-width:36px;height:30px;min-height:30px;font-size:22px}
 }
 </style>
+
+<style>
+/* Keep the classroom identity strip out of the way while browsing chat history. */
+.room-head{overflow:hidden;max-height:150px;opacity:1;transition:max-height .22s ease,opacity .18s ease,padding .22s ease,border-width .22s ease}
+.room-head.chat-scrolled-away{max-height:0!important;padding-top:0!important;padding-bottom:0!important;border-bottom-width:0!important;opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.room-head{transition:none}}
+</style>
+<script>
+(function(){
+  const roomHead=document.querySelector(".room-head");
+  const chatMessages=document.getElementById("messages");
+  if(!roomHead||!chatMessages)return;
+  const updateRoomHead=()=>{
+    roomHead.classList.toggle("chat-scrolled-away",chatMessages.scrollTop>8);
+  };
+  chatMessages.addEventListener("scroll",updateRoomHead,{passive:true});
+  updateRoomHead();
+})();
+</script>
