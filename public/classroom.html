@@ -332,13 +332,13 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 .timer-label{font-size:9px;font-weight:800;letter-spacing:.09em;opacity:.85}
 .class-timer strong{font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .class-timer.is-warning{background:#fff0d7;border-color:#ffd18a;color:#8a4a00}
-.class-timer.is-finished{background:#ffe4e4;border-color:#ffb8b8;color:#8c2525}
+.class-timer.is-finished{background:#ffe4e4;border-color:#ffb8b8;color:#8c2525}.pause-class{border:1px solid rgba(255,255,255,.5);border-radius:10px;background:#e7b64b;color:#173b2c;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}.pause-class[hidden]{display:none}.pause-class:disabled{opacity:.6}@media(max-width:600px){.pause-class{font-size:10px;padding:7px 8px}}
 @media(max-width:600px){.classroom-top{gap:6px}.class-timer{gap:5px;padding:5px 7px;border-radius:9px}.timer-label{font-size:7px}.class-timer strong{font-size:14px}.classroom-top a{font-size:9px;padding:6px 7px}}
 
 </style>
 </head>
 <body>
-<header><div class="brand">Teach <span>&amp;</span> Earn</div><div class="classroom-top"><div id="classTimer" class="class-timer" role="timer" aria-live="off"><span class="timer-label">CLASS TIME</span><strong id="classTimerValue">60:00</strong></div><a href="/dashboard.html">Back to Dashboard</a></div></header>
+<header><div class="brand">Teach <span>&amp;</span> Earn</div><div class="classroom-top"><div id="classTimer" class="class-timer" role="timer" aria-live="off"><span class="timer-label">CLASS TIME</span><strong id="classTimerValue">60:00</strong></div><button type="button" id="pauseClassButton" class="pause-class" hidden>Pause Class</button><a href="/dashboard.html">Back to Dashboard</a></div></header>
 <main>
 <section class="panel" aria-label="Private classroom">
   <div class="room-head">
@@ -397,11 +397,16 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   let polling=false;
   let classTimerInterval=null;
   let classTimerStartedAt=null;
+  let classTimerPausedAt=null;
+  let classTimerPausedTotal=0;
+  let classTimerPaused=false;
+  const pauseClassButton=document.getElementById("pauseClassButton");
   const classTimer=document.getElementById("classTimer");
   const classTimerValue=document.getElementById("classTimerValue");
   function updateClassTimer(){
     if(!classTimerStartedAt)return;
-    const remaining=Math.max(0,60*60*1000-(Date.now()-classTimerStartedAt));
+    const effectiveNow=classTimerPaused?classTimerPausedAt:Date.now();
+    const remaining=Math.max(0,60*60*1000-(effectiveNow-classTimerStartedAt-classTimerPausedTotal));
     const totalSeconds=Math.ceil(remaining/1000);
     const minutes=String(Math.floor(totalSeconds/60)).padStart(2,"0");
     const seconds=String(totalSeconds%60).padStart(2,"0");
@@ -414,11 +419,18 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   function startClassTimer(startAt){
     const parsed=Date.parse(startAt||"");
     if(!Number.isFinite(parsed))return;
-    classTimerStartedAt=parsed;
+    if(classTimerStartedAt===null)classTimerStartedAt=parsed;
     updateClassTimer();
     if(classTimerInterval)clearInterval(classTimerInterval);
     classTimerInterval=window.setInterval(updateClassTimer,1000);
   }
+
+  if(pauseClassButton){pauseClassButton.addEventListener("click",()=>{
+    if(currentUserRole!=="tutor"||!classTimerStartedAt)return;
+    if(!classTimerPaused){classTimerPaused=true;classTimerPausedAt=Date.now();pauseClassButton.textContent="Resume Class";pauseClassButton.setAttribute("aria-pressed","true");document.getElementById("classStatus").textContent="CLASS PAUSED";input.disabled=true;sendButton.disabled=true;}
+    else{classTimerPausedTotal+=Date.now()-classTimerPausedAt;classTimerPaused=false;classTimerPausedAt=null;pauseClassButton.textContent="Pause Class";pauseClassButton.setAttribute("aria-pressed","false");document.getElementById("classStatus").textContent="LEARNING CHATROOM OPEN";input.disabled=false;sendButton.disabled=false;}
+    updateClassTimer();showError(classTimerPaused?"Class paused. Resume when you are ready.":"Class resumed.");
+  });}
 
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   let preparationDraft="";
@@ -784,6 +796,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       if(!meResponse.ok||!me.loggedIn){window.location.href="/login.html";return;}
       currentUserId=me.user&&me.user.id;
       currentUserRole=String(me.user&&me.user.role||"").toLowerCase();
+      if(pauseClassButton&&currentUserRole==="tutor")pauseClassButton.hidden=false;
       await loadRoom();
       window.setInterval(loadRoom,5000);
     }catch(error){
