@@ -722,8 +722,33 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       const sender=document.createElement("div");sender.className="sender";
       sender.textContent=Number(message.sender_id)===Number(currentUserId)?"You":(message.sender_name||"Class participant");
       const body=document.createElement("div");body.className="message-text";body.textContent=message.message||"";
-      const time=document.createElement("div");time.className="time";time.textContent=formatTime(message.created_at);
-      bubble.append(sender,body,time);messagesRoot.appendChild(bubble);
+      const time=document.createElement("div");time.className="time";
+      time.textContent=formatTime(message.created_at)+(message.edited_at?" · Edited":"");
+      bubble.append(sender,body);
+      if(Number(message.sender_id)===Number(currentUserId)){
+        const actions=document.createElement("div");actions.className="message-actions";
+        const edit=document.createElement("button");edit.type="button";edit.className="edit-message-button";edit.textContent="✎ Edit";
+        edit.addEventListener("click",()=>{
+          if(bubble.querySelector(".message-edit-input"))return;
+          const editor=document.createElement("textarea");editor.className="message-edit-input";editor.maxLength=3000;editor.value=message.message||"";editor.setAttribute("aria-label","Edit your message");
+          const controls=document.createElement("div");controls.className="message-edit-controls";
+          const save=document.createElement("button");save.type="button";save.className="message-save-button";save.textContent="Save";
+          const cancel=document.createElement("button");cancel.type="button";cancel.className="message-cancel-button";cancel.textContent="Cancel";
+          save.addEventListener("click",async()=>{
+            const updated=editor.value.trim();if(!updated){showError("A message cannot be empty.");editor.focus();return;}
+            save.disabled=true;save.textContent="Saving…";
+            try{
+              const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages/"+encodeURIComponent(message.id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:updated})});
+              const result=await response.json();if(!response.ok)throw new Error(result.error||"Unable to edit message.");
+              showError("Message updated.");await loadRoom();
+            }catch(error){showError(error.message);save.disabled=false;save.textContent="Save";}
+          });
+          cancel.addEventListener("click",()=>{body.textContent=message.message||"";actions.replaceChildren(edit);});
+          body.replaceWith(editor);controls.append(save,cancel);actions.replaceChildren(controls);editor.focus();editor.setSelectionRange(editor.value.length,editor.value.length);
+        });
+        actions.appendChild(edit);bubble.appendChild(actions);
+      }
+      bubble.appendChild(time);messagesRoot.appendChild(bubble);
     });
     if(wasNearBottom)messagesRoot.scrollTop=messagesRoot.scrollHeight;
   }
@@ -731,7 +756,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     if(polling||!requestId||document.visibilityState==="hidden")return;
     // Do not replace the scheduling form while a native date/time picker is open.
     const focusedScheduleField=document.activeElement;
-    if(focusedScheduleField&&focusedScheduleField.closest("#firstScheduleForm"))return;
+    if(focusedScheduleField&&(focusedScheduleField.closest("#firstScheduleForm")||focusedScheduleField.classList.contains("message-edit-input")))return;
     polling=true;
     try{
       const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId),{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
@@ -839,3 +864,32 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 </script>
 </body>
 </html>
+
+/* Compact, colourful, touch-friendly chat controls */
+.message-actions{display:flex;justify-content:flex-end;margin-top:5px}
+.edit-message-button{min-height:25px;padding:4px 9px;border-radius:8px;background:#fff2cf!important;color:#75500a!important;border:1px solid #f2d78e;font-size:10px;font-weight:800;box-shadow:none!important}
+.message-edit-input{display:block;width:100%;min-height:74px;margin:6px 0;padding:9px 10px;border:1px solid #64b8ad;border-radius:11px;background:#fff;font:13px/1.45 inherit;color:#20364b;resize:vertical}
+.message-edit-controls{display:flex;gap:6px;justify-content:flex-end}
+.message-edit-controls button{min-height:30px;padding:6px 12px;border-radius:8px;font-size:11px}
+.message-save-button{background:linear-gradient(110deg,#087b70,#267f9a)!important}
+.message-cancel-button{background:#edf1f8!important;color:#43516a!important;border:1px solid #d9dfeb}
+@media(max-width:600px){
+  header{min-height:48px;padding:7px 10px}
+  .brand{font-size:16px}
+  header a{padding:7px 9px;font-size:10px}
+  main{width:calc(100% - 10px);margin:6px auto 8px}
+  main>.panel{border-radius:13px}
+  .room-head{padding:10px 12px 8px}
+  .room-head h1{font-size:16px}
+  .meta{font-size:10px}
+  .status{font-size:8px;padding:3px 7px}
+  .messages{padding:9px 8px;gap:7px}
+  .message{max-width:91%;padding:8px 10px;border-radius:13px 13px 13px 4px}
+  .message-text{font-size:12px;line-height:1.42}
+  .sender{font-size:9px}
+  .time{font-size:8px}
+  .composer{padding:7px 8px calc(7px + env(safe-area-inset-bottom));gap:6px}
+  .composer textarea{min-height:38px;max-height:90px;padding:8px 10px;font-size:12px}
+  .composer button{min-width:56px;min-height:38px;padding:8px 10px;font-size:11px}
+  .message-edit-input{font-size:12px;min-height:66px}
+}
