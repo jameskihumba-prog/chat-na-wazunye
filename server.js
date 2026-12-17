@@ -2244,6 +2244,39 @@ app.patch("/api/classrooms/:requestId/messages/:messageId", requireLogin, async 
   }
 });
 
+
+
+// Delete only the signed-in participant's own message from an active classroom.
+app.delete("/api/classrooms/:requestId/messages/:messageId", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const messageId = validId(req.params.messageId);
+  const userId = Number(req.session.user.id);
+  if (!requestId || !messageId) return res.status(400).json({ error: "Invalid classroom message." });
+  if (!["tutor", "learner"].includes(String(req.session.user.role || "").toLowerCase())) {
+    return res.status(403).json({ error: "Only classroom participants can delete messages." });
+  }
+  try {
+    const result = await pool.query(
+      `DELETE FROM lesson_chat_messages m
+       USING tutor_lesson_requests r
+       WHERE m.id = $1 AND m.lesson_request_id = r.id AND r.id = $2
+         AND m.sender_id = $3 AND r.status = 'accepted'
+         AND (r.tutor_id = $3 OR r.learner_id = $3)
+         AND r.class_started_at IS NOT NULL
+       RETURNING m.id`,
+      [messageId, requestId, userId]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "Message not found, or you can only delete your own messages in an active classroom." });
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({ success: true, deletedId: messageId });
+  } catch (error) {
+    console.error("Delete private classroom message error:", error.message);
+    return res.status(500).json({ error: "Unable to delete your message. Please try again." });
+  }
+});
+
 // =====================================================
 // TEACHER ACCEPTS OR DECLINES A REQUEST
 // Free feature. No package required.
