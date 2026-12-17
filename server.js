@@ -2123,7 +2123,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
 
     const messagesResult = await pool.query(
       `SELECT m.id, m.sender_id, u.full_name AS sender_name,
-              u.role AS sender_role, m.message, m.created_at
+              u.role AS sender_role, m.message, m.created_at, m.edited_at
        FROM lesson_chat_messages m
        JOIN users u ON u.id = m.sender_id
        WHERE m.lesson_request_id = $1
