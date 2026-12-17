@@ -335,6 +335,9 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 .class-timer.is-finished{background:#ffe4e4;border-color:#ffb8b8;color:#8c2525}.pause-class{border:1px solid rgba(255,255,255,.5);border-radius:10px;background:#e7b64b;color:#173b2c;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}.pause-class[hidden]{display:none}.pause-class:disabled{opacity:.6}@media(max-width:600px){.pause-class{font-size:10px;padding:7px 8px}}
 @media(max-width:600px){.classroom-top{gap:6px}.class-timer{gap:5px;padding:5px 7px;border-radius:9px}.timer-label{font-size:7px}.class-timer strong{font-size:14px}.classroom-top a{font-size:9px;padding:6px 7px}}
 
+
+/* One-hour guided introduction lesson */
+.intro-template{display:none;margin:10px 14px 0;padding:12px 14px;border:1px solid #cfe8e2;border-radius:14px;background:linear-gradient(120deg,#e9faf4,#f1efff)}.intro-template.active{display:block}.intro-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}.intro-kicker{font-size:10px;font-weight:800;letter-spacing:.08em;color:#087b70;text-transform:uppercase}.intro-step{font-size:10px;font-weight:800;color:#6655a7;background:#e8e3fb;border-radius:20px;padding:5px 8px}.intro-template h2{font-size:14px;margin:0 0 6px;color:#164b58}.intro-prompt{font-size:13px;line-height:1.5;color:#243c4c}.intro-progress{height:5px;background:#dce9e9;border-radius:8px;overflow:hidden;margin-top:9px}.intro-progress span{display:block;height:100%;background:linear-gradient(90deg,#087b70,#7561b8);transition:width .2s}#translationInput{display:none;width:100%;flex:1 0 100%;min-height:42px;max-height:90px;margin-top:7px;border:1px solid #d8cfee;background:#faf8ff;border-radius:12px;padding:9px 12px;font:13px Arial,sans-serif;color:#20364b}#translationInput.active{display:block}#messageForm.teacher-translation{flex-wrap:wrap}#messageForm.teacher-translation #messageInput{flex:1 1 100%;min-height:44px}#messageForm.teacher-translation #translationInput{order:2}#messageForm.teacher-translation #sendButton{margin-left:auto;order:3}@media(max-width:600px){.intro-template{margin:8px 8px 0;padding:10px 11px}.intro-template h2{font-size:13px}.intro-prompt{font-size:12px}#messageForm.teacher-translation{gap:6px}#messageForm.teacher-translation textarea{font-size:12px}}
 </style>
 </head>
 <body>
@@ -375,6 +378,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       </div>
     </div>
   </div>
+  <section class="intro-template" id="introTemplate" aria-live="polite"><div class="intro-top"><span class="intro-kicker">60-minute introduction class</span><span class="intro-step" id="introStep">Step 1 of 10 · 6 min</span></div><h2 id="introTopic">Welcome &amp; introductions</h2><div class="intro-prompt" id="introPrompt"></div><div class="intro-progress"><span id="introProgress"></span></div></section>
   <div class="messages" id="messages" aria-live="polite"><div class="empty">Loading messages…</div></div>
   <form class="composer" id="messageForm">
     <textarea id="messageInput" maxlength="3000" placeholder="Write a message to your teacher or learner…" required></textarea>
@@ -390,6 +394,27 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   const messagesRoot=document.getElementById("messages");
   const input=document.getElementById("messageInput");
   const sendButton=document.getElementById("sendButton");
+  const introPanel=document.getElementById("introTemplate");
+  const introStep=document.getElementById("introStep");
+  const introTopic=document.getElementById("introTopic");
+  const introPrompt=document.getElementById("introPrompt");
+  const introProgress=document.getElementById("introProgress");
+  const introLessons=[
+    {topic:"1. Welcome and greetings",minutes:6,en:"Hello! Welcome to our English class. How are you feeling today?"},
+    {topic:"2. Say your name",minutes:6,en:"My name is ____. What is your name? Please introduce yourself."},
+    {topic:"3. Where are you from?",minutes:6,en:"Where are you from? Tell me the town or place where you live."},
+    {topic:"4. Work, school and family",minutes:6,en:"What do you do? Do you work or study? Tell me a little about your family."},
+    {topic:"5. Hobbies and free time",minutes:6,en:"What do you enjoy doing in your free time? Give me two examples."},
+    {topic:"6. Daily routine",minutes:6,en:"Describe your normal day. What do you do in the morning, afternoon and evening?"},
+    {topic:"7. Likes and dislikes",minutes:6,en:"Tell me one thing you like and one thing you do not like. Explain why."},
+    {topic:"8. Asking simple questions",minutes:6,en:"Please ask me three simple questions in English. I will answer them."},
+    {topic:"9. Short conversation practice",minutes:6,en:"Let us practise a short conversation. Imagine we are meeting for the first time. Start the conversation."},
+    {topic:"10. Review and encouragement",minutes:6,en:"Well done! Tell me three new English words you learned today and make one sentence with each."}
+  ];
+  let introIndex=0;
+  let translationInput=null;
+  function renderIntroPrompt(){if(!introPanel||currentUserRole!=="tutor")return;introPanel.classList.add("active");const item=introLessons[Math.min(introIndex,introLessons.length-1)];introStep.textContent=introIndex<introLessons.length?"Step "+(introIndex+1)+" of "+introLessons.length+" · "+item.minutes+" min":"Introduction complete";introTopic.textContent=introIndex<introLessons.length?item.topic:"Great work — class introduction completed";introPrompt.textContent=introIndex<introLessons.length?item.en:"You have completed the 60-minute introduction sequence. Continue with the learner’s questions and practice.";introProgress.style.width=Math.min(100,introIndex/introLessons.length*100)+"%";if(introIndex<introLessons.length&&!input.value.trim())input.value=item.en;if(translationInput)translationInput.placeholder="Teacher: translate this message into Kiswahili…";}
+
   const feedback=document.getElementById("feedback");
   let currentUserId=null;
   let currentUserRole="";
@@ -726,11 +751,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       const preparationPanel=document.getElementById("preparationPanel");
       if(preparationPanel)preparationPanel.style.display="none";
       const messages=Array.isArray(data.messages)?data.messages:[];
-      if(currentUserRole==="tutor"&&room.class_started_at&&messages.length===0&&!input.value.trim()){
-        input.value=String(room.language||"").toLowerCase().includes("kiswahili")
-          ?"Habari! 😊 Tujifunze kujitambulisha. Unaitwa nani? Unatoka wapi? Unapenda kufanya nini wakati wako wa mapumziko? Jibu kwa sentensi mbili au tatu."
-          :"Hello! 😊 Let us practise introducing ourselves. What is your name, where are you from, and what do you enjoy doing? Please answer in 2–3 simple sentences.";
-      }
+      if(currentUserRole==="tutor"&&room.class_started_at&&introIndex<introLessons.length&&!input.value.trim())renderIntroPrompt();
       latestMessageId=messages.reduce((max,item)=>Math.max(max,Number(item.id)||0),latestMessageId);
       renderMessages(messages);
       showError("");
@@ -773,20 +794,17 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   document.getElementById("messageForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const message=input.value.trim();
+    const translation=translationInput&&currentUserRole==="tutor"?translationInput.value.trim():"";
     if(!message)return;
-    sendButton.disabled=true;sendButton.textContent="Sending…";showError("");
+    if(currentUserRole==="tutor"&&introIndex<introLessons.length&&!translation){showError("Please translate the English message into Kiswahili before sending both.");translationInput.focus();return;}
+    sendButton.disabled=true;sendButton.textContent="Sending both…";showError("");
     try{
-      const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{
-        method:"POST",credentials:"same-origin",
-        headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({message})
-      });
-      const data=await response.json();
-      if(!response.ok)throw new Error(data.error||"Unable to send message.");
-      input.value="";
+      const sendOne=async text=>{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:text})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to send message.");};
+      if(currentUserRole==="tutor"&&translationInput){await sendOne("🇬🇧 English: "+message);await sendOne("🇰🇪 Kiswahili: "+translation);if(introIndex<introLessons.length){introIndex++;localStorage.setItem("teachEarnIntroStep:"+requestId,String(introIndex));}input.value="";translationInput.value="";renderIntroPrompt();}
+      else{await sendOne(message);input.value="";}
       await loadRoom();
-    }catch(error){showError(error.message||"Unable to send message.");}
-    finally{sendButton.textContent="Send";if(!input.disabled)sendButton.disabled=false;if(!input.disabled)input.focus();}
+    }catch(error){showError(error.message||"Unable to send message. If only one language appeared, send the missing translation separately.");}
+    finally{sendButton.textContent=currentUserRole==="tutor"?"Send Both":"Send";if(!input.disabled)sendButton.disabled=false;if(!input.disabled)input.focus();}
   });
   async function start(){
     if(!requestId){showError("This classroom link is missing its lesson request.");messagesRoot.textContent="Please return to your dashboard and open the classroom from your accepted lesson request.";return;}
@@ -796,6 +814,12 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       if(!meResponse.ok||!me.loggedIn){window.location.href="/login.html";return;}
       currentUserId=me.user&&me.user.id;
       currentUserRole=String(me.user&&me.user.role||"").toLowerCase();
+      if(currentUserRole==="tutor"){
+        const savedStep=Number(localStorage.getItem("teachEarnIntroStep:"+requestId));
+        if(Number.isInteger(savedStep)&&savedStep>=0&&savedStep<=introLessons.length)introIndex=savedStep;
+        translationInput=document.createElement("textarea");translationInput.id="translationInput";translationInput.maxLength=3000;translationInput.setAttribute("aria-label","Kiswahili translation");translationInput.placeholder="Teacher: translate this message into Kiswahili…";translationInput.classList.add("active");
+        document.getElementById("messageForm").insertBefore(translationInput,sendButton);document.getElementById("messageForm").classList.add("teacher-translation");sendButton.textContent="Send Both";renderIntroPrompt();
+      }
       if(pauseClassButton&&currentUserRole==="tutor")pauseClassButton.hidden=false;
       await loadRoom();
       window.setInterval(loadRoom,5000);
