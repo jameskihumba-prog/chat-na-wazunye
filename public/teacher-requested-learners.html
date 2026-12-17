@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087b50">
+<meta name="robots" content="noindex,nofollow">
+<title>Requested Learners | Teach &amp; Earn</title>
+<style>
+:root{--green:#087b50;--dark:#06452f;--gold:#e7b64b;--ink:#18372b;--muted:#718078;--line:#e1eae4}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f8f5;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(110deg,#06452f,#087b50);color:#fff;padding:14px max(16px,calc((100% - 900px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:19px;font-weight:900}.brand span{color:var(--gold)}
+header a{color:var(--dark);background:#fff;border-radius:9px;padding:9px 12px;text-decoration:none;font-size:12px;font-weight:800}
+main{width:min(100% - 24px,850px);margin:22px auto 40px}
+.hero{padding:23px;border-radius:18px;background:linear-gradient(125deg,#06452f,#087b50,#15956d);color:#fff;box-shadow:0 8px 24px #06452f18}
+.eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:900;opacity:.85}
+h1{font-size:clamp(24px,5vw,32px);margin:7px 0}
+.hero p{margin:0;color:#e4f4eb;font-size:13px;line-height:1.55}
+.panel{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 5px 18px #173d2910}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h2{font-size:17px;color:var(--dark);margin:0}
+.count{border-radius:20px;background:#e5f5eb;color:#17633a;padding:5px 10px;font-size:11px;font-weight:900}
+.list{display:grid;gap:10px;margin-top:14px}
+.learner{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#fbfefc}
+.avatar{width:45px;height:45px;flex:0 0 45px;border-radius:50%;display:grid;place-items:center;background:#e4f4eb;color:#087b50;font-size:20px;font-weight:900}
+.info{min-width:0;flex:1}
+.name{font-size:14px;font-weight:900;color:var(--dark);overflow-wrap:anywhere}
+.meta{font-size:11px;color:var(--muted);margin-top:3px}
+.goal{font-size:12px;color:#435b4d;margin-top:6px;overflow-wrap:anywhere}
+.open{flex:0 0 auto;border:0;border-radius:10px;background:linear-gradient(110deg,#087b50,#09613f);color:#fff;padding:10px 12px;font-size:11px;font-weight:900;cursor:pointer}
+.empty,.error{padding:22px 14px;border-radius:12px;background:#f5faf6;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.error{background:#fff4f2;color:#9b2c2c}
+.refresh{border:1px solid #cfe1d5;background:#fff;color:var(--green);border-radius:9px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer}
+@media(max-width:520px){main{margin:12px auto 25px}.hero{padding:19px;border-radius:15px}.panel{padding:13px}.learner{gap:9px;padding:10px}.avatar{width:39px;height:39px;flex-basis:39px}.open{padding:9px 10px;font-size:10px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Teach <span>&amp;</span> Earn</div><a href="/teacher-learning-hub.html">← Learning Hub</a></header>
+<main>
+<section class="hero"><div class="eyebrow">YOUR PRIVATE TEACHING SPACE</div><h1>Requested Learners</h1><p>Choose a learner whose lesson request you have accepted to open your private learning chatroom.</p></section>
+<section class="panel">
+<div class="panel-head"><h2>Your accepted learner requests</h2><span class="count" id="count">Loading…</span><button class="refresh" id="refresh" type="button">↻ Refresh</button></div>
+<div class="list" id="list" aria-live="polite"><div class="empty">Loading your learners…</div></div>
+</section>
+</main>
+<script>
+(function(){
+ const root=document.getElementById("list"),count=document.getElementById("count");
+ function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+ async function load(){
+  root.replaceChildren(el("div","empty","Loading your learners…"));count.textContent="…";
+  try{
+   const response=await fetch("/api/tutor/accepted-lesson-requests",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+   const data=await response.json();
+   if(response.status===401){window.location.href="/login.html";return;}
+   if(!response.ok)throw new Error(data.error||"Unable to load your learner requests.");
+   const requests=Array.isArray(data.requests)?data.requests:[];
+   count.textContent=requests.length+" learner"+(requests.length===1?"":"s");
+   root.replaceChildren();
+   if(!requests.length){root.appendChild(el("div","empty","No accepted learner requests yet. When you accept a learner’s request, it will appear here so you can open the private chatroom."));return;}
+   requests.forEach(request=>{
+    const card=el("article","learner");
+    const avatar=el("div","avatar",(request.learner_name||"L").trim().charAt(0).toUpperCase());
+    avatar.setAttribute("aria-hidden","true");
+    const info=el("div","info");
+    info.appendChild(el("div","name",request.learner_name||"Learner"));
+    info.appendChild(el("div","meta",[request.language||"Lesson request",request.updated_at?"Accepted "+new Date(request.updated_at).toLocaleDateString():"Accepted"].join(" · ")));
+    if(request.learning_goals)info.appendChild(el("div","goal","Learning goals: "+request.learning_goals));
+    const button=el("button","open","Open Chatroom →");button.type="button";
+    button.addEventListener("click",()=>{button.disabled=true;button.textContent="Opening…";window.location.href="/classroom.html?requestId="+encodeURIComponent(request.id);});
+    card.append(avatar,info,button);root.appendChild(card);
+   });
+  }catch(error){count.textContent="Unavailable";root.replaceChildren(el("div","error",error.message+" Please refresh and try again."));}
+ }
+ document.getElementById("refresh").addEventListener("click",load);
+ load();
+})();
+</script>
+</body>
+</html>
