@@ -3183,6 +3183,65 @@ app.post("/api/tutor/learning-templates/plans", requirePremiumTutor, async (req,
   }
 });
 
+// Premium-only teacher-created chat templates. Templates are private to their owner.
+app.get("/api/tutor/chat-templates", requirePremiumTutor, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, title, subject, level, message,
+              created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM tutor_chat_templates
+       WHERE tutor_id=$1
+       ORDER BY updated_at DESC, id DESC`,
+      [req.session.user.id]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ templates: result.rows });
+  } catch (error) {
+    console.error("Load teacher chat templates:", error.message);
+    return res.status(500).json({ error: "Unable to load your saved chat templates." });
+  }
+});
+
+app.post("/api/tutor/chat-templates", requirePremiumTutor, async (req, res) => {
+  const title = cleanText(req.body && req.body.title, 120);
+  const subject = cleanText(req.body && req.body.subject, 20);
+  const level = cleanText(req.body && req.body.level, 20);
+  const message = cleanText(req.body && req.body.message, 3000);
+  if (!title || !["English", "Kiswahili"].includes(subject) ||
+      !["Beginner", "Intermediate", "Advanced"].includes(level) || !message) {
+    return res.status(400).json({ error: "Provide a title, subject, level and chat message." });
+  }
+  try {
+    const result = await pool.query(
+      `INSERT INTO tutor_chat_templates (tutor_id,title,subject,level,message)
+       VALUES ($1,$2,$3,$4,$5)
+       RETURNING id,title,subject,level,message,created_at AS "createdAt",updated_at AS "updatedAt"`,
+      [req.session.user.id, title, subject, level, message]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.status(201).json({ template: result.rows[0] });
+  } catch (error) {
+    console.error("Save teacher chat template:", error.message);
+    return res.status(500).json({ error: "Unable to save this chat template." });
+  }
+});
+
+app.delete("/api/tutor/chat-templates/:id", requirePremiumTutor, async (req, res) => {
+  const id = validId(req.params.id);
+  if (!id) return res.status(400).json({ error: "Invalid chat template." });
+  try {
+    const result = await pool.query(
+      "DELETE FROM tutor_chat_templates WHERE id=$1 AND tutor_id=$2 RETURNING id",
+      [id, req.session.user.id]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Saved chat template not found." });
+    return res.json({ deleted: true });
+  } catch (error) {
+    console.error("Delete teacher chat template:", error.message);
+    return res.status(500).json({ error: "Unable to delete this chat template." });
+  }
+});
+
 // =====================================================
 // M-PESA DARAJA CONFIGURATION
 // =====================================================
