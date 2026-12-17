@@ -942,6 +942,21 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   const chatComposer=chatForm&&chatForm.querySelector("textarea");
   if(chatForm&&chatComposer){
     const toolsBar=document.createElement("div");toolsBar.className="chat-tools";toolsBar.setAttribute("aria-label","Quick reactions");
+    const panelToggle=document.createElement("button");
+    panelToggle.type="button";
+    panelToggle.className="chat-panel-toggle";
+    panelToggle.textContent="⌄";
+    panelToggle.setAttribute("aria-label","Hide message composer");
+    panelToggle.setAttribute("aria-expanded","true");
+    panelToggle.title="Hide message composer to see more chats";
+    panelToggle.addEventListener("click",()=>{
+      const collapsed=document.body.classList.toggle("chat-panel-collapsed");
+      panelToggle.textContent=collapsed?"⌃":"⌄";
+      panelToggle.setAttribute("aria-expanded",String(!collapsed));
+      panelToggle.setAttribute("aria-label",collapsed?"Show message composer":"Hide message composer");
+      panelToggle.title=collapsed?"Show message composer":"Hide message composer to see more chats";
+    });
+    toolsBar.appendChild(panelToggle);
     ["😊","👍","🎉","❤️","👏"].forEach(emoji=>{
       const quick=document.createElement("button");quick.type="button";quick.textContent=emoji;quick.setAttribute("aria-label","Insert "+emoji);
       quick.addEventListener("click",async()=>{
@@ -1038,4 +1053,25 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 .message-actions button:focus-visible{outline:3px solid rgba(49,156,145,.4);outline-offset:2px}
 .message-edit-controls button{width:auto;height:auto;min-width:64px;padding:8px 12px!important;font-size:12px!important}
 @media(max-width:600px){.message-actions{gap:6px;margin-top:7px}.message-actions button{width:31px;height:30px;min-width:31px;font-size:15px!important}}
+</style>
+
+
+<style>
+/* Expand the conversation by temporarily collapsing the lower chat controls. */
+.chat-tools{display:flex;align-items:center;gap:5px;min-height:40px}
+.chat-tools .chat-panel-toggle{
+  margin-left:auto;flex:0 0 38px;width:38px;min-width:38px;height:32px;min-height:32px;
+  display:inline-grid;place-items:center;padding:0;border:1px solid #c9e4dd;border-radius:11px;
+  background:linear-gradient(135deg,#e5f7f1,#eeebfb)!important;color:#176b70!important;
+  box-shadow:0 2px 7px rgba(31,91,91,.10);font-size:23px;line-height:1;font-weight:800;
+}
+.chat-tools .chat-panel-toggle:active{transform:scale(.96)}
+body.chat-panel-collapsed .composer,
+body.chat-panel-collapsed .lesson-controls,
+body.chat-panel-collapsed #feedback{display:none!important}
+body.chat-panel-collapsed .chat-tools{padding-bottom:5px;border-top:1px solid #e4edf0}
+@media(max-width:600px){
+  .chat-tools{min-height:37px;padding-left:9px;padding-right:9px}
+  .chat-tools .chat-panel-toggle{width:36px;min-width:36px;height:30px;min-height:30px;font-size:22px}
+}
 </style>
