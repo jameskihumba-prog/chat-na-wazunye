@@ -338,6 +338,36 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 
 /* One-hour guided introduction lesson */
 .intro-template{display:none;margin:10px 14px 0;padding:12px 14px;border:1px solid #cfe8e2;border-radius:14px;background:linear-gradient(120deg,#e9faf4,#f1efff)}.intro-template.active{display:block}.intro-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}.intro-kicker{font-size:10px;font-weight:800;letter-spacing:.08em;color:#087b70;text-transform:uppercase}.intro-step{font-size:10px;font-weight:800;color:#6655a7;background:#e8e3fb;border-radius:20px;padding:5px 8px}.intro-template h2{font-size:14px;margin:0 0 6px;color:#164b58}.intro-prompt{font-size:13px;line-height:1.5;color:#243c4c}.intro-progress{height:5px;background:#dce9e9;border-radius:8px;overflow:hidden;margin-top:9px}.intro-progress span{display:block;height:100%;background:linear-gradient(90deg,#087b70,#7561b8);transition:width .2s}#translationInput{display:none;width:100%;flex:1 0 100%;min-height:42px;max-height:90px;margin-top:7px;border:1px solid #d8cfee;background:#faf8ff;border-radius:12px;padding:9px 12px;font:13px Arial,sans-serif;color:#20364b}#translationInput.active{display:block}#messageForm.teacher-translation{flex-wrap:wrap}#messageForm.teacher-translation #messageInput{flex:1 1 100%;min-height:44px}#messageForm.teacher-translation #translationInput{order:2}#messageForm.teacher-translation #sendButton{margin-left:auto;order:3}@media(max-width:600px){.intro-template{margin:8px 8px 0;padding:10px 11px}.intro-template h2{font-size:13px}.intro-prompt{font-size:12px}#messageForm.teacher-translation{gap:6px}#messageForm.teacher-translation textarea{font-size:12px}}
+
+/* Compact, colourful, touch-friendly chat controls */
+.message-actions{display:flex;justify-content:flex-end;margin-top:5px}
+.edit-message-button{min-height:25px;padding:4px 9px;border-radius:8px;background:#fff2cf!important;color:#75500a!important;border:1px solid #f2d78e;font-size:10px;font-weight:800;box-shadow:none!important}
+.message-edit-input{display:block;width:100%;min-height:74px;margin:6px 0;padding:9px 10px;border:1px solid #64b8ad;border-radius:11px;background:#fff;font:13px/1.45 inherit;color:#20364b;resize:vertical}
+.message-edit-controls{display:flex;gap:6px;justify-content:flex-end}
+.message-edit-controls button{min-height:30px;padding:6px 12px;border-radius:8px;font-size:11px}
+.message-save-button{background:linear-gradient(110deg,#087b70,#267f9a)!important}
+.message-cancel-button{background:#edf1f8!important;color:#43516a!important;border:1px solid #d9dfeb}
+@media(max-width:600px){
+  header{min-height:48px;padding:7px 10px}
+  .brand{font-size:16px}
+  header a{padding:7px 9px;font-size:10px}
+  main{width:calc(100% - 10px);margin:6px auto 8px}
+  main>.panel{border-radius:13px}
+  .room-head{padding:10px 12px 8px}
+  .room-head h1{font-size:16px}
+  .meta{font-size:10px}
+  .status{font-size:8px;padding:3px 7px}
+  .messages{padding:9px 8px;gap:7px}
+  .message{max-width:91%;padding:8px 10px;border-radius:13px 13px 13px 4px}
+  .message-text{font-size:12px;line-height:1.42}
+  .sender{font-size:9px}
+  .time{font-size:8px}
+  .composer{padding:7px 8px calc(7px + env(safe-area-inset-bottom));gap:6px}
+  .composer textarea{min-height:38px;max-height:90px;padding:8px 10px;font-size:12px}
+  .composer button{min-width:56px;min-height:38px;padding:8px 10px;font-size:11px}
+  .message-edit-input{font-size:12px;min-height:66px}
+}
+
 </style>
 </head>
 <body>
@@ -864,32 +894,3 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 </script>
 </body>
 </html>
-
-/* Compact, colourful, touch-friendly chat controls */
-.message-actions{display:flex;justify-content:flex-end;margin-top:5px}
-.edit-message-button{min-height:25px;padding:4px 9px;border-radius:8px;background:#fff2cf!important;color:#75500a!important;border:1px solid #f2d78e;font-size:10px;font-weight:800;box-shadow:none!important}
-.message-edit-input{display:block;width:100%;min-height:74px;margin:6px 0;padding:9px 10px;border:1px solid #64b8ad;border-radius:11px;background:#fff;font:13px/1.45 inherit;color:#20364b;resize:vertical}
-.message-edit-controls{display:flex;gap:6px;justify-content:flex-end}
-.message-edit-controls button{min-height:30px;padding:6px 12px;border-radius:8px;font-size:11px}
-.message-save-button{background:linear-gradient(110deg,#087b70,#267f9a)!important}
-.message-cancel-button{background:#edf1f8!important;color:#43516a!important;border:1px solid #d9dfeb}
-@media(max-width:600px){
-  header{min-height:48px;padding:7px 10px}
-  .brand{font-size:16px}
-  header a{padding:7px 9px;font-size:10px}
-  main{width:calc(100% - 10px);margin:6px auto 8px}
-  main>.panel{border-radius:13px}
-  .room-head{padding:10px 12px 8px}
-  .room-head h1{font-size:16px}
-  .meta{font-size:10px}
-  .status{font-size:8px;padding:3px 7px}
-  .messages{padding:9px 8px;gap:7px}
-  .message{max-width:91%;padding:8px 10px;border-radius:13px 13px 13px 4px}
-  .message-text{font-size:12px;line-height:1.42}
-  .sender{font-size:9px}
-  .time{font-size:8px}
-  .composer{padding:7px 8px calc(7px + env(safe-area-inset-bottom));gap:6px}
-  .composer textarea{min-height:38px;max-height:90px;padding:8px 10px;font-size:12px}
-  .composer button{min-width:56px;min-height:38px;padding:8px 10px;font-size:11px}
-  .message-edit-input{font-size:12px;min-height:66px}
-}
