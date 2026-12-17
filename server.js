@@ -2105,6 +2105,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const roomResult = await pool.query(
       `SELECT r.id, r.language, r.status, r.class_started_at,
               t.full_name AS teacher_name, l.full_name AS learner_name,
+              t.profile_photo AS teacher_profile_photo, l.profile_photo AS learner_profile_photo,
               r.tutor_id, r.learner_id,
               p.outline_required, p.schedule_required, p.learner_reason,
               p.teacher_outline_available, p.teacher_schedule_available,
@@ -2123,6 +2124,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
 
     const messagesResult = await pool.query(
       `SELECT m.id, m.sender_id, u.full_name AS sender_name,
+              u.profile_photo AS sender_profile_photo,
               u.role AS sender_role, m.message, m.created_at, m.edited_at
        FROM lesson_chat_messages m
        JOIN users u ON u.id = m.sender_id
