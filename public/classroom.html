@@ -879,7 +879,22 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     const toolsBar=document.createElement("div");toolsBar.className="chat-tools";toolsBar.setAttribute("aria-label","Quick reactions");
     ["😊","👍","🎉","❤️","👏"].forEach(emoji=>{
       const quick=document.createElement("button");quick.type="button";quick.textContent=emoji;quick.setAttribute("aria-label","Insert "+emoji);
-      quick.addEventListener("click",()=>{const start=chatComposer.selectionStart??chatComposer.value.length;const end=chatComposer.selectionEnd??start;chatComposer.setRangeText(emoji,start,end,"end");chatComposer.focus();chatComposer.dispatchEvent(new Event("input",{bubbles:true}));});
+      quick.addEventListener("click",async()=>{
+        if(quick.disabled||input.disabled)return;
+        quick.disabled=true;quick.setAttribute("aria-label","Sending "+emoji);
+        try{
+          const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{
+            method:"POST",credentials:"same-origin",
+            headers:{"Content-Type":"application/json","Accept":"application/json"},
+            body:JSON.stringify({message:emoji})
+          });
+          const data=await response.json();
+          if(!response.ok)throw new Error(data.error||"Unable to send reaction.");
+          showError("");
+          await loadRoom();
+        }catch(error){showError(error.message||"Unable to send reaction.");}
+        finally{quick.disabled=false;quick.setAttribute("aria-label","Send "+emoji);}
+      });
       toolsBar.appendChild(quick);
     });
     chatForm.parentNode.insertBefore(toolsBar,chatForm);
