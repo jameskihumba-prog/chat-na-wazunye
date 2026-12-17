@@ -428,7 +428,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   if(pauseClassButton){pauseClassButton.addEventListener("click",()=>{
     if(currentUserRole!=="tutor"||!classTimerStartedAt)return;
     if(!classTimerPaused){classTimerPaused=true;classTimerPausedAt=Date.now();pauseClassButton.textContent="Resume Class";pauseClassButton.setAttribute("aria-pressed","true");document.getElementById("classStatus").textContent="CLASS PAUSED";input.disabled=true;sendButton.disabled=true;}
-    else{classTimerPausedTotal+=Date.now()-classTimerPausedAt;classTimerPaused=false;classTimerPausedAt=null;pauseClassButton.textContent="Pause Class";pauseClassButton.setAttribute("aria-pressed","false");document.getElementById("classStatus").textContent="LEARNING CHATROOM OPEN";input.disabled=false;sendButton.disabled=false;}
+    else{classTimerPausedTotal+=Date.now()-classTimerPausedAt;classTimerPaused=false;classTimerPausedAt=null;pauseClassButton.textContent="Pause Class";pauseClassButton.setAttribute("aria-pressed","false");document.getElementById("classStatus").textContent=classTimerPaused?"CLASS PAUSED":"LEARNING CHATROOM OPEN";input.disabled=false;sendButton.disabled=false;}
     updateClassTimer();showError(classTimerPaused?"Class paused. Resume when you are ready.":"Class resumed.");
   });}
 
@@ -716,8 +716,8 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       const classTimeReached=room.confirmed_start_at&&new Date(room.confirmed_start_at).getTime()<=Date.now();
       startLessonButton.style.display="none";
       document.getElementById("roomNote").textContent="Your private learning classroom is open. Start learning together.";
-      input.disabled=false;
-      sendButton.disabled=false;
+      input.disabled=classTimerPaused;
+      sendButton.disabled=classTimerPaused;
       input.placeholder="Write a message to your teacher or learner…";
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("p");chatLock.id="chatLockNotice";chatLock.className="meta";document.getElementById("messageForm").before(chatLock);}
