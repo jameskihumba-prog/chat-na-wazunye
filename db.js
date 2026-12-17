@@ -366,6 +366,20 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS tutor_lesson_plans_owner_idx
         ON tutor_lesson_plans (tutor_id, updated_at DESC);
 
+      -- Teacher-owned chat starters for private classroom conversations.
+      CREATE TABLE IF NOT EXISTS tutor_chat_templates (
+        id SERIAL PRIMARY KEY,
+        tutor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title VARCHAR(120) NOT NULL,
+        subject VARCHAR(20) NOT NULL CHECK (subject IN ('English','Kiswahili')),
+        level VARCHAR(20) NOT NULL CHECK (level IN ('Beginner','Intermediate','Advanced')),
+        message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 3000),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS tutor_chat_templates_owner_idx
+        ON tutor_chat_templates (tutor_id, updated_at DESC);
+
       CREATE TABLE IF NOT EXISTS tutor_lesson_requests (
         id SERIAL PRIMARY KEY,
         learner_id INTEGER NOT NULL
