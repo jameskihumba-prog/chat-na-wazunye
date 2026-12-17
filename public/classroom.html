@@ -278,6 +278,21 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
 .teacher-wait-card{margin-top:12px}
 @media(max-width:520px){.schedule-card{padding:15px;border-radius:16px}.schedule-card input{font-size:16px}.schedule-heading h3{font-size:15px}}
 
+
+/* In-chat lesson template picker */
+.template-launch{background:linear-gradient(110deg,#6655a7,#287f91)!important;color:#fff;white-space:nowrap;padding:12px 13px!important;font-size:12px!important}
+.template-drawer{display:none;padding:14px;border-top:1px solid #e0e9ef;background:linear-gradient(135deg,#f7fbff,#f4fbf8)}
+.template-drawer.open{display:block}
+.template-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.template-controls select{min-width:0;width:100%;padding:9px;border:1px solid #d4e2e8;border-radius:9px;background:#fff;color:#20364b;font-size:12px}
+.template-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:260px;overflow:auto}
+.template-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px;border:1px solid #dce7ee;border-radius:11px;background:#fff;color:#20364b;text-align:left;cursor:pointer}
+.template-card strong{font-size:12px;color:#164b58}
+.template-card small{font-size:10px;color:#718197;line-height:1.4}
+.template-card span{font-size:9px;font-weight:800;color:#6655a7;text-transform:uppercase;letter-spacing:.04em}
+.template-card:hover{border-color:#7c70b7;background:#f9f7ff}
+.template-help{margin:4px 0 8px;font-size:11px;color:#68798b}
+@media(max-width:600px){.composer{flex-wrap:wrap}.template-launch{order:3;width:100%}.composer textarea{flex:1 1 65%}.template-controls{grid-template-columns:1fr 1fr}.template-controls label:last-child{grid-column:1/-1}.template-cards{grid-template-columns:1fr;max-height:230px}}
 </style>
 </head>
 <body>
@@ -318,9 +333,20 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       </div>
     </div>
   </div>
-  <div class="messages" id="messages" aria-live="polite"><div class="empty">Loading messages…</div></div>
+  
+  <section class="template-drawer" id="chatTemplateDrawer" aria-label="Chat lesson templates">
+    <strong style="display:block;color:#164b58;font-size:14px">💬 Ready-made chat lessons</strong>
+    <p class="template-help">Choose a subject, level and activity. Tap a prompt to place it in the chat box, then press the normal Send button. Nothing is sent automatically.</p>
+    <div class="template-controls">
+      <label>Subject<select id="chatTemplateSubject"><option>English</option><option>Kiswahili</option></select></label>
+      <label>Level<select id="chatTemplateLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+      <label>Activity<select id="chatTemplateCategory"><option>All activities</option><option>Vocabulary</option><option>Conversation</option><option>Grammar</option><option>Reading</option><option>Listening</option><option>Assessment</option></select></label>
+    </div>
+    <div class="template-cards" id="chatTemplateCards"></div>
+  </section>
+\n  <div class="messages" id="messages" aria-live="polite"><div class="empty">Loading messages…</div></div>
   <form class="composer" id="messageForm">
-    <textarea id="messageInput" maxlength="3000" placeholder="Write a message to your teacher or learner…" required></textarea>
+    <button type="button" class="template-launch" id="chatTemplateToggle" aria-expanded="false">💬 Templates</button>\n    <textarea id="messageInput" maxlength="3000" placeholder="Write a message to your teacher or learner…" required></textarea>
     <button id="sendButton" type="submit">Send</button>
   </form>
   <div class="feedback" id="feedback" role="status"></div>
@@ -340,7 +366,74 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
   let polling=false;
 
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
-  let preparationDraft="";
+
+  const chatTemplateBank=[
+    ["English","Beginner","Vocabulary","My first words","Hello! Today we will learn five useful words. Write one sentence using each word: family, school, friend, happy and learn."],
+    ["English","Beginner","Conversation","Meet and greet","Hello! 😊 What is your name? Where do you live? What do you enjoy doing? Answer in short, complete sentences."],
+    ["English","Beginner","Grammar","Am, is and are","Complete these sentences: 1) I ___ a learner. 2) She ___ my friend. 3) They ___ at school. Then write two sentences of your own."],
+    ["English","Beginner","Reading","A short reading","Read this: “Amina has a small garden. She waters her flowers every morning. The flowers are red and yellow.” What does Amina do every morning? What colours are the flowers?"],
+    ["English","Beginner","Listening","Listen and reply","Your teacher will send or read a short introduction. Listen carefully, then tell me the speaker’s name, where they live and one thing they like."],
+    ["English","Beginner","Assessment","Quick check","Let's check your progress. Write: 1) Three words for things in a classroom. 2) One sentence about yourself. 3) A question you can ask a new friend."],
+    ["English","Intermediate","Vocabulary","Words in context","Use these words in meaningful sentences: improve, confident, opportunity, explain and experience. Then choose the word you find most useful and explain why."],
+    ["English","Intermediate","Conversation","A memorable experience","Tell me about a memorable day. Where were you, who was with you, and what happened? Use past-tense verbs and at least three linking words."],
+    ["English","Intermediate","Grammar","Past simple or present perfect","Choose the correct form: 1) I (visited / have visited) Mombasa last year. 2) She (finished / has finished) her work already. Explain your choices."],
+    ["English","Intermediate","Reading","Understand the main idea","Read: “Community libraries give people a quiet place to study and access information. They also encourage children to develop a reading habit.” State the main idea and two supporting details."],
+    ["English","Intermediate","Listening","Listen for key details","Listen to your teacher’s short explanation about a daily routine. Reply with the three most important details and one question you would like to ask."],
+    ["English","Intermediate","Assessment","Build a clear paragraph","Write a paragraph of 5–7 sentences about a skill you want to learn. Include a topic sentence, supporting details and a concluding sentence."],
+    ["English","Advanced","Vocabulary","Precision and nuance","Explain the difference between “assume”, “infer” and “conclude”. Write one example sentence for each word and show how their meanings differ."],
+    ["English","Advanced","Conversation","Structured debate","Debate: “Online learning can be as effective as face-to-face learning.” State your position, give two evidence-based reasons and respond respectfully to a counterargument."],
+    ["English","Advanced","Grammar","Complex sentences","Combine these ideas into two different complex sentences using suitable subordinate clauses: “The road was flooded. The students arrived late. The lesson continued online.”"],
+    ["English","Advanced","Reading","Critical reading","Read: “Although digital tools expand access to information, users must evaluate sources carefully because popularity does not guarantee accuracy.” Identify the claim, the qualification and the reason."],
+    ["English","Advanced","Listening","Analyse a spoken argument","Listen to the short argument your teacher shares. Identify its central claim, supporting evidence, tone and one assumption that may need further proof."],
+    ["English","Advanced","Assessment","Reasoned written response","In 120–150 words, answer: Should schools assess learners mainly through examinations or through continuous assessment? Present a balanced argument and a clear conclusion."],
+    ["Kiswahili","Beginner","Vocabulary","Msamiati wa mwanzo","Leo tujifunze maneno matano: shule, kitabu, rafiki, chakula na maji. Andika sentensi moja ukitumia kila neno."],
+    ["Kiswahili","Beginner","Conversation","Kujitambulisha","Habari! 😊 Unaitwa nani? Unaishi wapi? Unapenda kufanya nini? Jibu kwa sentensi fupi na kamili."],
+    ["Kiswahili","Beginner","Grammar","Viambishi vya nafsi","Jaza nafasi: 1) Mimi ___nasoma. 2) Yeye ___naimba. 3) Sisi ___naandika. Kisha andika sentensi mbili zako."],
+    ["Kiswahili","Beginner","Reading","Kusoma kifungu kifupi","Soma: “Juma ana mbwa mdogo. Kila jioni humpeleka mbwa matembezini. Mbwa huyo hupenda kucheza.” Juma hufanya nini kila jioni? Mbwa anapenda nini?"],
+    ["Kiswahili","Beginner","Listening","Sikiliza na ujibu","Mwalimu atasoma au kutuma ujumbe mfupi wa kujitambulisha. Sikiliza kwa makini, kisha taja jina la mzungumzaji, anakoishi na jambo moja analopenda."],
+    ["Kiswahili","Beginner","Assessment","Jaribio fupi","Tujaribu ulichojifunza: 1) Taja vitu vitatu vya darasani. 2) Andika sentensi moja kujihusu. 3) Uliza swali moja kwa rafiki mpya."],
+    ["Kiswahili","Intermediate","Vocabulary","Msamiati katika muktadha","Tunga sentensi ukitumia maneno haya: maendeleo, mazingira, uamuzi, mawasiliano na wajibu. Eleza maana ya neno moja kwa mifano."],
+    ["Kiswahili","Intermediate","Conversation","Simulia tukio","Simulia tukio la kukumbukwa maishani mwako. Lilifanyika wapi, ulikuwa na nani na nini kilitokea? Tumia wakati uliopita na viunganishi."],
+    ["Kiswahili","Intermediate","Grammar","Nyakati za vitenzi","Badilisha sentensi hii katika wakati uliopita, uliopo na ujao: “Mwanafunzi anasoma kitabu.” Kisha eleza mabadiliko uliyofanya."],
+    ["Kiswahili","Intermediate","Reading","Wazo kuu na maelezo","Soma: “Maktaba huwapa wananchi nafasi ya kusoma na kupata maarifa. Pia huwasaidia watoto kukuza tabia ya kusoma.” Taja wazo kuu na maelezo mawili yanayoliunga mkono."],
+    ["Kiswahili","Intermediate","Listening","Sikiliza hoja muhimu","Sikiliza maelezo mafupi ya mwalimu kuhusu ratiba ya kila siku. Andika hoja tatu muhimu na swali moja la kufuatilia."],
+    ["Kiswahili","Intermediate","Assessment","Andika aya yenye mtiririko","Andika aya ya sentensi 5–7 kuhusu ujuzi unaotaka kujifunza. Jumuisha sentensi ya mada, maelezo yanayoiunga mkono na hitimisho."],
+    ["Kiswahili","Advanced","Vocabulary","Usahihi wa matumizi ya maneno","Fafanua tofauti kati ya “dhana”, “hitimisho” na “msimamo”. Tunga sentensi moja kwa kila neno na uonyeshe tofauti ya maana."],
+    ["Kiswahili","Advanced","Conversation","Mjadala wenye hoja","Jadili kauli: “Elimu ya mtandaoni inaweza kuwa na ufanisi sawa na elimu ya ana kwa ana.” Toa msimamo, sababu mbili na ujibu hoja pinzani kwa heshima."],
+    ["Kiswahili","Advanced","Grammar","Sentensi changamano","Unganisha mawazo haya kwa sentensi mbili tofauti ukitumia viunganishi vinavyofaa: “Mvua ilinyesha. Barabara ilifurika. Wanafunzi walichelewa.”"],
+    ["Kiswahili","Advanced","Reading","Uchambuzi wa matini","Soma: “Teknolojia hurahisisha upatikanaji wa habari, lakini watumiaji wanapaswa kuchunguza vyanzo kwa makini kwa sababu umaarufu si uthibitisho wa ukweli.” Taja hoja kuu, tahadhari na sababu."],
+    ["Kiswahili","Advanced","Listening","Chambua hoja iliyozungumzwa","Sikiliza hoja fupi ya mwalimu. Tambua madai makuu, ushahidi uliotolewa, mtazamo wa mzungumzaji na dhana moja inayohitaji uthibitisho zaidi."],
+    ["Kiswahili","Advanced","Assessment","Jibu la kina","Andika maneno 120–150 kujibu swali: Je, shule zinapaswa kutathmini wanafunzi zaidi kwa mitihani au tathmini endelevu? Toa hoja zilizosawazishwa na hitimisho." ]
+  ].map(([subject,level,category,title,message])=>({subject,level,category,title,message}));
+  const templateToggle=document.getElementById("chatTemplateToggle");
+  const templateDrawer=document.getElementById("chatTemplateDrawer");
+  const templateCards=document.getElementById("chatTemplateCards");
+  function renderChatTemplates(){
+    const subject=document.getElementById("chatTemplateSubject").value;
+    const level=document.getElementById("chatTemplateLevel").value;
+    const category=document.getElementById("chatTemplateCategory").value;
+    templateCards.replaceChildren();
+    chatTemplateBank.filter(t=>t.subject===subject&&t.level===level&&(category==="All activities"||t.category===category)).forEach(t=>{
+      const card=document.createElement("button");card.type="button";card.className="template-card";
+      const tag=document.createElement("span");tag.textContent=t.category;
+      const title=document.createElement("strong");title.textContent=t.title;
+      const preview=document.createElement("small");preview.textContent=t.message;
+      card.append(tag,title,preview);
+      card.addEventListener("click",()=>{
+        input.value=t.message;input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));
+        templateDrawer.classList.remove("open");templateToggle.setAttribute("aria-expanded","false");
+        showError("Template added to the message box. Review it, then press Send when ready.");
+      });
+      templateCards.appendChild(card);
+    });
+  }
+  templateToggle.addEventListener("click",()=>{
+    const open=!templateDrawer.classList.contains("open");
+    templateDrawer.classList.toggle("open",open);templateToggle.setAttribute("aria-expanded",String(open));
+    if(open)renderChatTemplates();
+  });
+  ["chatTemplateSubject","chatTemplateLevel","chatTemplateCategory"].forEach(id=>document.getElementById(id).addEventListener("change",renderChatTemplates));
+\n  let preparationDraft="";
   function localDateValue(value){
     const d=value?new Date(value):new Date();
     return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
@@ -632,6 +725,11 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
           :"Chat with your teacher will open when the class starts. Your first class time is confirmed automatically.";
       input.disabled=!room.class_started_at;
       sendButton.disabled=!room.class_started_at;
+      templateToggle.style.display=currentUserRole==="tutor"&&!!room.class_started_at?"inline-block":"none";
+      if(currentUserRole!=="tutor"||!room.class_started_at){
+        templateDrawer.classList.remove("open");
+        templateToggle.setAttribute("aria-expanded","false");
+      }
       input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat opens when the teacher starts the class.";
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("p");chatLock.id="chatLockNotice";chatLock.className="meta";document.getElementById("messageForm").before(chatLock);}
