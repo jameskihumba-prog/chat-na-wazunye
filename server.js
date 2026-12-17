@@ -2095,6 +2095,13 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   }
 
   try {
+    // Accepted requests open the private classroom immediately, including older accepted requests.
+    await pool.query(
+      `UPDATE tutor_lesson_requests SET class_started_at = NOW()
+       WHERE id = $1 AND status = 'accepted' AND class_started_at IS NULL
+         AND ($2 = tutor_id OR $2 = learner_id)`,
+      [requestId, userId]
+    );
     const roomResult = await pool.query(
       `SELECT r.id, r.language, r.status, r.class_started_at,
               t.full_name AS teacher_name, l.full_name AS learner_name,
@@ -2237,11 +2244,12 @@ app.patch(
       const updateResult = await client.query(
         `UPDATE tutor_lesson_requests
          SET status = $1,
+             class_started_at = CASE WHEN $1 = 'accepted' THEN COALESCE(class_started_at, NOW()) ELSE class_started_at END,
              updated_at = NOW()
          WHERE id = $2
            AND tutor_id = $3
            AND status = 'pending'
-         RETURNING id, learner_id, language, status`,
+         RETURNING id, learner_id, language, status, class_started_at`,
         [status, requestId, req.session.user.id]
       );
 
@@ -2261,7 +2269,7 @@ app.patch(
 
       const message = status === "accepted"
         ? "Your request to learn " + request.language +
-          " has been accepted. Please contact the teacher through the platform to agree on lesson arrangements."
+          " has been accepted. Your private learning classroom is now ready. Open it from My Requests."
         : "Your request to learn " + request.language +
           " was declined. You can browse other teachers.";
 
@@ -2281,7 +2289,7 @@ app.patch(
       await client.query("COMMIT");
 
       res.json({
-        message: "Lesson request " + status + ".",
+        message: status === "accepted" ? "Lesson request accepted. The classroom is now open." : "Lesson request declined.",
         request
       });
 
