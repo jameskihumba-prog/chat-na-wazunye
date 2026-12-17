@@ -278,6 +278,12 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
 .teacher-wait-card{margin-top:12px}
 @media(max-width:520px){.schedule-card{padding:15px;border-radius:16px}.schedule-card input{font-size:16px}.schedule-heading h3{font-size:15px}}
 
+/* Own-message delete action */
+.message-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px}
+.message-actions button{padding:6px 9px;border-radius:8px;font-size:11px;line-height:1.2}
+.delete-message-button{background:linear-gradient(110deg,#c43d55,#a92743)!important;color:#fff!important;box-shadow:none!important}
+.message-actions button:disabled{opacity:.55}
+
 /* Modern mobile-first learning chat */
 html,body{min-height:100%;height:100%;overscroll-behavior:none}
 body{display:flex;flex-direction:column;font-size:13px}
@@ -795,7 +801,17 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
           cancel.addEventListener("click",()=>{body.textContent=message.message||"";actions.replaceChildren(edit);});
           body.replaceWith(editor);controls.append(save,cancel);actions.replaceChildren(controls);editor.focus();editor.setSelectionRange(editor.value.length,editor.value.length);
         });
-        actions.appendChild(edit);bubble.appendChild(actions);
+        const remove=document.createElement("button");remove.type="button";remove.className="delete-message-button";remove.textContent="🗑 Delete";
+        remove.addEventListener("click",async()=>{
+          if(!window.confirm("Delete this message for both classroom participants?"))return;
+          remove.disabled=true;remove.textContent="Deleting…";
+          try{
+            const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages/"+encodeURIComponent(message.id),{method:"DELETE",credentials:"same-origin",headers:{"Accept":"application/json"}});
+            const result=await response.json();if(!response.ok)throw new Error(result.error||"Unable to delete message.");
+            showError("Message deleted.");await loadRoom();
+          }catch(error){showError(error.message);remove.disabled=false;remove.textContent="🗑 Delete";}
+        });
+        actions.append(edit,remove);bubble.appendChild(actions);
       }
       bubble.appendChild(time);messagesRoot.appendChild(bubble);
     });
