@@ -569,15 +569,26 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   function startClassTimer(startAt){
     const parsed=Date.parse(startAt||"");
     if(!Number.isFinite(parsed))return;
-    // The server sets class_started_at the first time an accepted classroom is opened.
-    // Keep that start time across refreshes and let the countdown tick once per second.
+    // Use the server's persistent start time so refreshes and both participants
+    // see the same one-hour countdown.
     if(classTimerStartedAt===null)classTimerStartedAt=parsed;
     classTimer.hidden=false;
     updateClassTimer();
-    if(!classTimerInterval && !classTimerPaused && classTimerValue.textContent!=="00:00"){
+    const elapsed=Date.now()-classTimerStartedAt-classTimerPausedTotal;
+    if(!classTimerInterval && !classTimerPaused && elapsed<60*60*1000){
       classTimerInterval=window.setInterval(updateClassTimer,1000);
     }
   }
+  // Mobile browsers may suspend intervals while the page is backgrounded.
+  // Recalculate from the server timestamp when the classroom becomes visible.
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState!=="visible"||!classTimerStartedAt)return;
+    updateClassTimer();
+    const elapsed=Date.now()-classTimerStartedAt-classTimerPausedTotal;
+    if(!classTimerPaused&&elapsed<60*60*1000&&!classTimerInterval){
+      classTimerInterval=window.setInterval(updateClassTimer,1000);
+    }
+  });
 
   if(pauseClassButton){pauseClassButton.addEventListener("click",()=>{
     if(currentUserRole!=="tutor"||!classTimerStartedAt)return;
