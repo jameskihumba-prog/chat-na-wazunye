@@ -616,29 +616,21 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to open this classroom.");
       const room=data.classroom||{};
-      document.getElementById("participants").textContent=currentUserRole==="tutor"&&!room.class_started_at
-        ?"Teacher: You · "+room.language+" · Learner details are private until class starts"
-        :"Teacher: "+room.teacher_name+" · Learner: "+room.learner_name+" · "+room.language;
-      document.getElementById("classStatus").textContent=room.class_started_at?"CLASS STARTED":room.confirmed_start_at?"CLASS TIME CONFIRMED":"AWAITING CLASS SCHEDULE";
+      document.getElementById("participants").textContent="Teacher: "+room.teacher_name+" · Learner: "+room.learner_name+" · "+room.language;
+      document.getElementById("classStatus").textContent="LEARNING CHATROOM OPEN";
       const startLessonButton=document.getElementById("startLessonButton");
       const classTimeReached=room.confirmed_start_at&&new Date(room.confirmed_start_at).getTime()<=Date.now();
-      startLessonButton.style.display=currentUserRole==="tutor"&&!!room.confirmed_start_at&&!room.class_started_at?"inline-block":"none";
-      startLessonButton.disabled=!classTimeReached;
-      startLessonButton.textContent=classTimeReached?"Start Class":"Available at scheduled time";
-      document.getElementById("roomNote").textContent=room.class_started_at
-        ?"Your class has started. Ordinary classroom chat is now available."
-        :currentUserRole==="tutor"
-          ?(room.confirmed_start_at?"The learner's selected time is confirmed. You can start the class when it arrives.":"Your preparation is complete. The learner now chooses the first class date and time.")
-          :"Chat with your teacher will open when the class starts. Your first class time is confirmed automatically.";
-      input.disabled=!room.class_started_at;
-      sendButton.disabled=!room.class_started_at;
-      input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat opens when the teacher starts the class.";
+      startLessonButton.style.display="none";
+      document.getElementById("roomNote").textContent="Your private learning classroom is open. Start learning together.";
+      input.disabled=false;
+      sendButton.disabled=false;
+      input.placeholder="Write a message to your teacher or learner…";
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("p");chatLock.id="chatLockNotice";chatLock.className="meta";document.getElementById("messageForm").before(chatLock);}
-      chatLock.textContent=room.class_started_at?"":currentUserRole==="tutor"?"Teacher access is paused until the scheduled class starts.":"Chat is locked. It will open automatically when the teacher starts the live class.";
+      chatLock.textContent="";
+      chatLock.style.display="none";
       const preparationPanel=document.getElementById("preparationPanel");
-      if(preparationPanel)preparationPanel.style.display=currentUserRole==="tutor"?"none":"";
-      renderPreparation(room);
+      if(preparationPanel)preparationPanel.style.display="none";
       const messages=Array.isArray(data.messages)?data.messages:[];
       if(currentUserRole==="tutor"&&room.class_started_at&&messages.length===0&&!input.value.trim()){
         input.value=String(room.language||"").toLowerCase().includes("kiswahili")
