@@ -2703,124 +2703,12 @@ function openLearnerRequestModal(request){
   addRequestDetail(details,"Availability options",Array.isArray(request.availability_options)&&request.availability_options.length?request.availability_options.join(", "):"Not provided");
   addRequestDetail(details,"Message from learner",request.message);
   addRequestDetail(details,"Request status",String(request.status||"pending").toUpperCase());
-  if(request.status==="accepted" && request.payment_method && request.payment_terms){
-    const classSection=document.createElement("section");
-    classSection.className="teacher-arrangements";
-    appendRequestText(classSection,"h3","Class readiness");
-    const classNote=document.createElement("p");
-    classNote.className="teacher-arrangements-intro";
-    classNote.textContent=request.class_started_at?"This class has already been started.":"The learner has accepted. You can now start the class.";
-    classSection.appendChild(classNote);
-    const startButton=document.createElement("button");
-    startButton.type="button";startButton.className="teacher-arrangement-submit";
-    startButton.textContent="Open Classroom";
-    startButton.disabled=false;
-    startButton.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,startButton):openLearnerRequestModal(request));
-    classSection.appendChild(startButton);details.appendChild(classSection);
-  }
-  if(request.payment_method || request.payment_terms){
-    const offer=document.createElement("section");
-    offer.className="teacher-arrangements";
-    appendRequestText(offer,"h3","Teaching conditions sent to learner");
-    addRequestDetail(offer,"Payment method",request.payment_method);
-    addRequestDetail(offer,"Payment arrangement",request.payment_terms);
-    const responseNote=document.createElement("p");
-    responseNote.className="teacher-arrangements-intro";
-    responseNote.textContent=request.status==="offered"
-      ? "Waiting for the learner to accept or decline."
-      : request.status==="accepted"
-        ? "The learner accepted these conditions."
-        : request.status==="declined"
-          ? "The learner declined these conditions."
-          : "";
-    if(responseNote.textContent)offer.appendChild(responseNote);
-    details.appendChild(offer);
-  }
-  if(request.status==="accepted" && !request.payment_method && !request.payment_terms){
-    const arrangements=document.createElement("section");
-    arrangements.className="teacher-arrangements";
-    const heading=document.createElement("h3");
-    heading.textContent="My Teaching Arrangements";
-    const intro=document.createElement("p");
-    intro.className="teacher-arrangements-intro";
-    intro.textContent="Please review my preferred arrangements for our learning journey.";
-    arrangements.append(heading,intro);
-
-    const choices=[
-      {key:"paymentMethod",label:"1. Preferred Payment Method",options:["PayPal","M-Pesa","Other"],selected:"M-Pesa"},
-      {key:"paymentTerms",label:"2. Preferred Payment Arrangement",options:["Upon completion of full course","After each lesson","Weekly"],selected:"Upon completion of full course"}
-    ];
-    const selections={};
-    choices.forEach(choice=>{
-      selections[choice.key]=choice.selected;
-      const field=document.createElement("div");
-      field.className="teacher-arrangement-field";
-      const label=document.createElement("span");
-      label.className="teacher-arrangement-label";
-      label.textContent=choice.label;
-      const tabs=document.createElement("div");
-      tabs.className="teacher-arrangement-tabs";
-      tabs.setAttribute("role","group");
-      tabs.setAttribute("aria-label",choice.label);
-      choice.options.forEach(option=>{
-        const tab=document.createElement("button");
-        tab.type="button";
-        tab.className="teacher-arrangement-tab";
-        tab.textContent=option;
-        tab.setAttribute("aria-pressed",String(option===choice.selected));
-        tab.addEventListener("click",()=>{
-          selections[choice.key]=option;
-          tabs.querySelectorAll("button").forEach(item=>item.setAttribute("aria-pressed",String(item===tab)));
-        });
-        tabs.appendChild(tab);
-      });
-      field.append(label,tabs);
-      arrangements.appendChild(field);
-    });
-
-    const arrangementActions=document.createElement("div");
-    arrangementActions.className="teacher-arrangement-actions";
-    const submit=document.createElement("button");
-    submit.type="button";
-    submit.className="teacher-arrangement-submit";
-    submit.textContent="Send Teaching Conditions";
-    const status=document.createElement("p");
-    status.className="teacher-arrangement-status";
-    status.hidden=true;
-    status.setAttribute("role","status");
-    submit.addEventListener("click",async()=>{
-      if(!teacherMembershipActive){
-        closeLearnerRequestModal();
-        openPackageConfirmModal();
-        return;
-      }
-      submit.disabled=true;
-      submit.textContent="Sending…";
-      status.hidden=true;
-      try{
-        const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id)+"/offer",{
-          method:"POST",credentials:"same-origin",
-          headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify(selections)
-        });
-        const result=await response.json();
-        if(!response.ok)throw new Error(result.error||"Unable to send your arrangements.");
-        status.textContent="Teaching conditions sent. Awaiting the learner's response.";
-        status.classList.remove("error");
-        status.hidden=false;
-        submit.textContent="Conditions Sent";
-        await loadTeacherLessonRequests();
-      }catch(error){
-        status.textContent=error.message||"Unable to send your arrangements.";
-        status.classList.add("error");
-        status.hidden=false;
-        submit.disabled=false;
-        submit.textContent="Send Teaching Conditions";
-      }
-    });
-    arrangementActions.append(submit,status);
-    arrangements.appendChild(arrangementActions);
-    details.appendChild(arrangements);
+  if(request.status==="accepted"){
+    const openButton=document.createElement("button");
+    openButton.type="button";openButton.className="button primary";
+    openButton.textContent="Open Learning Chatroom";
+    openButton.addEventListener("click",()=>openPrivateClassroom(request.id));
+    actions.appendChild(openButton);
   }
 
   if(request.status==="pending"){
@@ -2839,7 +2727,7 @@ function openLearnerRequestModal(request){
         if(!response.ok)throw new Error(result.error||"Unable to accept request.");
         closeLearnerRequestModal();
         await loadTeacherLessonRequests();
-        showMessage("Request accepted. Press Start Class to send your teaching conditions.","success");
+        showMessage("Request accepted. The private learning chatroom is ready.","success");
       }catch(error){accept.disabled=false;accept.textContent="Accept Request";showMessage(error.message,"warning");}
     });
     actions.appendChild(accept);
@@ -2888,13 +2776,6 @@ async function loadLearnerLessonRequests(){
       if(request.created_at)appendRequestText(card,"p","Sent: "+new Date(request.created_at).toLocaleString());
       const status=appendRequestText(card,"span",String(request.status||"pending").toUpperCase());
       status.className="request-status "+String(request.status||"pending").toLowerCase();
-      if(request.payment_method || request.payment_terms){
-        const offer=document.createElement("section");offer.className="request-detail";
-        appendRequestText(offer,"strong","Teacher's proposed teaching conditions");
-        if(request.payment_method)appendRequestText(offer,"p","Payment method: "+request.payment_method);
-        if(request.payment_terms)appendRequestText(offer,"p","Payment arrangement: "+request.payment_terms);
-        card.appendChild(offer);
-      }
       if(request.status==="offered"){
         appendRequestText(card,"p","Please review the teacher's conditions and choose whether to accept or decline.");
         const actions=document.createElement("div");actions.className="request-summary-actions";
@@ -2917,7 +2798,7 @@ async function loadLearnerLessonRequests(){
         decline.addEventListener("click",()=>respond("declined"));
         actions.append(accept,decline);card.appendChild(actions);
       } else if(request.status==="accepted") {
-        appendRequestText(card,"p","You accepted these conditions. Your private classroom is ready.");
+        appendRequestText(card,"p","Your teacher accepted your class request. Your private learning chatroom is ready.");
         const classroomButton=document.createElement("button");
         classroomButton.type="button";classroomButton.className="button primary";
         classroomButton.textContent="Open Classroom";
