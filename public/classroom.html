@@ -394,6 +394,55 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 .sender.received-label:after{content:"RECEIVED";background:#e5defb;color:#59458f}
 @media(max-width:600px){.message.sent,.message.received{max-width:90%;padding:9px 11px}}
 
+
+/* Final mobile viewport tune: reclaim composer space for the conversation */
+@media(max-width:600px){
+  html,body{width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden}
+  body{display:flex;flex-direction:column}
+  header{flex:0 0 48px;height:48px;min-height:48px;padding:5px 9px;gap:6px}
+  .brand{font-size:15px;line-height:1.05}
+  .classroom-top{gap:5px;min-width:0}
+  .class-timer{padding:4px 6px;gap:4px}
+  .timer-label{font-size:7px}
+  .class-timer strong{font-size:13px}
+  .pause-class{padding:6px 7px;font-size:9px}
+  header a{padding:6px 7px;font-size:9px;white-space:nowrap}
+  main{flex:1 1 auto;min-height:0;width:100%;height:auto;margin:0;padding:0;display:flex}
+  main>.panel{flex:1 1 auto;min-height:0;height:auto!important;width:100%;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow:hidden}
+  .room-head{flex:0 0 auto;padding:7px 11px 6px}
+  .room-head h1{font-size:14px;margin:0 0 2px}
+  #participants{font-size:9px;line-height:1.25}
+  .status{margin-top:4px;padding:3px 7px;font-size:7px}
+  .messages{flex:1 1 0;min-height:0;height:auto;max-height:none;padding:8px 8px;gap:6px}
+  .message{max-width:88%;padding:7px 9px;border-radius:12px 12px 12px 4px}
+  .message-text{font-size:12px;line-height:1.38}
+  .sender,.time{font-size:8px}
+  .chat-tools{flex:0 0 auto;padding:3px 8px 0;gap:4px;min-height:29px}
+  .chat-tools button{min-width:27px;min-height:25px;padding:2px 6px;font-size:13px}
+  .lesson-controls{flex:0 0 auto;padding:2px 8px 0;min-height:0}
+  .next-lesson-button{min-height:28px;padding:5px 10px;font-size:9px;border-radius:9px}
+  .composer{flex:0 0 auto;min-height:0;align-items:flex-end;gap:5px;padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  .composer textarea{min-height:36px;max-height:64px;padding:7px 10px;font-size:12px;line-height:1.3;border-radius:13px}
+  .composer button{min-width:54px;min-height:36px;padding:7px 9px;font-size:10px;border-radius:13px}
+  #messageForm.teacher-translation{gap:4px;padding-top:4px}
+  #messageForm.teacher-translation #messageInput{min-height:34px;max-height:48px}
+  #messageForm.teacher-translation #translationInput{min-height:34px;max-height:48px;margin-top:0;padding:7px 9px;font-size:12px}
+  #messageForm.teacher-translation #sendButton{min-height:34px}
+  .feedback{flex:0 0 auto;min-height:0;padding:0 9px 3px;font-size:10px;line-height:1.25}
+  .feedback:empty{display:none}
+  .intro-template.active{flex:0 0 auto;margin:4px 7px 0;padding:7px 9px}
+  .intro-template h2{font-size:12px;margin-bottom:3px}
+  .intro-prompt{font-size:11px;line-height:1.35}
+  .intro-progress{margin-top:5px}
+}
+@media(max-width:380px){
+  header{padding-left:6px;padding-right:6px}
+  .brand{font-size:14px}
+  .classroom-top{gap:3px}
+  header a{font-size:8px;padding:6px}
+  .class-timer strong{font-size:12px}
+}
+
 </style>
 </head>
 <body>
