@@ -798,7 +798,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       bubble.append(sender,body);
       if(Number(message.sender_id)===Number(currentUserId)){
         const actions=document.createElement("div");actions.className="message-actions";
-        const edit=document.createElement("button");edit.type="button";edit.className="edit-message-button";edit.textContent="✎ Edit";
+        const edit=document.createElement("button");edit.type="button";edit.className="edit-message-button";edit.textContent="✏️";edit.title="Edit message";edit.setAttribute("aria-label","Edit message");
         edit.addEventListener("click",()=>{
           if(bubble.querySelector(".message-edit-input"))return;
           const editor=document.createElement("textarea");editor.className="message-edit-input";editor.maxLength=3000;editor.value=message.message||"";editor.setAttribute("aria-label","Edit your message");
@@ -817,7 +817,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
           cancel.addEventListener("click",()=>{body.textContent=message.message||"";actions.replaceChildren(edit);});
           body.replaceWith(editor);controls.append(save,cancel);actions.replaceChildren(controls);editor.focus();editor.setSelectionRange(editor.value.length,editor.value.length);
         });
-        const remove=document.createElement("button");remove.type="button";remove.className="delete-message-button";remove.textContent="🗑 Delete";
+        const remove=document.createElement("button");remove.type="button";remove.className="delete-message-button";remove.textContent="🗑️";remove.title="Delete message";remove.setAttribute("aria-label","Delete message");
         remove.addEventListener("click",async()=>{
           if(!window.confirm("Delete this message for both classroom participants?"))return;
           remove.disabled=true;remove.textContent="Deleting…";
@@ -825,7 +825,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
             const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages/"+encodeURIComponent(message.id),{method:"DELETE",credentials:"same-origin",headers:{"Accept":"application/json"}});
             const result=await response.json();if(!response.ok)throw new Error(result.error||"Unable to delete message.");
             showError("Message deleted.");await loadRoom();
-          }catch(error){showError(error.message);remove.disabled=false;remove.textContent="🗑 Delete";}
+          }catch(error){showError(error.message);remove.disabled=false;remove.textContent="🗑️";remove.title="Delete message";remove.setAttribute("aria-label","Delete message");}
         });
         actions.append(edit,remove);bubble.appendChild(actions);
       }
@@ -978,3 +978,14 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 </script>
 </body>
 </html>
+
+
+/* Icon-only message actions: compact, accessible controls */
+.message-actions{justify-content:flex-end;gap:8px;margin-top:9px}
+.message-actions button{width:34px;height:32px;min-width:34px;padding:0!important;display:inline-grid;place-items:center;border-radius:10px;font-size:17px!important;line-height:1;box-shadow:0 2px 7px rgba(20,45,55,.12)}
+.message-actions .edit-message-button{background:#fff0bf!important;color:#73500b!important;border:1px solid #f0d98c}
+.message-actions .delete-message-button{background:#c73555!important;color:#fff!important;border:1px solid #b92d4b}
+.message-actions button:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.message-actions button:focus-visible{outline:3px solid rgba(49,156,145,.4);outline-offset:2px}
+.message-edit-controls button{width:auto;height:auto;min-width:64px;padding:8px 12px!important;font-size:12px!important}
+@media(max-width:600px){.message-actions{gap:6px;margin-top:7px}.message-actions button{width:31px;height:30px;min-width:31px;font-size:15px!important}}
