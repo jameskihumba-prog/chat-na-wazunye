@@ -636,9 +636,15 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("p");chatLock.id="chatLockNotice";chatLock.className="meta";document.getElementById("messageForm").before(chatLock);}
       chatLock.textContent=room.class_started_at?"":currentUserRole==="tutor"?"Teacher access is paused until the scheduled class starts.":"Chat is locked. It will open automatically when the teacher starts the live class.";
+      const preparationPanel=document.getElementById("preparationPanel");
+      if(preparationPanel)preparationPanel.style.display=currentUserRole==="tutor"?"none":"";
       renderPreparation(room);
       const messages=Array.isArray(data.messages)?data.messages:[];
-
+      if(currentUserRole==="tutor"&&room.class_started_at&&messages.length===0&&!input.value.trim()){
+        input.value=String(room.language||"").toLowerCase().includes("kiswahili")
+          ?"Habari! 😊 Tujifunze kujitambulisha. Unaitwa nani? Unatoka wapi? Unapenda kufanya nini wakati wako wa mapumziko? Jibu kwa sentensi mbili au tatu."
+          :"Hello! 😊 Let us practise introducing ourselves. What is your name, where are you from, and what do you enjoy doing? Please answer in 2–3 simple sentences.";
+      }
       latestMessageId=messages.reduce((max,item)=>Math.max(max,Number(item.id)||0),latestMessageId);
       renderMessages(messages);
       showError("");
