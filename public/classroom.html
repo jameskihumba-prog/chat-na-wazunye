@@ -725,6 +725,11 @@ textarea:focus,input:focus{border-color:#319c91;box-shadow:0 0 0 4px rgba(49,156
           :"Chat with your teacher will open when the class starts. Your first class time is confirmed automatically.";
       input.disabled=!room.class_started_at;
       sendButton.disabled=!room.class_started_at;
+      templateToggle.style.display=currentUserRole==="tutor"&&!!room.class_started_at?"inline-block":"none";
+      if(currentUserRole!=="tutor"||!room.class_started_at){
+        templateDrawer.classList.remove("open");
+        templateToggle.setAttribute("aria-expanded","false");
+      }
       input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat opens when the teacher starts the class.";
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("p");chatLock.id="chatLockNotice";chatLock.className="meta";document.getElementById("messageForm").before(chatLock);}
