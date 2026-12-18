@@ -761,6 +761,11 @@ app.post("/api/register", async (req, res) => {
   }
 
   const languageList = cleanLanguages(languages);
+  if (userRole === "tutor" && languageList.length === 0) {
+    return res.status(400).json({
+      error: "Choose the language you want to teach."
+    });
+  }
   let rate = null;
 
   if (userRole === "tutor" && hourlyRate !== undefined && hourlyRate !== "") {
