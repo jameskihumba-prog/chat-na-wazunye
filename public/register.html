@@ -9,8 +9,8 @@ body{font-family:Inter,Arial,sans-serif;min-height:100svh;padding:8px 10px;displ
 .hero{text-align:center;margin-bottom:8px}.eyebrow{display:inline-block;padding:5px 10px;border-radius:30px;background:#fff5dc;color:#89600d;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
 h1{margin:6px 0 4px;color:var(--d);font-size:22px;line-height:1.12;letter-spacing:-.8px}.intro{font-size:12px;line-height:1.35;color:var(--muted)}
 .invite{margin:7px 0 8px;padding:7px 9px;border:1px solid #d8eee1;border-radius:12px;background:linear-gradient(110deg,#f0faf4,#fff9e9);font-size:12px;line-height:1.45;color:#315744;text-align:center}.invite strong{color:var(--g)}
-label{display:block;margin:7px 0 3px;font-size:11px;font-weight:750;color:#254b39}input{width:100%;height:38px;padding:0 11px;border:1px solid #dce7df;border-radius:11px;background:#fbfdfb;font-size:14px;outline:none}
-input:focus{border-color:var(--g);box-shadow:0 0 0 3px #087b5018;background:#fff}.password-field{position:relative}.password-field input{padding-right:47px}
+label{display:block;margin:7px 0 3px;font-size:11px;font-weight:750;color:#254b39}input,select{width:100%;height:38px;padding:0 11px;border:1px solid #dce7df;border-radius:11px;background:#fbfdfb;font-size:14px;outline:none}
+input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 3px #087b5018;background:#fff}.password-field{position:relative}.password-field input{padding-right:47px}
 button.password-eye{position:absolute;right:5px;top:3px;width:37px;height:37px;padding:0;border:0;background:transparent;color:var(--g);font-size:17px}
 button[type=submit]{width:100%;height:43px;margin-top:10px;border:0;border-radius:12px;background:linear-gradient(110deg,#087b50,#0ca36a);color:white;font-size:14px;font-weight:800;box-shadow:0 9px 20px #087b502b;cursor:pointer}
 button:disabled{opacity:.65}.message{min-height:16px;margin-top:9px;text-align:center;font-size:12px}.login-link{text-align:center;margin-top:8px;padding-top:8px;border-top:1px solid #edf2ee;color:var(--muted);font-size:12px}a{color:var(--g);font-weight:800;text-decoration:none}.small-note{text-align:center;margin-top:6px;color:#8a968f;font-size:10px}
@@ -25,6 +25,11 @@ button:disabled{opacity:.65}.message{min-height:16px;margin-top:9px;text-align:c
 <label for="fullName">Full name</label><input id="fullName" name="fullName" type="text" placeholder="Your full name" autocomplete="name" required>
 <label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
 <input type="hidden" id="tutor" name="role" value="tutor">
+<label for="teachingLanguage">Language you want to teach <span style="color:#b42318">*</span></label>
+<select id="teachingLanguage" name="languages" required>
+<option value="">Choose a language</option>
+<option>Swahili</option><option>English</option><option>Luganda</option><option>Yoruba</option><option>Zulu</option><option>Kalenjin</option><option>Sheng</option><option>Kikuyu</option><option>Igbo</option><option>Mandarin Chinese</option><option>French</option><option>Somali</option><option>Amharic</option><option>Hausa</option><option>Wolof</option><option>Oromo</option><option>Twi</option><option>Xhosa</option><option>Afrikaans</option><option>Cantonese</option><option>Japanese</option><option>Korean</option><option>Hindi</option><option>Urdu</option><option>Tamil</option><option>Bengali</option><option>Vietnamese</option><option>Thai</option><option>Arabic</option><option>Spanish</option><option>Portuguese</option><option>German</option><option>Italian</option>
+</select>
 <label for="password">Create password</label><div class="password-field"><input id="password" name="password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required><button type="button" class="password-eye" data-password-target="password" aria-label="Show password" aria-pressed="false">👁</button></div>
 <label for="confirmPassword">Confirm password</label><div class="password-field"><input id="confirmPassword" name="confirmPassword" type="password" placeholder="Enter it again" minlength="8" autocomplete="new-password" required><button type="button" class="password-eye" data-password-target="confirmPassword" aria-label="Show confirm password" aria-pressed="false">👁</button></div>
 <button type="submit" id="submitButton">Create free account →</button><p class="message" id="message" role="status" aria-live="polite"></p></form>
@@ -105,6 +110,7 @@ form.addEventListener("submit", async function(event) {
     fullName: document.getElementById("fullName").value.trim(),
     email: document.getElementById("email").value.trim(),
     role: "tutor",
+    languages: [document.getElementById("teachingLanguage").value],
     password: password.value
   };
 
@@ -125,8 +131,7 @@ form.addEventListener("submit", async function(event) {
     message.textContent = "Account created successfully! Taking you to login...";
 localStorage.setItem("registeredEmail", data.email);
     form.reset();
-    registrationCountryPicker.reset();
-    updateRoleFields();
+
 
     setTimeout(() => {
   const loginDestination = safeNext
