@@ -355,7 +355,7 @@ router.post("/users/:id/impersonate", async (req, res) => {
     req.session.user = { id: target.id, full_name: target.full_name, email: target.email, country: target.country, role: target.role, approval_status: target.approval_status || "approved", admin_viewing: true };
     await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
     console.warn("[ADMIN ACCOUNT VIEW]", JSON.stringify({ admin: adminActor.email, targetId: target.id, targetRole: target.role, targetEmail: target.email, at: startedAt }));
-    return res.json({ message: (target.role === "tutor" ? "Teacher" : "Learner") + " account opened in read-only support-view mode.", redirectTo: "/dashboard.html" });
+    return res.json({ message: (target.role === "tutor" ? "Teacher" : "Learner") + " account opened in support-view mode.", redirectTo: "/dashboard.html" });
   } catch (error) {
     console.error("Admin account view:", error.message);
     return res.status(500).json({ error: "Unable to open this account." });
