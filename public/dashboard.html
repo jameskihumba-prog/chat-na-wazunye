@@ -2275,9 +2275,29 @@ function showLearnerDashboard(user) {
   loadLearnerProfile();
 }
 
+const adminReturnLink = document.getElementById("backToAdminLink");
+if (adminReturnLink) {
+  adminReturnLink.addEventListener("click", async event => {
+    if (adminReturnLink.dataset.adminViewing !== "true") return;
+    event.preventDefault();
+    adminReturnLink.textContent = "Returning to Admin…";
+    adminReturnLink.style.pointerEvents = "none";
+    try {
+      const response = await fetch("/api/admin/stop-impersonation", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify({}) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to return to Admin.");
+      window.location.assign(data.redirectTo || "/admin.html");
+    } catch (error) {
+      adminReturnLink.textContent = "↩ Back to Admin";
+      adminReturnLink.style.pointerEvents = "";
+      alert(error.message);
+    }
+  });
+}
 function showTeacherDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
-  backToAdminLink.hidden = String(user?.email || "").trim().toLowerCase() !== "jameskihumba@gmail.com";
+  backToAdminLink.hidden = !(user?.admin_viewing === true || String(user?.email || "").trim().toLowerCase() === "jameskihumba@gmail.com");
+  backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
   document.getElementById("teacherAccountLink").hidden = false;
   document.getElementById("teacherMarketplaceLink").hidden = false;
   document.getElementById("teacherLearningHubLink").hidden = false;
