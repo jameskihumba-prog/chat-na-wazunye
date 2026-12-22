@@ -1096,26 +1096,24 @@
     seeMoreWrap.appendChild(seeMoreButton);
     root.appendChild(seeMoreWrap);
 
-    let showAllProfiles = false;
-    const INITIAL_PROFILE_COUNT = 6;
+    // Show a much larger first page, then append more in manageable batches.
+    const PAGE_SIZE = 30;
+    let visibleProfileCount = PAGE_SIZE;
 
     seeMoreButton.addEventListener("click", function () {
-      showAllProfiles = !showAllProfiles;
+      visibleProfileCount += PAGE_SIZE;
       renderVisibleProfiles();
     });
 
     function renderVisibleProfiles() {
       const cards = Array.from(grid.querySelectorAll(".te-profile-card"));
-      const hiddenCount = Math.max(0, cards.length - INITIAL_PROFILE_COUNT);
+      const hiddenCount = Math.max(0, cards.length - visibleProfileCount);
       cards.forEach(function (card, index) {
-        const shouldHide = !showAllProfiles && index >= INITIAL_PROFILE_COUNT;
-        card.classList.toggle("te-profile-hidden", shouldHide);
+        card.classList.toggle("te-profile-hidden", index >= visibleProfileCount);
       });
       seeMoreButton.hidden = hiddenCount === 0;
-      seeMoreButton.textContent = showAllProfiles
-        ? "SHOW FEWER LEARNERS"
-        : "SEE MORE LEARNERS (" + hiddenCount + ")";
-      seeMoreButton.setAttribute("aria-expanded", String(showAllProfiles));
+      seeMoreButton.textContent = "LOAD MORE LEARNERS (" + hiddenCount + " remaining)";
+      seeMoreButton.setAttribute("aria-expanded", String(hiddenCount === 0));
     }
 
     const pageMain =
@@ -1215,9 +1213,9 @@
           );
         }
 
-        // Show genuine learner requests together with the existing
-        // practice profiles. Keep the profile_type marker so visitors
-        // can distinguish live requests from practice examples.
+        // Genuine learners always appear before practice/demo profiles.
+        // Combine active learner requests and registered learner accounts,
+        // then put the newest genuine profiles first.
         const realProfiles = Array.isArray(data.realLearners)
           ? data.realLearners
           : [];
@@ -1227,47 +1225,27 @@
         const practiceProfiles = Array.isArray(data.practiceProfiles)
           ? data.practiceProfiles
           : [];
-        // Keep the existing live-request and practice profiles first.
-        // Newly registered learners are deliberately placed at the bottom,
-        // with the most recently registered learners appearing last.
-        const existingProfiles = realProfiles.concat(practiceProfiles);
-        const newestRegisteredLast = registeredProfiles.slice().sort(function (a, b) {
-          return new Date(a.created_at || 0).getTime() -
-            new Date(b.created_at || 0).getTime();
+
+        const newestRegisteredFirst = registeredProfiles.slice().sort(function (a, b) {
+          return new Date(b.created_at || 0).getTime() -
+            new Date(a.created_at || 0).getTime();
         });
-        // Highlight the newest genuine learner registration.
-        if (newestRegisteredLast.length) {
-          newestRegisteredLast[newestRegisteredLast.length - 1].is_latest = true;
+        if (newestRegisteredFirst.length) {
+          newestRegisteredFirst[0].is_latest = true;
         }
 
-        // Keep priority-language groups first among the existing profiles.
-        existingProfiles.sort(function (a, b) {
+        const genuineProfiles = realProfiles.concat(newestRegisteredFirst);
+        genuineProfiles.sort(function (a, b) {
+          return new Date(b.created_at || 0).getTime() -
+            new Date(a.created_at || 0).getTime();
+        });
+
+        // Keep demo profiles separate and after every genuine learner.
+        practiceProfiles.sort(function (a, b) {
           return languageRank(a) - languageRank(b);
         });
 
-        for (let start = 0; start < existingProfiles.length;) {
-          const rank = languageRank(existingProfiles[start]);
-          let end = start + 1;
-
-          while (
-            end < existingProfiles.length &&
-            languageRank(existingProfiles[end]) === rank
-          ) {
-            end++;
-          }
-
-          // Fisher-Yates shuffle within this language-priority group.
-          for (let i = end - 1; i > start; i--) {
-            const j = start + Math.floor(Math.random() * (i - start + 1));
-            const temporary = existingProfiles[i];
-            existingProfiles[i] = existingProfiles[j];
-            existingProfiles[j] = temporary;
-          }
-
-          start = end;
-        }
-
-        const profiles = existingProfiles.concat(newestRegisteredLast);
+        const profiles = genuineProfiles.concat(practiceProfiles);
 
         if (profiles.length === 0) {
           grid.appendChild(
