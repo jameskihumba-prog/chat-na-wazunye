@@ -62,7 +62,7 @@ app.use(session({
     tableName: "user_sessions",
     createTableIfMissing: true,
     ttl: 7 * 24 * 60 * 60,
-    pruneSessionInterval: 15 * 60
+    pruneSessionInterval: process.env.CLOUDFLARE_WORKERS === "1" ? false : 15 * 60
   }),
   secret: process.env.SESSION_SECRET,
   resave: false,
