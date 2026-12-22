@@ -771,7 +771,8 @@ app.post("/api/register", async (req, res) => {
     teachingExperience,
     availability,
     profilePhoto,
-    bio
+    bio,
+    intendedBudgetUsd
   } = req.body || {};
 
   const name = cleanText(fullName, 150);
@@ -785,7 +786,8 @@ app.post("/api/register", async (req, res) => {
   const learnerBio = cleanText(bio, 2000);
   if (userRole === "learner") {
     if (!userPhone) return res.status(400).json({ error: "Enter your phone number." });
-    if (!learnerBio) return res.status(400).json({ error: "Tell tutors a little about your learning goals." });\n    if (!Number.isFinite(Number(intendedBudgetUsd)) || Number(intendedBudgetUsd) <= 0 || Number(intendedBudgetUsd) > 100000) return res.status(400).json({ error: "Enter your intended hourly learning budget in USD." });
+    if (!learnerBio) return res.status(400).json({ error: "Tell tutors a little about your learning goals." });
+    if (!Number.isFinite(Number(intendedBudgetUsd)) || Number(intendedBudgetUsd) <= 0 || Number(intendedBudgetUsd) > 100000) return res.status(400).json({ error: "Enter your intended hourly learning budget in USD." });
     if (typeof profilePhoto !== "string" || profilePhoto.length > 1100000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(profilePhoto)) return res.status(400).json({ error: "Upload a JPG, PNG or WebP profile picture smaller than 800 KB." });
   }
 
@@ -851,6 +853,7 @@ app.post("/api/register", async (req, res) => {
       availability: cleanText(availability, 500),
       profilePhoto: userRole === "learner" ? profilePhoto : null,
       bio: userRole === "learner" ? learnerBio : "",
+      intendedBudgetUsd: userRole === "learner" ? Number(intendedBudgetUsd) : null,
       rewardUsd: REWARD_USD
     });
 
