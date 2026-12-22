@@ -25,6 +25,57 @@ button:disabled{opacity:.65}.message{min-height:16px;margin-top:9px;text-align:c
 <label for="fullName">Full name</label><input id="fullName" name="fullName" type="text" placeholder="Your full name" autocomplete="name" required>
 <label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
 <input type="hidden" id="tutor" name="role" value="tutor">
+<label for="county">County <span style="color:#b42318">*</span></label>
+<select id="county" name="county" autocomplete="address-level1" required>
+<option value="">Choose your county</option>
+<option>Baringo</option>
+<option>Bomet</option>
+<option>Bungoma</option>
+<option>Busia</option>
+<option>Elgeyo-Marakwet</option>
+<option>Embu</option>
+<option>Garissa</option>
+<option>Homa Bay</option>
+<option>Isiolo</option>
+<option>Kajiado</option>
+<option>Kakamega</option>
+<option>Kericho</option>
+<option>Kiambu</option>
+<option>Kilifi</option>
+<option>Kirinyaga</option>
+<option>Kisii</option>
+<option>Kisumu</option>
+<option>Kitui</option>
+<option>Kwale</option>
+<option>Laikipia</option>
+<option>Lamu</option>
+<option>Machakos</option>
+<option>Makueni</option>
+<option>Mandera</option>
+<option>Marsabit</option>
+<option>Meru</option>
+<option>Migori</option>
+<option>Mombasa</option>
+<option>Murang'a</option>
+<option>Nairobi City</option>
+<option>Nakuru</option>
+<option>Nandi</option>
+<option>Narok</option>
+<option>Nyamira</option>
+<option>Nyandarua</option>
+<option>Nyeri</option>
+<option>Samburu</option>
+<option>Siaya</option>
+<option>Taita-Taveta</option>
+<option>Tana River</option>
+<option>Tharaka-Nithi</option>
+<option>Trans Nzoia</option>
+<option>Turkana</option>
+<option>Uasin Gishu</option>
+<option>Vihiga</option>
+<option>Wajir</option>
+<option>West Pokot</option>
+</select>
 <label for="teachingLanguage">Language you want to teach <span style="color:#b42318">*</span></label>
 <select id="teachingLanguage" name="languages" required>
 <option value="">Choose a language</option>
@@ -110,6 +161,7 @@ form.addEventListener("submit", async function(event) {
     fullName: document.getElementById("fullName").value.trim(),
     email: document.getElementById("email").value.trim(),
     role: "tutor",
+    county: document.getElementById("county").value,
     languages: [document.getElementById("teachingLanguage").value],
     password: password.value
   };
