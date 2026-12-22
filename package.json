@@ -15,5 +15,8 @@
     "bcryptjs": "^2.4.3",
     "express-session": "^1.18.1",
     "connect-pg-simple": "^10.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.15.2"
   }
 }
