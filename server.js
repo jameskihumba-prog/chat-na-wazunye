@@ -234,6 +234,16 @@ app.get("/admin-preview.html", (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "admin-preview.html"));
 });
 
+app.get("/admin-learner-profile.html", (req, res) => {
+  if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
+  return adminRoutes.requireAdmin(req, res, () => {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.set("Pragma", "no-cache");
+    res.set("Expires", "0");
+    return res.sendFile(path.join(__dirname, "public", "admin-learner-profile.html"));
+  });
+});
+
 app.get("/admin-login.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
@@ -1230,35 +1240,8 @@ app.get("/api/learner/complete-profile", requireLearner, async (req, res) => {
   }
 });
 
-app.put("/api/learner/complete-profile", requireLearner, async (req, res) => {
-  const fullName=cleanText(req.body && req.body.fullName,150);
-  const phone=cleanText(req.body && req.body.phone,30);
-  const country=cleanText(req.body && req.body.country,100);
-  const bio=cleanText(req.body && req.body.bio,2000);
-  const languages=cleanLanguages(req.body && req.body.languages);
-  const photo=req.body && req.body.profilePhoto;
-  if(!fullName || !phone || !country || !bio || !languages.length) return res.status(400).json({error:"Complete all required profile fields."});
-  if(photo!==undefined && photo!==null && photo!=="" && (typeof photo!=="string" || photo.length>1100000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photo))) return res.status(400).json({error:"Choose a JPG, PNG or WebP image smaller than 800 KB."});
-  const client=await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const user=await client.query(`UPDATE users SET full_name=$1, phone=$2, country=$3,
-      profile_photo=CASE WHEN $4::boolean THEN $5 ELSE profile_photo END
-      WHERE id=$6 AND role='learner' RETURNING id,full_name`,
-      [fullName,phone,country,photo!==undefined,photo||null,req.session.user.id]);
-    if(!user.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Learner account not found."});}
-    await client.query(`INSERT INTO learner_profiles(user_id,languages_wanted,bio)
-      VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET languages_wanted=EXCLUDED.languages_wanted,bio=EXCLUDED.bio`,
-      [req.session.user.id,languages,bio]);
-    await client.query("COMMIT");
-    req.session.user.full_name=fullName;
-    await new Promise((resolve,reject)=>req.session.save(err=>err?reject(err):resolve()));
-    return res.json({message:"Your learner profile has been updated."});
-  } catch(error) {
-    try{await client.query("ROLLBACK");}catch(_){}
-    console.error("Learner complete profile update:",error.message);
-    return res.status(500).json({error:"Unable to save your profile. Please try again."});
-  } finally {client.release();}
+app.put("/api/learner/complete-profile", requireLearner, (req, res) => {
+  return res.status(403).json({error:"Learner profiles can only be edited by Teach & Earn administration. Contact support to request a change."});
 });
 
 app.get("/api/learner/profile", requireLearner, async (req, res) => {
