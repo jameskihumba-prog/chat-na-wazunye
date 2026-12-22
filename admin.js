@@ -342,27 +342,28 @@ router.get("/users", async (req, res) => {
 
 router.post("/users/:id/impersonate", async (req, res) => {
   const id = Number(req.params.id);
-  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid learner account." });
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid account." });
   if (req.session.adminImpersonation) return res.status(409).json({ error: "You are already viewing another account." });
   try {
-    const found = await pool.query("SELECT id,full_name,email,country,role,approval_status FROM users WHERE id=$1 AND role='learner'", [id]);
-    if (!found.rows.length) return res.status(404).json({ error: "Learner account not found." });
+    const found = await pool.query("SELECT id,full_name,email,country,role,approval_status FROM users WHERE id=$1 AND role IN ('learner','tutor')", [id]);
+    if (!found.rows.length) return res.status(404).json({ error: "Teacher or learner account not found." });
     const adminActor = { ...req.session.user };
-    const learner = found.rows[0];
+    const target = found.rows[0];
+    const startedAt = new Date().toISOString();
     req.session.adminActor = adminActor;
-    req.session.adminImpersonation = { targetUserId: learner.id, startedAt: new Date().toISOString() };
-    req.session.user = { id: learner.id, full_name: learner.full_name, email: learner.email, country: learner.country, role: "learner", approval_status: learner.approval_status || "approved", admin_viewing: true };
+    req.session.adminImpersonation = { targetUserId: target.id, targetRole: target.role, startedAt };
+    req.session.user = { id: target.id, full_name: target.full_name, email: target.email, country: target.country, role: target.role, approval_status: target.approval_status || "approved", admin_viewing: true };
     await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
-    console.warn("[ADMIN ACCOUNT VIEW]", JSON.stringify({ admin: adminActor.email, learnerId: learner.id, learnerEmail: learner.email, at: req.session.adminImpersonation.startedAt }));
-    return res.json({ message: "Learner account opened in support-view mode.", redirectTo: "/dashboard.html" });
+    console.warn("[ADMIN ACCOUNT VIEW]", JSON.stringify({ admin: adminActor.email, targetId: target.id, targetRole: target.role, targetEmail: target.email, at: startedAt }));
+    return res.json({ message: (target.role === "tutor" ? "Teacher" : "Learner") + " account opened in read-only support-view mode.", redirectTo: "/dashboard.html" });
   } catch (error) {
-    console.error("Admin learner account view:", error.message);
-    return res.status(500).json({ error: "Unable to open learner account." });
+    console.error("Admin account view:", error.message);
+    return res.status(500).json({ error: "Unable to open this account." });
   }
 });
 
 router.post("/stop-impersonation", async (req, res) => {
-  if (!req.session.adminImpersonation || !req.session.adminActor) return res.status(400).json({ error: "No learner account is currently open." });
+  if (!req.session.adminImpersonation || !req.session.adminActor) return res.status(400).json({ error: "No account is currently open." });
   const actor = req.session.adminActor;
   const target = req.session.adminImpersonation;
   const allowed = String(process.env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
@@ -371,7 +372,7 @@ router.post("/stop-impersonation", async (req, res) => {
   delete req.session.adminActor;
   delete req.session.adminImpersonation;
   await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
-  console.warn("[ADMIN ACCOUNT VIEW ENDED]", JSON.stringify({ admin: actor.email, learnerId: target.targetUserId, at: new Date().toISOString() }));
+  console.warn("[ADMIN ACCOUNT VIEW ENDED]", JSON.stringify({ admin: actor.email, targetId: target.targetUserId, targetRole: target.targetRole || "learner", at: new Date().toISOString() }));
   return res.json({ message: "Returned to administrator account.", redirectTo: "/admin.html" });
 });
 
