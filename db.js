@@ -1,19 +1,137 @@
-
 const { Pool } = require("pg");
+const { AsyncLocalStorage } = require("node:async_hooks");
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL
-    ? { rejectUnauthorized: false }
-    : false,
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000
-});
+// Cloudflare Workers need a database client scoped to each incoming request.
+// Hyperdrive owns the durable upstream pool; this facade gives the existing
+// Express routes a familiar pg.Pool interface without sharing sockets between
+// concurrent Worker requests.
+const requestContext = new AsyncLocalStorage();
+const poolListeners = [];
 
-pool.on("error", (error) => {
-  console.error("Unexpected database pool error:", error);
-});
+function getRequestPool() {
+  const context = requestContext.getStore();
+  if (!context || !context.pool) {
+    throw new Error("Database access must run inside a Cloudflare request context.");
+  }
+  return context.pool;
+}
+
+function trackPromise(promise) {
+  const context = requestContext.getStore();
+  if (!context || !promise || typeof promise.then !== "function") return promise;
+  context.pending.add(promise);
+  promise.then(
+    () => context.pending.delete(promise),
+    () => context.pending.delete(promise)
+  );
+  return promise;
+}
+
+const pool = {
+  query(...args) {
+    const requestPool = getRequestPool();
+    const context = requestContext.getStore();
+    const lastIndex = args.length - 1;
+    const callback = lastIndex >= 0 && typeof args[lastIndex] === "function"
+      ? args[lastIndex]
+      : null;
+
+    if (callback) {
+      let settle;
+      const pending = new Promise(resolve => { settle = resolve; });
+      if (context) context.pending.add(pending);
+      args[lastIndex] = (...callbackArgs) => {
+        try {
+          callback(...callbackArgs);
+        } finally {
+          settle();
+          if (context) context.pending.delete(pending);
+        }
+      };
+      try {
+        return requestPool.query(...args);
+      } catch (error) {
+        settle();
+        if (context) context.pending.delete(pending);
+        throw error;
+      }
+    }
+
+    return trackPromise(requestPool.query(...args));
+  },
+
+  connect(...args) {
+    return getRequestPool().connect(...args);
+  },
+
+  on(eventName, listener) {
+    poolListeners.push({ eventName, listener });
+    const context = requestContext.getStore();
+    if (context && context.pool) context.pool.on(eventName, listener);
+    return this;
+  },
+
+  once(eventName, listener) {
+    poolListeners.push({ eventName, listener, once: true });
+    const context = requestContext.getStore();
+    if (context && context.pool) context.pool.once(eventName, listener);
+    return this;
+  },
+
+  removeListener(eventName, listener) {
+    for (let i = poolListeners.length - 1; i >= 0; i--) {
+      const item = poolListeners[i];
+      if (item.eventName === eventName && item.listener === listener) poolListeners.splice(i, 1);
+    }
+    const context = requestContext.getStore();
+    if (context && context.pool) context.pool.removeListener(eventName, listener);
+    return this;
+  },
+
+  end(...args) {
+    return getRequestPool().end(...args);
+  }
+};
+
+async function flushPending(context) {
+  while (context.pending.size > 0) {
+    await Promise.allSettled(Array.from(context.pending));
+  }
+}
+
+async function runWithDatabase(connectionString, handler) {
+  if (!connectionString || typeof connectionString !== "string") {
+    throw new Error("Cloudflare Hyperdrive connection string is unavailable.");
+  }
+
+  const requestPool = new Pool({
+    connectionString,
+    max: 5,
+    idleTimeoutMillis: 0,
+    connectionTimeoutMillis: 10000
+  });
+
+  for (const item of poolListeners) {
+    if (item.once) requestPool.once(item.eventName, item.listener);
+    else requestPool.on(item.eventName, item.listener);
+  }
+
+  const context = { pool: requestPool, pending: new Set() };
+  return requestContext.run(context, async () => {
+    try {
+      const result = await handler(context);
+      await flushPending(context);
+      return result;
+    } finally {
+      await flushPending(context);
+      await requestPool.end();
+    }
+  });
+}
+
+function getCurrentDbContext() {
+  return requestContext.getStore() || null;
+}
 
 async function initDb() {
   const client = await pool.connect();
