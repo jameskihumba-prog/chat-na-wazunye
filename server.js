@@ -2621,7 +2621,7 @@ app.get("/api/marketplace", async (req, res) => {
          ))
          AND ($2::text IS NULL OR u.country ILIKE '%' || $2 || '%')
        ORDER BY u.created_at DESC`,
-      values
+      values.slice(0, 2)
     );
 
     res.set("Cache-Control", "no-store");
