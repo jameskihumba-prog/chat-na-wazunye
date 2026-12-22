@@ -1,15 +1,40 @@
 
-const { Pool } = require("pg");
+const { Pool, Client } = require("pg");
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL
-    ? { rejectUnauthorized: false }
-    : false,
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000
-});
+const isCloudflareWorker = process.env.CLOUDFLARE_WORKERS === "1";
+const connectionString = process.env.DATABASE_URL;
+
+const pool = isCloudflareWorker
+  ? {
+      // Hyperdrive owns the shared upstream pool. Open a lightweight driver
+      // client for each operation rather than retaining sockets in an isolate.
+      async connect() {
+        const client = new Client({ connectionString });
+        await client.connect();
+        client.release = () => client.end().catch((error) => {
+          console.error("Hyperdrive client close:", error.message);
+        });
+        return client;
+      },
+      async query(...args) {
+        const client = new Client({ connectionString });
+        await client.connect();
+        try {
+          return await client.query(...args);
+        } finally {
+          await client.end();
+        }
+      },
+      on() {},
+      async end() {}
+    }
+  : new Pool({
+      connectionString,
+      ssl: connectionString ? { rejectUnauthorized: false } : false,
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000
+    });
 
 pool.on("error", (error) => {
   console.error("Unexpected database pool error:", error);
