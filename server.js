@@ -398,7 +398,7 @@ app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register
 
 if (globalThis.__TE_ASSETS) {
   app.use(async (req, res, next) => {
-    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    if ((req.method !== "GET" && req.method !== "HEAD") || req.path.startsWith("/api/")) return next();
     try {
       const assetResponse = await globalThis.__TE_ASSETS.fetch(
         new Request(new URL(req.originalUrl, "https://assets.local"), {
