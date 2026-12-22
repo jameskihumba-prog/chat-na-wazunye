@@ -10,6 +10,9 @@ const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const adminRoutes = require("./admin");
 const supportRoutes = require("./support");
 
+// Cloudflare Workers do not provide Node.js __dirname.
+const APP_DIR = typeof __dirname !== "undefined" ? __dirname : ".";
+
 const PgSession = connectPgSimple(session);
 const app = express();
 const port = process.env.PORT || 3000;
@@ -185,7 +188,7 @@ app.post("/api/payment-method-interest", async (req, res) => {
 app.get("/admin-support.html", (req, res, next) => {
   if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
   return adminRoutes.requireAdmin(req, res, () => {
-    sendPublicFile(req, res, path.join(__dirname, "public", "admin-support.html"));
+    sendPublicFile(req, res, path.join(APP_DIR, "public", "admin-support.html"));
   });
 });
 
@@ -202,14 +205,14 @@ app.get("/admin-preview.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return sendPublicFile(req, res, path.join(__dirname, "public", "admin-preview.html"));
+  return sendPublicFile(req, res, path.join(APP_DIR, "public", "admin-preview.html"));
 });
 
 app.get("/admin-login.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return sendPublicFile(req, res, path.join(__dirname, "public", "admin-login.html"));
+  return sendPublicFile(req, res, path.join(APP_DIR, "public", "admin-login.html"));
 });
 
 app.get("/admin.html", (req, res, next) => {
@@ -222,7 +225,7 @@ app.get("/admin.html", (req, res, next) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    sendPublicFile(req, res, path.join(__dirname, "public", "admin.html"));
+    sendPublicFile(req, res, path.join(APP_DIR, "public", "admin.html"));
   });
 });
 
@@ -306,7 +309,7 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    return sendPublicFile(req, res, path.join(__dirname, "public", "teacher-learning-hub.html"));
+    return sendPublicFile(req, res, path.join(APP_DIR, "public", "teacher-learning-hub.html"));
   } catch (error) {
     console.error("Teacher Learning Hub access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -327,7 +330,7 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
       return res.redirect("/packages.html?required=premium-learning-templates");
     }
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    return sendPublicFile(req, res, path.join(__dirname, "public", "teacher-learning-templates.html"));
+    return sendPublicFile(req, res, path.join(APP_DIR, "public", "teacher-learning-templates.html"));
   } catch (error) {
     console.error("Learning Templates page access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -345,7 +348,7 @@ app.get("/learning-library.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return sendPublicFile(req, res, path.join(__dirname, "public", "learning-library.html"));
+  return sendPublicFile(req, res, path.join(APP_DIR, "public", "learning-library.html"));
 });
 
 // Packages page: visitors must sign in before viewing membership options.
@@ -357,7 +360,7 @@ app.get("/packages.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return sendPublicFile(req, res, path.join(__dirname, "public", "packages.html"));
+  return sendPublicFile(req, res, path.join(APP_DIR, "public", "packages.html"));
 });
 
 // The chat-na-wazunye Render hostname is retained for the official admin portal,
@@ -395,7 +398,7 @@ function servePublicHomepage(req, res) {
   if (req.hostname === "chat-na-wazunye.onrender.com") {
     return res.redirect(302, ORIGINAL_SITE_URL + req.originalUrl);
   }
-  return sendPublicFile(req, res, path.join(__dirname, "public", "index.html"));
+  return sendPublicFile(req, res, path.join(APP_DIR, "public", "index.html"));
 }
 app.get("/", servePublicHomepage);
 app.get("/index.html", servePublicHomepage);
@@ -427,7 +430,7 @@ if (globalThis.__TE_ASSETS) {
     }
   });
 } else {
-  app.use(express.static(path.join(__dirname, "public")));
+  app.use(express.static(path.join(APP_DIR, "public")));
 }
 
 // =====================================================
