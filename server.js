@@ -1579,7 +1579,8 @@ app.get(
            r.created_at,
            r.updated_at,
            u.full_name AS learner_name,
-           u.country AS learner_country
+           u.country AS learner_country,
+           u.profile_photo AS learner_profile_photo
          FROM tutor_lesson_requests r
          JOIN users u ON u.id = r.learner_id
          WHERE r.tutor_id = $1
@@ -1631,12 +1632,7 @@ app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) =>
              (p.teacher_outline_available = TRUE AND LENGTH(TRIM(COALESCE(p.course_outline, ''))) > 0))
            AND (NOT p.schedule_required OR p.teacher_schedule_available IS NOT NULL)
            THEN NULL ELSE u.country END AS learner_country,
-         CASE WHEN r.class_started_at IS NULL AND p.lesson_request_id IS NOT NULL
-           AND (p.outline_required OR p.schedule_required)
-           AND (NOT p.outline_required OR p.teacher_outline_available = FALSE OR
-             (p.teacher_outline_available = TRUE AND LENGTH(TRIM(COALESCE(p.course_outline, ''))) > 0))
-           AND (NOT p.schedule_required OR p.teacher_schedule_available IS NOT NULL)
-           THEN NULL ELSE u.profile_photo END AS learner_profile_photo
+         u.profile_photo AS learner_profile_photo
        FROM tutor_lesson_requests r
        JOIN users u ON u.id = r.learner_id
        LEFT JOIN lesson_preparation p ON p.lesson_request_id = r.id
