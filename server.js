@@ -123,6 +123,7 @@ app.use((req, res, next) => {
   const requestedPath = String(req.path || "/").toLowerCase();
   const learnerPages = new Set([
     "/dashboard.html",
+    "/learner-profile.html",
     "/tutors.html",
     "/learning-library.html",
     "/classroom.html"
@@ -758,7 +759,9 @@ app.post("/api/register", async (req, res) => {
     hourlyRate,
     profileDescription,
     teachingExperience,
-    availability
+    availability,
+    profilePhoto,
+    bio
   } = req.body || {};
 
   const name = cleanText(fullName, 150);
@@ -769,6 +772,13 @@ app.post("/api/register", async (req, res) => {
     return res.status(400).json({ error: "Choose your country of origin." });
   }
   const userPhone = cleanText(phone, 30);
+  const learnerBio = cleanText(bio, 2000);
+  if (userRole === "learner") {
+    if (!userPhone) return res.status(400).json({ error: "Enter your phone number." });
+    if (languageList.length === 0) return res.status(400).json({ error: "Choose at least one language you want to learn." });
+    if (!learnerBio) return res.status(400).json({ error: "Tell tutors a little about your learning goals." });
+    if (typeof profilePhoto !== "string" || profilePhoto.length > 1100000 || !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(profilePhoto)) return res.status(400).json({ error: "Upload a JPG, PNG or WebP profile picture smaller than 800 KB." });
+  }
 
   if (!name) {
     return res.status(400).json({ error: "Enter your full name." });
@@ -829,6 +839,8 @@ app.post("/api/register", async (req, res) => {
       profileDescription: cleanText(profileDescription, 2000),
       teachingExperience: cleanText(teachingExperience, 2000),
       availability: cleanText(availability, 500),
+      profilePhoto: userRole === "learner" ? profilePhoto : null,
+      bio: userRole === "learner" ? learnerBio : "",
       rewardUsd: REWARD_USD
     });
 
