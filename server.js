@@ -775,7 +775,6 @@ app.post("/api/register", async (req, res) => {
   const learnerBio = cleanText(bio, 2000);
   if (userRole === "learner") {
     if (!userPhone) return res.status(400).json({ error: "Enter your phone number." });
-    if (languageList.length === 0) return res.status(400).json({ error: "Choose at least one language you want to learn." });
     if (!learnerBio) return res.status(400).json({ error: "Tell tutors a little about your learning goals." });
     if (typeof profilePhoto !== "string" || profilePhoto.length > 1100000 || !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(profilePhoto)) return res.status(400).json({ error: "Upload a JPG, PNG or WebP profile picture smaller than 800 KB." });
   }
@@ -805,6 +804,7 @@ app.post("/api/register", async (req, res) => {
   }
 
   const languageList = cleanLanguages(languages);
+  if (userRole === "learner" && languageList.length === 0) return res.status(400).json({ error: "Choose at least one language you want to learn." });
   if (userRole === "tutor" && languageList.length === 0) {
     return res.status(400).json({
       error: "Choose the language you want to teach."
