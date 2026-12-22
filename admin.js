@@ -316,7 +316,16 @@ router.get("/users", async (req, res) => {
     const q = String(req.query.q || "").trim().slice(0, 120);
     const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
     const result = await pool.query(
-      "SELECT id,full_name,email,phone,country,role,teacher_code,created_at FROM users WHERE ($1::text IS NULL OR role=$1) AND ($2::text IS NULL OR full_name ILIKE '%'||$2||'%' OR email ILIKE '%'||$2||'%' OR phone ILIKE '%'||$2||'%' OR teacher_code ILIKE $2) ORDER BY created_at DESC LIMIT 500",
+      `SELECT u.id,u.full_name,u.email,u.phone,u.country,u.role,u.teacher_code,u.created_at,
+              CASE WHEN u.role='tutor' THEN COALESCE(w.available_balance,0) ELSE NULL END AS available_balance
+       FROM users u
+       LEFT JOIN (
+         SELECT tutor_id, COALESCE(SUM(amount) FILTER (WHERE status='available'),0) AS available_balance
+         FROM wallet_transactions GROUP BY tutor_id
+       ) w ON w.tutor_id=u.id
+       WHERE ($1::text IS NULL OR u.role=$1)
+         AND ($2::text IS NULL OR u.full_name ILIKE '%'||$2||'%' OR u.email ILIKE '%'||$2||'%' OR u.phone ILIKE '%'||$2||'%' OR u.teacher_code ILIKE $2)
+       ORDER BY u.created_at DESC LIMIT 500`,
       [role, q || null]
     );
     res.json({ users: result.rows });
