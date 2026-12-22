@@ -752,7 +752,6 @@ app.post("/api/register", async (req, res) => {
     email,
     phone,
     country,
-    county,
     password,
     role,
     languages,
@@ -766,10 +765,8 @@ app.post("/api/register", async (req, res) => {
   const normalizedEmail = cleanText(email, 255).toLowerCase();
   const userRole = cleanText(role, 20).toLowerCase();
   const userCountry = cleanText(country, 100);
-  const userCounty = cleanText(county, 100);
-
-  if (!userCounty) {
-    return res.status(400).json({ error: "Choose your county." });
+  if (!userCountry) {
+    return res.status(400).json({ error: "Choose your country of origin." });
   }
   const userPhone = cleanText(phone, 30);
 
@@ -824,8 +821,7 @@ app.post("/api/register", async (req, res) => {
       name,
       email: normalizedEmail,
       phone: userPhone || null,
-      country: userCountry || null,
-      county: userCounty,
+      country: userCountry,
       passwordHash,
       role: userRole,
       languages: languageList,
