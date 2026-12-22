@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const connectPgSimple = require("connect-pg-simple");
-const { pool, initDb } = require("./db");
+const { pool } = require("./db");
 const { createRegisteredAccount } = require("./register-account");
 const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const adminRoutes = require("./admin");
@@ -12,7 +12,6 @@ const supportRoutes = require("./support");
 
 const PgSession = connectPgSimple(session);
 const app = express();
-const port = process.env.PORT || 3000;
 
 const SESSION_LIFETIME = 7 * 24 * 60 * 60 * 1000;
 
@@ -53,6 +52,16 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Static files are served by the Workers Static Assets binding. Express still
+// enforces session/package/admin checks before requesting protected HTML pages.
+function sendPublicAsset(res, filename) {
+  if (!/^[a-zA-Z0-9._-]+$/.test(String(filename || ""))) {
+    return res.status(400).send("Invalid public asset path.");
+  }
+  res.set("x-teach-earn-asset-path", "/" + filename);
+  return res.status(200).end();
+}
+
 // Keep the original Teach & Earn hostname serving the public website.
 // Do not redirect it to the admin hostname; doing so would create a redirect loop.
 app.use(session({
@@ -60,9 +69,9 @@ app.use(session({
   store: new PgSession({
     pool,
     tableName: "user_sessions",
-    createTableIfMissing: true,
+    createTableIfMissing: false,
     ttl: 7 * 24 * 60 * 60,
-    pruneSessionInterval: 15 * 60
+    pruneSessionInterval: false
   }),
   secret: process.env.SESSION_SECRET,
   resave: false,
@@ -182,7 +191,7 @@ app.post("/api/payment-method-interest", async (req, res) => {
 app.get("/admin-support.html", (req, res, next) => {
   if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
   return adminRoutes.requireAdmin(req, res, () => {
-    res.sendFile(path.join(__dirname, "public", "admin-support.html"));
+    sendPublicAsset(res, "admin-support.html");
   });
 });
 
@@ -199,14 +208,14 @@ app.get("/admin-preview.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "admin-preview.html"));
+  return sendPublicAsset(res, "admin-preview.html");
 });
 
 app.get("/admin-login.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "admin-login.html"));
+  return sendPublicAsset(res, "admin-login.html");
 });
 
 app.get("/admin.html", (req, res, next) => {
@@ -219,14 +228,18 @@ app.get("/admin.html", (req, res, next) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    res.sendFile(path.join(__dirname, "public", "admin.html"));
+    sendPublicAsset(res, "admin.html");
   });
 });
 
 
 // Privacy-conscious first-party analytics. Uses a random, HttpOnly visitor ID;
 // it does not store IP addresses, names, email addresses, or payment information.
-const analyticsSchemaReady = pool.query(
+let analyticsSchemaReady;
+
+function ensureAnalyticsSchema() {
+  if (!analyticsSchemaReady) {
+    analyticsSchemaReady = pool.query(
   "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
   "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
   "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
@@ -237,10 +250,13 @@ const analyticsSchemaReady = pool.query(
   "CREATE TABLE IF NOT EXISTS payment_method_clicks (id BIGSERIAL PRIMARY KEY, method TEXT NOT NULL, clicked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
   "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC); " +
   "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
-).then(() => true).catch(err => {
+    ).then(() => true).catch(err => {
   console.error("Website analytics schema setup:", err.message);
   return false;
-});
+    });
+  }
+  return analyticsSchemaReady;
+}
 
 app.use(async (req, res, next) => {
   const pathName = String(req.path || "");
@@ -248,7 +264,7 @@ app.use(async (req, res, next) => {
       (pathName.includes(".") && !/\.html$/i.test(pathName)) ||
       ["/favicon.ico", "/robots.txt"].includes(pathName)) return next();
   try {
-    if (!await analyticsSchemaReady) return next();
+    if (!await ensureAnalyticsSchema()) return next();
     const cookieHeader = String(req.headers.cookie || "");
     const match = cookieHeader.match(/(?:^|;\s*)te_vid=([^;]+)/);
     let visitorId = "";
@@ -299,7 +315,7 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    return res.sendFile(path.join(__dirname, "public", "teacher-learning-hub.html"));
+    return sendPublicAsset(res, "teacher-learning-hub.html");
   } catch (error) {
     console.error("Teacher Learning Hub access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -320,7 +336,7 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
       return res.redirect("/packages.html?required=premium-learning-templates");
     }
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    return res.sendFile(path.join(__dirname, "public", "teacher-learning-templates.html"));
+    return sendPublicAsset(res, "teacher-learning-templates.html");
   } catch (error) {
     console.error("Learning Templates page access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -338,7 +354,7 @@ app.get("/learning-library.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "learning-library.html"));
+  return sendPublicAsset(res, "learning-library.html");
 });
 
 // Packages page: visitors must sign in before viewing membership options.
@@ -350,7 +366,7 @@ app.get("/packages.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "packages.html"));
+  return sendPublicAsset(res, "packages.html");
 });
 
 // The chat-na-wazunye Render hostname is retained for the official admin portal,
@@ -361,7 +377,7 @@ function servePublicHomepage(req, res) {
   if (req.hostname === "chat-na-wazunye.onrender.com") {
     return res.redirect(302, ORIGINAL_SITE_URL + req.originalUrl);
   }
-  return res.sendFile(path.join(__dirname, "public", "index.html"));
+  return sendPublicAsset(res, "index.html");
 }
 app.get("/", servePublicHomepage);
 app.get("/index.html", servePublicHomepage);
@@ -369,7 +385,13 @@ app.get("/index.html", servePublicHomepage);
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.use(express.static(path.join(__dirname, "public")));
+app.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  const pathname = String(req.path || "/");
+  if (pathname.split("/").some(part => part === "." || part === "..")) return next();
+  res.set("x-teach-earn-asset-path", pathname);
+  return res.status(200).end();
+});
 
 // =====================================================
 // GENERAL HELPERS
@@ -4396,26 +4418,8 @@ async function sendWelcomeAnnouncementToExistingTeachers() {
   console.log("Teacher welcome announcements sent:", result.rowCount);
 }
 
-initDb()
-  .then(async () => {
-    await ensureMpesaColumns();
-    await ensurePayPalColumns();
-    await ensureSupportTables();
-    await sendWelcomeAnnouncementToExistingTeachers();
-    // Recover callbacks that arrived while the service was restarting.
-    setInterval(retryPendingMpesaCallbacks, 30000);
-    retryPendingMpesaCallbacks();
-    app.listen(port, () => {
-      console.log(
-        "Teach & Earn running on port " + port
-      );
-
-      console.log(
-        "M-Pesa environment: " + DARAJA_ENV
-      );
-    });
-  })
-  .catch(error => {
-    console.error("Database initialization failed:", error);
-    process.exit(1);
-  });
+// Cloudflare's Worker entrypoint owns request handling and database lifecycle.
+// Database schema setup is deliberately not run here: the existing PostgreSQL
+// database is retained through Hyperdrive, and startup migrations must be
+// applied explicitly rather than on every edge isolate.
+module.exports = { app, retryPendingMpesaCallbacks };
