@@ -325,6 +325,7 @@ router.post("/learners", async (req, res) => {
   const country = String(body.country || "").trim().slice(0,100);
   const languages = Array.isArray(body.languages) ? [...new Set(body.languages.map(v=>String(v).trim()).filter(Boolean))].slice(0,20) : [];
   const bio = String(body.bio || "").trim().slice(0,2000);
+  const intendedBudgetUsd = Number(body.intendedBudgetUsd);
   const password = body.password;
   const profilePhoto = typeof body.profilePhoto === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.profilePhoto) && body.profilePhoto.length <= 1100000 ? body.profilePhoto : null;
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !country || !languages.length || !bio || !Number.isFinite(intendedBudgetUsd) || intendedBudgetUsd <= 0 || intendedBudgetUsd > 100000) {
@@ -341,7 +342,7 @@ router.post("/learners", async (req, res) => {
     const { createRegisteredAccount } = require("./register-account");
     const user = await createRegisteredAccount(client, {
       name, email, phone, country, passwordHash, role: "learner",
-      languages, bio, profilePhoto
+      languages, bio, intendedBudgetUsd, profilePhoto
     });
     console.warn("[ADMIN LEARNER CREATED]", JSON.stringify({ admin: req.session.user.email, learnerId: user.id, learnerEmail: user.email, at: new Date().toISOString() }));
     return res.status(201).json({ message: "Learner account created successfully.", learner: { id: user.id, full_name: user.full_name, email: user.email } });
