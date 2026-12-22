@@ -2493,8 +2493,7 @@ app.get("/api/tutors", async (req, res) => {
            CROSS JOIN LATERAL unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(learner_language)
            WHERE lower(trim(offered.teacher_language)) = lower(trim(wanted.learner_language))
          ) THEN 0 ELSE 1 END,
-         u.created_at DESC
-       LIMIT 100`,
+         u.created_at DESC`,
       [language || null, country || null, search || null, req.session.user?.role === "learner", req.session.user?.id || null]
     );
 
