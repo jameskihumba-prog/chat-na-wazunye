@@ -116,7 +116,7 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
     <label>Phone number *<input id="newLearnerPhone" required></label>
     <label>Country of origin *<input id="newLearnerCountry" required maxlength="100"></label>
     <label>Languages they want to learn *<input id="newLearnerLanguages" required placeholder="English, Swahili, French"></label>
-    <label>Learning goals / profile bio *<textarea id="newLearnerBio" required maxlength="2000" rows="3"></textarea></label>
+    <label>Intended learning budget (USD per hour) *<input id="newLearnerBudget" type="number" min="0.01" max="100000" step="0.01" required placeholder="e.g. 10"></label>\n    <label>Learning goals / profile bio *<textarea id="newLearnerBio" required maxlength="2000" rows="3"></textarea></label>
     <label>Temporary password *<input id="newLearnerPassword" type="password" minlength="12" required autocomplete="new-password"></label>
     <small class="muted">Use at least 12 characters, including uppercase, lowercase and a number. Share it securely and ask the learner to change it after signing in.</small>
     <label>Profile picture (optional)<input id="newLearnerPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -586,7 +586,7 @@ document.getElementById("newLearnerPhoto")?.addEventListener("change",e=>{
 });
 document.getElementById("createLearnerForm")?.addEventListener("submit",async e=>{
   e.preventDefault();const status=document.getElementById("createLearnerStatus"),button=document.getElementById("createLearnerSubmit");button.disabled=true;status.textContent="Creating learner account…";
-  try{const payload={fullName:document.getElementById("newLearnerName").value.trim(),email:document.getElementById("newLearnerEmail").value.trim(),phone:document.getElementById("newLearnerPhone").value.trim(),country:document.getElementById("newLearnerCountry").value.trim(),languages:document.getElementById("newLearnerLanguages").value.split(",").map(x=>x.trim()).filter(Boolean),bio:document.getElementById("newLearnerBio").value.trim(),password:document.getElementById("newLearnerPassword").value,profilePhoto:newLearnerPhotoData||null};
+  try{const payload={fullName:document.getElementById("newLearnerName").value.trim(),email:document.getElementById("newLearnerEmail").value.trim(),phone:document.getElementById("newLearnerPhone").value.trim(),country:document.getElementById("newLearnerCountry").value.trim(),languages:document.getElementById("newLearnerLanguages").value.split(",").map(x=>x.trim()).filter(Boolean),bio:document.getElementById("newLearnerBio").value.trim(),intendedBudgetUsd:Number(document.getElementById("newLearnerBudget").value),password:document.getElementById("newLearnerPassword").value,profilePhoto:newLearnerPhotoData||null};
   const result=await api("learners",{method:"POST",body:JSON.stringify(payload)});status.style.color="#087b50";status.textContent="Created: "+result.learner.full_name+" ("+result.learner.email+").";e.target.reset();newLearnerPhotoData="";document.getElementById("newLearnerPhotoPreview").hidden=true;await loadView("learners");
   }catch(err){status.style.color="#b42318";status.textContent=err.message||"Unable to create learner.";}finally{button.disabled=false;}
 });
