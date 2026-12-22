@@ -53,6 +53,29 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Cloudflare Workers serves files from the Static Assets binding. On Render,
+// the original filesystem-based sendFile/static handling remains unchanged.
+app.use((req, res, next) => {
+  const originalSendFile = res.sendFile.bind(res);
+  res.sendFile = (filePath, ...args) => {
+    const assets = app.locals.cloudflareAssets;
+    if (!assets) return originalSendFile(filePath, ...args);
+    const filename = path.basename(String(filePath));
+    const assetUrl = new URL("/" + encodeURIComponent(filename), req.protocol + "://" + req.get("host"));
+    assets.fetch(new Request(assetUrl, { method: req.method === "HEAD" ? "HEAD" : "GET" }))
+      .then(async assetResponse => {
+        res.status(assetResponse.status);
+        assetResponse.headers.forEach((value, key) => {
+          if (!["content-encoding", "content-length"].includes(key.toLowerCase())) res.setHeader(key, value);
+        });
+        if (req.method === "HEAD" || assetResponse.status === 204 || assetResponse.status === 304) return res.end();
+        return res.send(Buffer.from(await assetResponse.arrayBuffer()));
+      })
+      .catch(next);
+  };
+  next();
+});
+
 // Keep the original Teach & Earn hostname serving the public website.
 // Do not redirect it to the admin hostname; doing so would create a redirect loop.
 app.use(session({
@@ -399,7 +422,23 @@ app.get("/index.html", servePublicHomepage);
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.use(express.static(path.join(__dirname, "public")));
+app.use((req, res, next) => {
+  const assets = app.locals.cloudflareAssets;
+  if (!assets) return express.static(path.join(__dirname, "public"))(req, res, next);
+  if (!["GET", "HEAD"].includes(req.method)) return next();
+  const assetUrl = new URL(req.originalUrl, req.protocol + "://" + req.get("host"));
+  assets.fetch(new Request(assetUrl, { method: req.method }))
+    .then(async assetResponse => {
+      if (assetResponse.status === 404) return next();
+      res.status(assetResponse.status);
+      assetResponse.headers.forEach((value, key) => {
+        if (!["content-encoding", "content-length"].includes(key.toLowerCase())) res.setHeader(key, value);
+      });
+      if (req.method === "HEAD" || assetResponse.status === 204 || assetResponse.status === 304) return res.end();
+      return res.send(Buffer.from(await assetResponse.arrayBuffer()));
+    })
+    .catch(next);
+});
 
 // =====================================================
 // GENERAL HELPERS
@@ -4437,26 +4476,47 @@ async function sendWelcomeAnnouncementToExistingTeachers() {
   console.log("Teacher welcome announcements sent:", result.rowCount);
 }
 
-initDb()
-  .then(async () => {
-    await ensureMpesaColumns();
-    await ensurePayPalColumns();
-    await ensureSupportTables();
-    await sendWelcomeAnnouncementToExistingTeachers();
-    // Recover callbacks that arrived while the service was restarting.
-    setInterval(retryPendingMpesaCallbacks, 30000);
-    retryPendingMpesaCallbacks();
-    app.listen(port, () => {
-      console.log(
-        "Teach & Earn running on port " + port
-      );
+let appInitialization;
 
-      console.log(
-        "M-Pesa environment: " + DARAJA_ENV
-      );
+async function initializeApp() {
+  if (!appInitialization) {
+    appInitialization = (async () => {
+      await initDb();
+      await ensureMpesaColumns();
+      await ensurePayPalColumns();
+      await ensureSupportTables();
+      await sendWelcomeAnnouncementToExistingTeachers();
+      // Recover callbacks that arrived while the service was restarting.
+      retryPendingMpesaCallbacks();
+      return app;
+    })().catch(error => {
+      appInitialization = null;
+      throw error;
     });
-  })
-  .catch(error => {
-    console.error("Database initialization failed:", error);
-    process.exit(1);
-  });
+  }
+  return appInitialization;
+}
+
+module.exports = {
+  app,
+  initializeApp,
+  retryPendingMpesaCallbacks
+};
+
+// Render and local Node deployments retain the existing start command.
+// Cloudflare imports this module and calls initializeApp without opening a
+// listening socket inside the Worker isolate.
+if (require.main === module) {
+  initializeApp()
+    .then(() => {
+      setInterval(retryPendingMpesaCallbacks, 30000);
+      app.listen(port, () => {
+        console.log("Teach & Earn running on port " + port);
+        console.log("M-Pesa environment: " + DARAJA_ENV);
+      });
+    })
+    .catch(error => {
+      console.error("Database initialization failed:", error);
+      process.exit(1);
+    });
+}
