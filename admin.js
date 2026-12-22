@@ -316,6 +316,44 @@ router.get("/analytics", async (req, res) => {
   }
 });
 
+
+router.post("/learners", async (req, res) => {
+  const body = req.body || {};
+  const name = String(body.fullName || "").trim().slice(0,150);
+  const email = String(body.email || "").trim().toLowerCase();
+  const phone = String(body.phone || "").trim().slice(0,30);
+  const country = String(body.country || "").trim().slice(0,100);
+  const languages = Array.isArray(body.languages) ? [...new Set(body.languages.map(v=>String(v).trim()).filter(Boolean))].slice(0,20) : [];
+  const bio = String(body.bio || "").trim().slice(0,2000);
+  const password = body.password;
+  const profilePhoto = typeof body.profilePhoto === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.profilePhoto) && body.profilePhoto.length <= 1100000 ? body.profilePhoto : null;
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !country || !languages.length || !bio) {
+    return res.status(400).json({ error: "Complete the learner's name, valid email, phone, country of origin, learning languages and learning goals." });
+  }
+  if (typeof password !== "string" || password.length < 12 || password.length > 128 ||
+      !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    return res.status(400).json({ error: "Set a password of at least 12 characters with uppercase, lowercase and a number." });
+  }
+  if (body.profilePhoto && !profilePhoto) return res.status(400).json({ error: "Profile picture must be a JPG, PNG or WebP image smaller than 800 KB." });
+  const client = await pool.connect();
+  try {
+    const passwordHash = await bcrypt.hash(password, 12);
+    const { createRegisteredAccount } = require("./register-account");
+    const user = await createRegisteredAccount(client, {
+      name, email, phone, country, passwordHash, role: "learner",
+      languages, bio, profilePhoto
+    });
+    console.warn("[ADMIN LEARNER CREATED]", JSON.stringify({ admin: req.session.user.email, learnerId: user.id, learnerEmail: user.email, at: new Date().toISOString() }));
+    return res.status(201).json({ message: "Learner account created successfully.", learner: { id: user.id, full_name: user.full_name, email: user.email } });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ error: "An account with this email already exists." });
+    console.error("Admin create learner:", error.message);
+    return res.status(500).json({ error: "Unable to create learner account. Please check the details and try again." });
+  } finally {
+    client.release();
+  }
+});
+
 router.get("/users", async (req, res) => {
   try {
     const q = String(req.query.q || "").trim().slice(0, 120);
