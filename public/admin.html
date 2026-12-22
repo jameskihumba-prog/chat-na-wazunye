@@ -587,7 +587,7 @@ document.getElementById("newLearnerPhoto")?.addEventListener("change",e=>{
 document.getElementById("createLearnerForm")?.addEventListener("submit",async e=>{
   e.preventDefault();const status=document.getElementById("createLearnerStatus"),button=document.getElementById("createLearnerSubmit");button.disabled=true;status.textContent="Creating learner account…";
   try{const payload={fullName:document.getElementById("newLearnerName").value.trim(),email:document.getElementById("newLearnerEmail").value.trim(),phone:document.getElementById("newLearnerPhone").value.trim(),country:document.getElementById("newLearnerCountry").value.trim(),languages:document.getElementById("newLearnerLanguages").value.split(",").map(x=>x.trim()).filter(Boolean),bio:document.getElementById("newLearnerBio").value.trim(),password:document.getElementById("newLearnerPassword").value,profilePhoto:newLearnerPhotoData||null};
-  const result=await api("learners",{method:"POST",body:JSON.stringify(payload)});status.style.color="#087b50";status.textContent="Created: "+result.learner.full_name+" ("+result.learner.email+").";e.target.reset();newLearnerPhotoData="";document.getElementById("newLearnerPhotoPreview").hidden=true;await loadData("learners");
+  const result=await api("learners",{method:"POST",body:JSON.stringify(payload)});status.style.color="#087b50";status.textContent="Created: "+result.learner.full_name+" ("+result.learner.email+").";e.target.reset();newLearnerPhotoData="";document.getElementById("newLearnerPhotoPreview").hidden=true;await loadView("learners");
   }catch(err){status.style.color="#b42318";status.textContent=err.message||"Unable to create learner.";}finally{button.disabled=false;}
 });
 </script><script src="/userbar.js"></script>
