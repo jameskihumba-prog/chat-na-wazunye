@@ -246,6 +246,15 @@ function renderTable(view,data){
     }
     if(["users","teachers","learners"].includes(view)){
       const td=document.createElement("td");
+      if(row.role==="learner"){
+        const editProfile=document.createElement("button");
+        editProfile.type="button";
+        editProfile.textContent="✏️ Edit learner profile";
+        editProfile.style.background="#087b50";
+        editProfile.style.margin="0 6px 6px 0";
+        editProfile.addEventListener("click",()=>{location.href="/admin-learner-profile.html?id="+encodeURIComponent(row.id)});
+        td.append(editProfile);
+      }
       if(row.role==="tutor"){
         const codeButton=document.createElement("button");
         codeButton.type="button";
