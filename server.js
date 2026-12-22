@@ -3699,6 +3699,30 @@ app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async
   return res.status(201).json({paymentId:ins.rows[0].id,checkoutRequestId:token,packageName,amount:info.amount,currency:"KES",message:"Payment instructions have been sent to your Teach & Earn support messages."});
  }catch(e){console.error("Manual M-Pesa checkout:",e.message);return res.status(500).json({error:"Unable to create your manual M-Pesa payment. Please try again."});}
 });
+app.post("/api/membership/binance/checkout",requireTutor,requireApprovedAccount,async(req,res)=>{
+ const packageName=cleanText(req.body&&req.body.packageName,20),info=PACKAGES[packageName],tutorId=req.session.user.id;
+ if(!info)return res.status(400).json({error:"Choose Basic, Plus or Premium."});
+ try{
+  const active=await getMembership(tutorId);
+  if(active&&!(packageName==="Premium"&&["Basic","Plus"].includes(active.package_name)))return res.status(409).json({error:"Only an upgrade to Premium is allowed while a package is active."});
+  const pending=await pool.query("SELECT id,package_name,payment_provider FROM membership_payments WHERE tutor_id=$1 AND status='pending' AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1",[tutorId]);
+  if(pending.rows.length){const q=pending.rows[0];if(q.payment_provider!=="binance_pay_manual"||q.package_name!==packageName)return res.status(409).json({error:"You already have a pending package payment. Complete or contact support first."});return res.json({paymentId:q.id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName});}
+  const token="BINANCE-PAY-"+crypto.randomUUID();
+  const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,'pending','binance_pay_manual','USD',$5) RETURNING id",[tutorId,packageName,info.amount,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,"Your Binance Pay payment for "+packageName+" is pending. Send the package amount to Binance Pay ID User-b8fae, then submit your transaction details. Your package activates only after administrator verification."]);
+  return res.status(201).json({paymentId:ins.rows[0].id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName});
+ }catch(e){console.error("Binance Pay checkout:",e.message);return res.status(500).json({error:"Unable to prepare Binance Pay."});}
+});
+app.post("/api/membership/binance/submit-proof",requireTutor,requireApprovedAccount,async(req,res)=>{
+ const id=validId(req.body&&req.body.paymentId),proof=cleanText(req.body&&req.body.proofText,2000);
+ if(!id||!proof)return res.status(400).json({error:"Enter your Binance Pay transaction details."});
+ try{
+  const r=await pool.query("UPDATE membership_payments SET manual_proof_text=$1,manual_submitted_at=NOW() WHERE id=$2 AND tutor_id=$3 AND payment_provider='binance_pay_manual' AND status='pending' RETURNING package_name,amount_usd",[proof,id,req.session.user.id]);
+  if(!r.rows.length)return res.status(404).json({error:"Pending Binance Pay payment not found."});
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[req.session.user.id,"Your Binance Pay transaction details for "+r.rows[0].package_name+" (USD $"+r.rows[0].amount_usd+") are awaiting administrator verification. Your package is not active yet."]);
+  return res.status(201).json({message:"Binance Pay details submitted. Await administrator verification."});
+ }catch(e){console.error("Binance Pay proof:",e.message);return res.status(500).json({error:"Unable to submit Binance Pay details."});}
+});
 app.post("/api/membership/mpesa/submit-proof",requireTutor,requireApprovedAccount,async(req,res)=>{
  const id=validId(req.body&&req.body.paymentId),proof=cleanText(req.body&&req.body.proofText,2000);
  if(!id)return res.status(400).json({error:"Invalid manual M-Pesa payment reference."});
@@ -3808,8 +3832,20 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
   }
 }
 app.get("/api/admin/manual-mpesa/:id/proof",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("SELECT manual_receipt_number,manual_proof_text,manual_proof_image FROM membership_payments WHERE id=$1 AND payment_provider='mpesa_manual'",[id]);if(!r.rows.length)return res.status(404).json({error:"Payment not found."});res.json({proof:r.rows[0]});}catch(e){res.status(500).json({error:"Unable to load payment proof."});}});
-app.post("/api/admin/manual-mpesa/:id/verify",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id),receipt=cleanText(req.body&&req.body.receiptNumber,40).toUpperCase();if(!id||!receipt)return res.status(400).json({error:"Enter the confirmed Till transaction code."});try{const r=await pool.query("SELECT checkout_request_id,manual_receipt_number,amount_kes,status,tutor_id,package_name FROM membership_payments WHERE id=$1 AND payment_provider='mpesa_manual'",[id]);const p=r.rows[0];if(!p||p.status!=="pending")return res.status(409).json({error:"Payment is no longer pending."});if(p.manual_receipt_number!==receipt)return res.status(400).json({error:"Code does not match the teacher's submitted receipt."});await activateVerifiedPayment(p.checkout_request_id,receipt,Number(p.amount_kes));await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[p.tutor_id,"Your M-PESA payment has been verified and your "+p.package_name+" package is now active."]);return res.json({message:"Payment verified and package activated."});}catch(e){res.status(400).json({error:e.message||"Unable to verify payment."});}});
-app.post("/api/admin/manual-mpesa/:id/reject",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("UPDATE membership_payments SET status='failed' WHERE id=$1 AND payment_provider='mpesa_manual' AND status='pending' RETURNING tutor_id,package_name");if(!r.rows.length)return res.status(409).json({error:"Payment is no longer pending."});await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[r.rows[0].tutor_id,"We could not verify your M-PESA payment for "+r.rows[0].package_name+". Please contact support. No package has been activated."]);return res.json({message:"Payment marked not verified; teacher notified."});}catch(e){res.status(500).json({error:"Unable to reject payment."});}});
+app.post("/api/admin/manual-mpesa/:id/verify",adminRoutes.requireAdmin,async(req,res)=>{
+ const id=validId(req.params.id),receipt=cleanText(req.body&&req.body.receiptNumber,40).toUpperCase();
+ if(!id)return res.status(400).json({error:"Invalid payment."});
+ try{
+  const r=await pool.query("SELECT checkout_request_id,manual_receipt_number,amount_kes,status,tutor_id,package_name,payment_provider FROM membership_payments WHERE id=$1 AND payment_provider IN ('mpesa_manual','binance_pay_manual')",[id]);
+  const p=r.rows[0];if(!p||p.status!=="pending")return res.status(409).json({error:"Payment is no longer pending."});
+  if(p.payment_provider==="mpesa_manual"&&(!receipt||p.manual_receipt_number!==receipt))return res.status(400).json({error:"Code does not match the submitted receipt."});
+  const verifiedReceipt=p.payment_provider==="binance_pay_manual"?"BINANCE-PAY-"+id:receipt;
+  await activateVerifiedPayment(p.checkout_request_id,verifiedReceipt,Number(p.amount_kes));
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[p.tutor_id,"Your "+(p.payment_provider==="binance_pay_manual"?"Binance Pay":"M-Pesa")+" payment is verified. Your "+p.package_name+" package is now active."]);
+  return res.json({message:"Payment verified and package activated."});
+ }catch(e){res.status(400).json({error:e.message||"Unable to verify payment."});}
+});
+app.post("/api/admin/manual-mpesa/:id/reject",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("UPDATE membership_payments SET status='failed' WHERE id=$1 AND payment_provider IN ('mpesa_manual','binance_pay_manual') AND status='pending' RETURNING tutor_id,package_name,payment_provider");if(!r.rows.length)return res.status(409).json({error:"Payment is no longer pending."});await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[r.rows[0].tutor_id,"We could not verify your "+(r.rows[0].payment_provider==="binance_pay_manual"?"Binance Pay":"M-PESA")+" payment for "+r.rows[0].package_name+". Please contact support. No package has been activated."]);return res.json({message:"Payment marked not verified; teacher notified."});}catch(e){res.status(500).json({error:"Unable to reject payment."});}});
 // =====================================================
 // CALLBACK PROCESSING + AUTOMATIC RETRIES
 // =====================================================
