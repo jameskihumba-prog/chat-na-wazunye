@@ -29,7 +29,31 @@ for (const key of [
 globalThis.__TE_ASSETS = env.ASSETS;
 
 const { app, initializeServer } = require("./server.js");
-await initializeServer();
-
 const server = app.listen(3000);
-export default httpServerHandler(server);
+const handleHttp = httpServerHandler(server);
+
+let initializationPromise;
+async function initializeOnce() {
+  if (!initializationPromise) {
+    initializationPromise = initializeServer().catch((error) => {
+      initializationPromise = undefined;
+      throw error;
+    });
+  }
+  return initializationPromise;
+}
+
+export default {
+  async fetch(request, workerEnv, ctx) {
+    try {
+      await initializeOnce();
+    } catch (error) {
+      console.error("Teach & Earn startup failed:", error.message);
+      return new Response("Teach & Earn is temporarily starting. Please try again shortly.", {
+        status: 503,
+        headers: { "cache-control": "no-store" }
+      });
+    }
+    return handleHttp.fetch(request, workerEnv, ctx);
+  }
+};
