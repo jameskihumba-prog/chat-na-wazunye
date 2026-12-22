@@ -2181,13 +2181,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   }
 
   try {
-    // Accepted requests open the private classroom immediately, including older accepted requests.
-    await pool.query(
-      `UPDATE tutor_lesson_requests SET class_started_at = NOW()
-       WHERE id = $1 AND status = 'accepted' AND class_started_at IS NULL
-         AND ($2 = tutor_id OR $2 = learner_id)`,
-      [requestId, userId]
-    );
+    // Opening a classroom never starts the lesson; the teacher must start it explicitly after package verification.
     const roomResult = await pool.query(
       `SELECT r.id, r.language, r.status, r.class_started_at,
               t.full_name AS teacher_name, l.full_name AS learner_name,
@@ -2219,13 +2213,12 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
        LIMIT 100`,
       [requestId]
     );
-    let teacherPlusActive = false;
-    if (String(req.session.user.role || "").toLowerCase() === "tutor") {
-      const membership = await getMembership(userId);
-      const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
-      teacherPlusActive = packageName === "plus" || packageName === "premium";
-    }
+    const teacherMembership = await getMembership(Number(roomResult.rows[0].tutor_id));
+    const teacherPackageActive = Boolean(teacherMembership);
+    const packageName = String(teacherMembership && teacherMembership.package_name || "").trim().toLowerCase();
+    const teacherPlusActive = packageName === "plus" || packageName === "premium";
     const classroom = { ...roomResult.rows[0] };
+    if (!teacherPackageActive) classroom.class_started_at = null;
     const viewerRole = String(req.session.user.role || "").toLowerCase();
     const hasPreparationRequests = classroom.outline_required === true || classroom.schedule_required === true;
     const teacherPreparationComplete = hasPreparationRequests &&
@@ -2236,6 +2229,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     if (viewerRole === "learner" && !classroom.class_started_at) classroom.course_outline = null;
     if (viewerRole === "tutor" && !teacherPlusActive) classroom.course_outline = null;
     let visibleMessages = messagesResult.rows.reverse();
+    if (!teacherPackageActive) visibleMessages = [];
     if (viewerRole === "tutor" && !classroom.class_started_at) {
       classroom.learner_name = null;
       delete classroom.learner_id;
@@ -2244,7 +2238,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     }
     res.set("Cache-Control", "no-store");
     return res.json({
-      classroom: { ...classroom, teacher_plus_active: teacherPlusActive, teacher_dormant: teacherDormant },
+      classroom: { ...classroom, teacher_package_active: teacherPackageActive, teacher_plus_active: teacherPlusActive, teacher_dormant: teacherDormant },
       messages: visibleMessages
     });
   } catch (error) {
@@ -2264,6 +2258,19 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
   }
 
   try {
+    const packageCheck = await pool.query(
+      `SELECT r.tutor_id,
+              EXISTS (SELECT 1 FROM tutor_memberships m
+                      WHERE m.tutor_id = r.tutor_id AND m.status = 'active'
+                        AND m.expires_at > NOW()) AS package_active
+       FROM tutor_lesson_requests r
+       WHERE r.id = $1 AND r.status = 'accepted'
+         AND ($2 = r.tutor_id OR $2 = r.learner_id)`,
+      [requestId, userId]
+    );
+    if (packageCheck.rows.length && !packageCheck.rows[0].package_active) {
+      return res.status(403).json({ error: "The classroom is locked. The teacher must select and activate a package before the class and chat can begin.", membershipActive: false, redirectTo: Number(packageCheck.rows[0].tutor_id) === userId ? "/packages.html" : null });
+    }
     const result = await pool.query(
       `INSERT INTO lesson_chat_messages (lesson_request_id, sender_id, message)
        SELECT r.id, $2, $3
