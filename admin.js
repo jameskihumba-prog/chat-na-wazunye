@@ -327,7 +327,7 @@ router.post("/learners", async (req, res) => {
   const bio = String(body.bio || "").trim().slice(0,2000);
   const password = body.password;
   const profilePhoto = typeof body.profilePhoto === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.profilePhoto) && body.profilePhoto.length <= 1100000 ? body.profilePhoto : null;
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !country || !languages.length || !bio) {
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !country || !languages.length || !bio || !Number.isFinite(intendedBudgetUsd) || intendedBudgetUsd <= 0 || intendedBudgetUsd > 100000) {
     return res.status(400).json({ error: "Complete the learner's name, valid email, phone, country of origin, learning languages and learning goals." });
   }
   if (typeof password !== "string" || password.length < 12 || password.length > 128 ||
@@ -439,7 +439,7 @@ router.get("/users/:id/learner-profile", async (req, res) => {
   if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid learner account." });
   try {
     const result = await pool.query(`SELECT u.id,u.full_name,u.email,u.phone,u.country,u.profile_photo,
-      COALESCE(lp.languages_wanted,ARRAY[]::text[]) AS languages_wanted,COALESCE(lp.bio,'') AS bio
+      COALESCE(lp.languages_wanted,ARRAY[]::text[]) AS languages_wanted,COALESCE(lp.bio,'') AS bio,lp.intended_budget_usd
       FROM users u LEFT JOIN learner_profiles lp ON lp.user_id=u.id
       WHERE u.id=$1 AND u.role='learner'`, [id]);
     if (!result.rows.length) return res.status(404).json({ error: "Learner account not found." });
@@ -462,7 +462,7 @@ router.put("/users/:id/learner-profile", async (req, res) => {
   const languages = Array.isArray(req.body && req.body.languages)
     ? [...new Set(req.body.languages.map(value => clean(value, 50)).filter(Boolean))].slice(0, 20) : [];
   const photo = req.body && req.body.profilePhoto;
-  if (!fullName || !phone || !country || !bio || !languages.length) {
+  if (!fullName || !phone || !country || !bio || !languages.length || !Number.isFinite(intendedBudgetUsd) || intendedBudgetUsd <= 0 || intendedBudgetUsd > 100000) {
     return res.status(400).json({ error: "Complete all required learner profile fields." });
   }
   if (photo !== undefined && photo !== null && photo !== "" &&
