@@ -56,9 +56,9 @@ async function createRegisteredAccount(client, account) {
     } else {
       await client.query(
         `INSERT INTO learner_profiles
-         (user_id, languages_wanted, bio)
-         VALUES ($1, $2, $3)`,
-        [user.id, account.languages, account.bio || ""]
+         (user_id, languages_wanted, bio, intended_budget_usd)
+         VALUES ($1, $2, $3, $4)`,
+        [user.id, account.languages, account.bio || "", account.intendedBudgetUsd ?? null]
       );
     }
 
