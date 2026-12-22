@@ -19,7 +19,7 @@
       if (!displayName || document.getElementById("te-userbar")) return;
 
       const style = document.createElement("style");
-      style.textContent = `#te-support-widget{position:fixed;right:14px;bottom:16px;z-index:9998;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17382f}
+      style.textContent = `#te-userbar{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:9px 12px;background:#f0f8f3;color:#06452f;font:600 12px Arial,sans-serif;border-bottom:1px solid #d9e9df;z-index:9999}#te-support-widget{position:fixed;right:14px;bottom:16px;z-index:9998;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17382f}
 #te-support-open{border:1px solid #ffffff55;border-radius:22px;background:#087b50;color:#fff;padding:8px 11px;font-weight:750;font-size:11px;letter-spacing:0;box-shadow:0 3px 10px #0b543c30;cursor:pointer;transition:background .18s,box-shadow .18s;opacity:.92}
 #te-support-open:hover{background:#066744;box-shadow:0 4px 12px #0b543c35;opacity:1}
 
@@ -55,7 +55,20 @@
       const name = document.createElement("strong");
       name.textContent = displayName;
 
-      bar.append(label, name);
+      const avatar = document.createElement("img");
+      avatar.alt = "";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.style.cssText = "width:34px;height:34px;border-radius:50%;object-fit:cover;flex:0 0 34px;border:2px solid #e7b64b;background:#e8f3ec";
+      try {
+        const profileResponse = await fetch("/api/profile/basic", { credentials:"same-origin", cache:"no-store", headers:{"Accept":"application/json"} });
+        if (profileResponse.ok) {
+          const profileData = await profileResponse.json();
+          const photo = profileData && profileData.profile && profileData.profile.profile_photo;
+          if (photo) { avatar.src = photo; avatar.onerror = () => avatar.remove(); }
+          else avatar.remove();
+        } else avatar.remove();
+      } catch (_) { avatar.remove(); }
+      bar.append(label, avatar, name);
 
       const bodyStyle = window.getComputedStyle(document.body);
       if (bodyStyle.display === "flex") {
