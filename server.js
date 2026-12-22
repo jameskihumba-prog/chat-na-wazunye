@@ -2415,6 +2415,7 @@ app.get("/api/tutors", async (req, res) => {
          u.id,
          u.full_name,
          u.country,
+         u.profile_photo,
          tp.languages,
          CASE WHEN $4::boolean THEN (
            SELECT array_agg(teacher_language ORDER BY position)
