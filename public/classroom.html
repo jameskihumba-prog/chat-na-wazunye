@@ -932,17 +932,33 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       addParticipant(room.learner_name,room.learner_profile_photo,"Learner");
       const language=document.createElement("span");language.className="meta";language.textContent=room.language||"";
       participantStrip.appendChild(language);participants.appendChild(participantStrip);
-      document.getElementById("classStatus").textContent="LEARNING CHATROOM OPEN";
-      if(room.class_started_at)startClassTimer(room.class_started_at);
       const startLessonButton=document.getElementById("startLessonButton");
-      const classTimeReached=room.confirmed_start_at&&new Date(room.confirmed_start_at).getTime()<=Date.now();
-      startLessonButton.style.display="none";
-      document.getElementById("roomNote").textContent="Your private learning classroom is open. Start learning together.";
-      input.disabled=classTimerPaused;
-      sendButton.disabled=classTimerPaused;
-      input.placeholder="Write a message to your teacher or learner…";
       let chatLock=document.getElementById("chatLockNotice");
-      if(!chatLock){chatLock=document.createElement("p");chatLock.id="chatLockNotice";chatLock.className="meta";document.getElementById("messageForm").before(chatLock);}
+      if(!chatLock){chatLock=document.createElement("div");chatLock.id="chatLockNotice";chatLock.className="note";document.getElementById("messageForm").before(chatLock);}
+      if(!room.teacher_package_active){
+        document.getElementById("classStatus").textContent="CLASS NOT STARTED";
+        document.getElementById("roomNote").textContent="Your private classroom is reserved. Learning will begin once the teacher activates a package.";
+        chatLock.style.display="block";
+        chatLock.textContent=currentUserRole==="tutor"
+          ?"🌟 Unlock your full teaching potential on Teach & Earn! Choose a package to activate your classroom, start lessons, and enjoy the full teaching features. Select a package to get started."
+          :"⏳ Your teacher needs to select and activate a Teach & Earn package before this class and chatroom can begin. You will be able to chat here once the teacher is ready.";
+        if(currentUserRole==="tutor"){
+          const packageLink=document.createElement("a");packageLink.href="/packages.html";packageLink.className="button primary";packageLink.textContent="Choose a Package";packageLink.style.display="inline-flex";packageLink.style.marginTop="10px";chatLock.appendChild(document.createElement("br"));chatLock.appendChild(packageLink);
+        }
+        startLessonButton.style.display="none";
+        input.disabled=true;sendButton.disabled=true;input.placeholder="Chat unlocks when the teacher activates a package…";
+        const preparationPanel=document.getElementById("preparationPanel");if(preparationPanel)preparationPanel.style.display="none";
+        renderMessages([]);
+        showError("");
+        return;
+      }
+      document.getElementById("classStatus").textContent=room.class_started_at?"CLASS IN PROGRESS":"READY TO START";
+      if(room.class_started_at)startClassTimer(room.class_started_at);
+      startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
+      document.getElementById("roomNote").textContent=room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.";
+      input.disabled=!room.class_started_at||classTimerPaused;
+      sendButton.disabled=!room.class_started_at||classTimerPaused;
+      input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat unlocks when the teacher starts the class…";
       chatLock.textContent="";
       chatLock.style.display="none";
       const preparationPanel=document.getElementById("preparationPanel");
