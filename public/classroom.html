@@ -345,7 +345,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 .timer-label{font-size:9px;font-weight:800;letter-spacing:.09em;opacity:.85}
 .class-timer strong{font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .class-timer.is-warning{background:#fff0d7;border-color:#ffd18a;color:#8a4a00}
-.class-timer.is-finished{background:#ffe4e4;border-color:#ffb8b8;color:#8c2525}.pause-class{border:1px solid rgba(255,255,255,.5);border-radius:10px;background:#e7b64b;color:#173b2c;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}.pause-class[hidden]{display:none}.pause-class:disabled{opacity:.6}@media(max-width:600px){.pause-class{font-size:10px;padding:7px 8px}}
+.class-timer.is-finished{background:#ffe4e4;border-color:#ffb8b8;color:#8c2525}.completion-panel{margin:10px 18px;padding:13px;border:1px solid #e7b64b;border-radius:13px;background:#fffaf0;color:#315b45}.completion-panel p{margin:6px 0 10px;font-size:12px;line-height:1.5}.completion-panel button{background:#087b50;color:white;border:0;border-radius:10px;padding:11px 16px;font-weight:800}.completion-panel button:disabled{opacity:.55}.completion-panel[hidden]{display:none!important}.pause-class{border:1px solid rgba(255,255,255,.5);border-radius:10px;background:#e7b64b;color:#173b2c;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}.pause-class[hidden]{display:none}.pause-class:disabled{opacity:.6}@media(max-width:600px){.pause-class{font-size:10px;padding:7px 8px}}
 @media(max-width:600px){.classroom-top{gap:6px}.class-timer{gap:5px;padding:5px 7px;border-radius:9px}.timer-label{font-size:7px}.class-timer strong{font-size:14px}.classroom-top a{font-size:9px;padding:6px 7px}}
 
 
@@ -460,6 +460,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     <h1>Private Learning Classroom</h1>
     <div class="meta" id="participants">Loading your classroom…</div>
     <div class="status" id="classStatus">CONNECTING</div>
+    <div id="completionPanel" class="completion-panel" hidden><strong>Lesson completion</strong><p id="completionText">After the full 60 minutes, both teacher and learner must confirm the lesson is complete.</p><button type="button" id="confirmCompletionButton">Confirm Completion</button></div>
     <button type="button" class="start-lesson" id="startLessonButton">Start Class</button>
   </div>
   <div class="note" id="roomNote">This conversation is private to the assigned teacher and learner. Lesson templates and the class timer will be added in the next stage.</div>
@@ -566,6 +567,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     classTimer.classList.toggle("is-finished",remaining<=0);
     classTimer.setAttribute("aria-label",remaining>0?"One-hour class timer: "+minutes+" minutes "+seconds+" seconds remaining":"One-hour class time has ended");
     if(remaining<=0&&classTimerInterval){clearInterval(classTimerInterval);classTimerInterval=null;}
+    const confirmButton=document.getElementById("confirmCompletionButton");if(confirmButton)confirmButton.disabled=remaining>0;
   }
   function startClassTimer(startAt){
     const parsed=Date.parse(startAt||"");
@@ -597,6 +599,12 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     else{classTimerPausedTotal+=Date.now()-classTimerPausedAt;classTimerPaused=false;classTimerPausedAt=null;pauseClassButton.textContent="Pause Class";pauseClassButton.setAttribute("aria-pressed","false");document.getElementById("classStatus").textContent=classTimerPaused?"CLASS PAUSED":"LEARNING CHATROOM OPEN";input.disabled=false;sendButton.disabled=false;}
     updateClassTimer();showError(classTimerPaused?"Class paused. Resume when you are ready.":"Class resumed.");
   });}
+
+  document.getElementById("confirmCompletionButton").addEventListener("click",async()=>{
+    const button=document.getElementById("confirmCompletionButton");button.disabled=true;
+    try{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/confirm-completion",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"}});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to confirm completion.");showError(data.message);await loadRoom();}
+    catch(error){showError(error.message);button.disabled=false;}
+  });
 
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   let preparationDraft="";
@@ -934,6 +942,9 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       const language=document.createElement("span");language.className="meta";language.textContent=room.language||"";
       participantStrip.appendChild(language);participants.appendChild(participantStrip);
       const startLessonButton=document.getElementById("startLessonButton");
+      const completionPanel=document.getElementById("completionPanel");
+      const completionText=document.getElementById("completionText");
+      const confirmCompletionButton=document.getElementById("confirmCompletionButton");
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("div");chatLock.id="chatLockNotice";chatLock.className="package-lock-notice";document.getElementById("messageForm").before(chatLock);}
       if(!room.teacher_package_active){
@@ -955,14 +966,18 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
           chatLock.appendChild(packageLink);
         }
         startLessonButton.style.display="none";
+        if(completionPanel)completionPanel.hidden=true;
         input.disabled=true;sendButton.disabled=true;input.placeholder="Chat unlocks when the teacher activates a package…";
         const preparationPanel=document.getElementById("preparationPanel");if(preparationPanel)preparationPanel.style.display="none";
         renderMessages([]);
         showError("");
         return;
       }
-      document.getElementById("classStatus").textContent=room.class_started_at?"CLASS IN PROGRESS":"READY TO START";
+      document.getElementById("classStatus").textContent=room.class_completed_at?"CLASS COMPLETED":(room.class_started_at?"CLASS IN PROGRESS":"READY TO START");
       if(room.class_started_at)startClassTimer(room.class_started_at);
+      const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
+      if(completionPanel){completionPanel.hidden=!room.class_started_at;completionText.textContent=room.class_completed_at?"Both teacher and learner have confirmed. This lesson is completed.":(currentUserRole==="tutor"?(teacherDone?"You confirmed. Waiting for the learner to confirm.":(learnerDone?"The learner confirmed. Please confirm completion too.":"After 60 minutes, confirm that the lesson is complete.")):(learnerDone?"You confirmed. Waiting for the teacher to confirm.":(teacherDone?"Your teacher confirmed. Please confirm completion too.":"After 60 minutes, confirm that the lesson is complete.")));}
+      if(confirmCompletionButton){const alreadyConfirmed=currentUserRole==="tutor"?teacherDone:learnerDone;confirmCompletionButton.disabled=alreadyConfirmed||!!room.class_completed_at;confirmCompletionButton.textContent=room.class_completed_at?"Lesson Completed":(alreadyConfirmed?"Confirmation Saved":"Confirm Completion");}
       startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
       document.getElementById("roomNote").textContent=room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.";
       input.disabled=!room.class_started_at||classTimerPaused;
@@ -1090,7 +1105,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
         document.getElementById("messageForm").before(lessonControls);
         renderIntroPrompt();
       }
-      if(pauseClassButton&&currentUserRole==="tutor")pauseClassButton.hidden=false;
+      if(pauseClassButton)pauseClassButton.hidden=true;
       await loadRoom();
       window.setInterval(loadRoom,5000);
     }catch(error){
