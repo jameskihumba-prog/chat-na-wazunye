@@ -2261,7 +2261,9 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 });
 
 function showLearnerDashboard(user) {
-  document.getElementById("backToAdminLink").hidden = true;
+  const backToAdminLink = document.getElementById("backToAdminLink");
+  backToAdminLink.hidden = !(user?.admin_viewing === true || String(user?.email || "").trim().toLowerCase() === "jameskihumba@gmail.com");
+  backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
   document.getElementById("teacherAccountLink").hidden = true;
   document.getElementById("teacherMarketplaceLink").hidden = true;
   document.getElementById("teacherLearningHubLink").hidden = true;
