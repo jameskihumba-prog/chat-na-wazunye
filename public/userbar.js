@@ -55,19 +55,28 @@
       const name = document.createElement("strong");
       name.textContent = displayName;
 
-      const avatar = document.createElement("img");
-      avatar.alt = "";
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.style.cssText = "width:34px;height:34px;border-radius:50%;object-fit:cover;flex:0 0 34px;border:2px solid #e7b64b;background:#e8f3ec";
+      const avatar = document.createElement("span");
+      avatar.setAttribute("role", "img");
+      avatar.setAttribute("aria-label", displayName + " profile avatar");
+      avatar.textContent = (displayName.charAt(0) || "U").toUpperCase();
+      avatar.style.cssText = "width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center;flex:0 0 38px;overflow:hidden;border:3px solid #e7b64b;background:linear-gradient(135deg,#087b50,#06452f 68%,#e7b64b);color:#fff;font:800 14px Arial,sans-serif;box-shadow:0 3px 10px #06452f22";
       try {
         const profileResponse = await fetch("/api/profile/basic", { credentials:"same-origin", cache:"no-store", headers:{"Accept":"application/json"} });
         if (profileResponse.ok) {
           const profileData = await profileResponse.json();
           const photo = profileData && profileData.profile && profileData.profile.profile_photo;
-          if (photo) { avatar.src = photo; avatar.onerror = () => avatar.remove(); }
-          else avatar.remove();
-        } else avatar.remove();
-      } catch (_) { avatar.remove(); }
+          if (photo) {
+            const image = document.createElement("img");
+            image.src = photo;
+            image.alt = "";
+            image.setAttribute("aria-hidden", "true");
+            image.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%";
+            image.onerror = () => { image.remove(); };
+            avatar.textContent = "";
+            avatar.appendChild(image);
+          }
+        }
+      } catch (_) {}
       bar.append(label, avatar, name);
 
       const bodyStyle = window.getComputedStyle(document.body);
