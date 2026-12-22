@@ -1969,9 +1969,9 @@
         document.getElementById("paymentChoiceStatus").textContent =
           "PayPal and manual M-Pesa are available. Choose Other payment methods to contact your local support agent.";
       } catch (error) {
-        document.getElementById("choosePayPal").disabled = true;
+        document.getElementById("choosePayPal").disabled = false;
         document.getElementById("paymentChoiceStatus").textContent =
-          "PayPal is temporarily unavailable right now. You can still use manual M-Pesa or contact your local support agent for other payment methods.";
+          "PayPal checkout needs attention: " + (error.message || "configuration check failed") + ". You can still try PayPal; checkout will confirm availability before taking payment.";
       }
     }
 
