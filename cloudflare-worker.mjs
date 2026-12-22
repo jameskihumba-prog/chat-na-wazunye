@@ -1,7 +1,4 @@
 import { httpServerHandler } from "cloudflare:node";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
 let handlerPromise;
 
 async function getHttpHandler(env) {
@@ -31,7 +28,7 @@ async function getHttpHandler(env) {
       }
       globalThis.__TE_ASSETS = env.ASSETS;
 
-      const { app, initializeServer } = require("./server.js");
+      const { app, initializeServer } = await import("./server.js");
       await initializeServer();
       const server = app.listen(3000);
       return httpServerHandler(server);
