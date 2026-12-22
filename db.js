@@ -119,6 +119,9 @@ async function initDb() {
         ADD COLUMN IF NOT EXISTS bio TEXT;
 
       ALTER TABLE learner_profiles
+        ADD COLUMN IF NOT EXISTS intended_budget_usd NUMERIC(10,2);
+
+      ALTER TABLE learner_profiles
         ADD COLUMN IF NOT EXISTS availability_options TEXT[] NOT NULL DEFAULT '{}';
 
       -- =================================================
