@@ -182,7 +182,7 @@ app.post("/api/payment-method-interest", async (req, res) => {
 app.get("/admin-support.html", (req, res, next) => {
   if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
   return adminRoutes.requireAdmin(req, res, () => {
-    res.sendFile(path.join(__dirname, "public", "admin-support.html"));
+    sendPublicFile(req, res, path.join(__dirname, "public", "admin-support.html"));
   });
 });
 
@@ -199,14 +199,14 @@ app.get("/admin-preview.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "admin-preview.html"));
+  return sendPublicFile(req, res, path.join(__dirname, "public", "admin-preview.html"));
 });
 
 app.get("/admin-login.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "admin-login.html"));
+  return sendPublicFile(req, res, path.join(__dirname, "public", "admin-login.html"));
 });
 
 app.get("/admin.html", (req, res, next) => {
@@ -219,7 +219,7 @@ app.get("/admin.html", (req, res, next) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    res.sendFile(path.join(__dirname, "public", "admin.html"));
+    sendPublicFile(req, res, path.join(__dirname, "public", "admin.html"));
   });
 });
 
@@ -299,7 +299,7 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    return res.sendFile(path.join(__dirname, "public", "teacher-learning-hub.html"));
+    return sendPublicFile(req, res, path.join(__dirname, "public", "teacher-learning-hub.html"));
   } catch (error) {
     console.error("Teacher Learning Hub access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -320,7 +320,7 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
       return res.redirect("/packages.html?required=premium-learning-templates");
     }
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    return res.sendFile(path.join(__dirname, "public", "teacher-learning-templates.html"));
+    return sendPublicFile(req, res, path.join(__dirname, "public", "teacher-learning-templates.html"));
   } catch (error) {
     console.error("Learning Templates page access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -338,7 +338,7 @@ app.get("/learning-library.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "learning-library.html"));
+  return sendPublicFile(req, res, path.join(__dirname, "public", "learning-library.html"));
 });
 
 // Packages page: visitors must sign in before viewing membership options.
@@ -350,18 +350,45 @@ app.get("/packages.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "packages.html"));
+  return sendPublicFile(req, res, path.join(__dirname, "public", "packages.html"));
 });
 
 // The chat-na-wazunye Render hostname is retained for the official admin portal,
 // while its public homepage temporarily points visitors to the original Teach & Earn address.
 // Use 302 so browsers do not permanently cache this routing decision.
 const ORIGINAL_SITE_URL = "https://teach-and-earn.onrender.com";
+async function sendPublicFile(req, res, filePath) {
+  const assets = globalThis.__TE_ASSETS;
+  if (!assets) return res.sendFile(filePath);
+
+  try {
+    const fileName = path.basename(filePath);
+    const assetResponse = await assets.fetch(
+      new Request(new URL("/" + encodeURIComponent(fileName), "https://assets.local"), {
+        method: req.method === "HEAD" ? "HEAD" : "GET",
+        headers: req.headers
+      })
+    );
+    if (!assetResponse.ok) return res.status(assetResponse.status).send("Unable to load this page.");
+    assetResponse.headers.forEach((value, name) => {
+      if (!["content-length", "transfer-encoding"].includes(name.toLowerCase())) {
+        res.setHeader(name, value);
+      }
+    });
+    res.status(assetResponse.status);
+    if (req.method === "HEAD") return res.end();
+    return res.end(Buffer.from(await assetResponse.arrayBuffer()));
+  } catch (error) {
+    console.error("Cloudflare asset response:", error.message);
+    return res.status(500).send("Unable to load this page.");
+  }
+}
+
 function servePublicHomepage(req, res) {
   if (req.hostname === "chat-na-wazunye.onrender.com") {
     return res.redirect(302, ORIGINAL_SITE_URL + req.originalUrl);
   }
-  return res.sendFile(path.join(__dirname, "public", "index.html"));
+  return sendPublicFile(req, res, path.join(__dirname, "public", "index.html"));
 }
 app.get("/", servePublicHomepage);
 app.get("/index.html", servePublicHomepage);
@@ -369,7 +396,32 @@ app.get("/index.html", servePublicHomepage);
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.use(express.static(path.join(__dirname, "public")));
+if (globalThis.__TE_ASSETS) {
+  app.use(async (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    try {
+      const assetResponse = await globalThis.__TE_ASSETS.fetch(
+        new Request(new URL(req.originalUrl, "https://assets.local"), {
+          method: req.method,
+          headers: req.headers
+        })
+      );
+      if (assetResponse.status === 404) return next();
+      assetResponse.headers.forEach((value, name) => {
+        if (!["content-length", "transfer-encoding"].includes(name.toLowerCase())) {
+          res.setHeader(name, value);
+        }
+      });
+      res.status(assetResponse.status);
+      if (req.method === "HEAD") return res.end();
+      return res.end(Buffer.from(await assetResponse.arrayBuffer()));
+    } catch (error) {
+      return next(error);
+    }
+  });
+} else {
+  app.use(express.static(path.join(__dirname, "public")));
+}
 
 // =====================================================
 // GENERAL HELPERS
@@ -4408,26 +4460,33 @@ async function sendWelcomeAnnouncementToExistingTeachers() {
   console.log("Teacher welcome announcements sent:", result.rowCount);
 }
 
-initDb()
-  .then(async () => {
-    await ensureMpesaColumns();
-    await ensurePayPalColumns();
-    await ensureSupportTables();
-    await sendWelcomeAnnouncementToExistingTeachers();
-    // Recover callbacks that arrived while the service was restarting.
-    setInterval(retryPendingMpesaCallbacks, 30000);
-    retryPendingMpesaCallbacks();
-    app.listen(port, () => {
-      console.log(
-        "Teach & Earn running on port " + port
-      );
+async function initializeServer() {
+  await initDb();
+  await ensureMpesaColumns();
+  await ensurePayPalColumns();
+  await ensureSupportTables();
+  await sendWelcomeAnnouncementToExistingTeachers();
 
-      console.log(
-        "M-Pesa environment: " + DARAJA_ENV
-      );
+  // Render keeps its retry timer. On Workers, the callback retry is invoked
+  // at startup and scheduled separately rather than relying on isolate timers.
+  if (process.env.CLOUDFLARE_WORKERS !== "1") {
+    setInterval(retryPendingMpesaCallbacks, 30000);
+  }
+  retryPendingMpesaCallbacks();
+}
+
+if (process.env.CLOUDFLARE_WORKERS !== "1") {
+  initializeServer()
+    .then(() => {
+      app.listen(port, () => {
+        console.log("Teach & Earn running on port " + port);
+        console.log("M-Pesa environment: " + DARAJA_ENV);
+      });
+    })
+    .catch(error => {
+      console.error("Database initialization failed:", error);
+      process.exit(1);
     });
-  })
-  .catch(error => {
-    console.error("Database initialization failed:", error);
-    process.exit(1);
-  });
+}
+
+module.exports = { app, initializeServer };
