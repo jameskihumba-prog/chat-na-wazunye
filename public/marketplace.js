@@ -465,6 +465,60 @@
 
   document.head.appendChild(style);
 
+  // Consistent circular profile portraits across learner marketplace cards.
+  const avatarStyle = document.createElement("style");
+  avatarStyle.textContent = `
+    .te-profile-card .te-profile-avatar,
+    .te-profile-card img.te-profile-avatar {
+      display: block;
+      width: 94px;
+      height: 94px;
+      min-width: 94px;
+      margin: 17px auto 8px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center;
+      border: 4px solid #fff;
+      outline: 3px solid #e7b64b;
+      box-shadow: 0 5px 18px rgba(6,69,47,.18);
+      background: linear-gradient(135deg,#087b50,#06452f 65%,#e7b64b);
+    }
+    .te-profile-card .te-profile-avatar-fallback,
+    .te-profile-card .te-profile-avatar.te-profile-avatar-fallback {
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font: 800 34px/1 Arial,sans-serif;
+      text-shadow: 0 2px 5px #0003;
+    }
+    .te-profile-card .te-profile-content { text-align: center; }
+    .te-modal .te-modal-photo {
+      width: 132px;
+      height: 132px;
+      margin: 8px auto 18px;
+      border-radius: 50%;
+      border: 5px solid #fff;
+      outline: 3px solid #e7b64b;
+      box-shadow: 0 8px 24px rgba(6,69,47,.2);
+      object-fit: cover;
+    }
+    .te-modal .te-modal-avatar-fallback {
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font: 800 48px/1 Arial,sans-serif;
+      background: linear-gradient(135deg,#087b50,#06452f 65%,#e7b64b);
+    }
+    @media(max-width:430px) {
+      .te-profile-card .te-profile-avatar,
+      .te-profile-card img.te-profile-avatar {
+        width: 78px; height: 78px; min-width: 78px;
+        margin-top: 12px;
+      }
+    }
+  `;
+  document.head.appendChild(avatarStyle);
+
   // --------------------------------------------------
   // GENERAL HELPERS
   // --------------------------------------------------
@@ -751,20 +805,22 @@
       profile.full_name || "Language Learner Profile"
     );
 
+    const modalAvatar = profile.photo_url
+      ? document.createElement("img")
+      : element("div", "te-modal-avatar-fallback", (String(profile.full_name || "L").trim().charAt(0) || "L").toUpperCase());
+    modalAvatar.className = "te-modal-photo";
     if (profile.photo_url) {
-      const photo = document.createElement("img");
-
-      photo.className = "te-modal-photo";
-      photo.src = profile.photo_url;
-      photo.alt = "Profile photograph";
-      photo.loading = "lazy";
-
-      photo.onerror = function () {
-        photo.style.display = "none";
+      modalAvatar.src = profile.photo_url;
+      modalAvatar.alt = (profile.full_name || "Learner") + " profile photo";
+      modalAvatar.loading = "lazy";
+      modalAvatar.onerror = function () {
+        const fallback = element("div", "te-modal-avatar-fallback", (String(profile.full_name || "L").trim().charAt(0) || "L").toUpperCase());
+        modalAvatar.replaceWith(fallback);
       };
-
-      view.modal.appendChild(photo);
+    } else {
+      modalAvatar.setAttribute("aria-hidden", "true");
     }
+    view.modal.appendChild(modalAvatar);
 
     const details = [
       "Language: " + (profile.subject || "Not specified"),
@@ -836,19 +892,23 @@
         (profile.full_name || "learner")
     );
 
+    const avatar = profile.photo_url
+      ? document.createElement("img")
+      : element("div", "te-profile-avatar-fallback", (String(profile.full_name || "L").trim().charAt(0) || "L").toUpperCase());
+
     if (profile.photo_url) {
-      const image = document.createElement("img");
-
-      image.src = profile.photo_url;
-      image.alt = "Profile photograph";
-      image.loading = "lazy";
-
-      image.onerror = function () {
-        image.style.display = "none";
+      avatar.src = profile.photo_url;
+      avatar.alt = (profile.full_name || "Learner") + " profile photo";
+      avatar.loading = "lazy";
+      avatar.onerror = function () {
+        const fallback = element("div", "te-profile-avatar-fallback", (String(profile.full_name || "L").trim().charAt(0) || "L").toUpperCase());
+        avatar.replaceWith(fallback);
       };
-
-      card.appendChild(image);
+    } else {
+      avatar.setAttribute("aria-hidden", "true");
     }
+    avatar.classList.add("te-profile-avatar");
+    card.appendChild(avatar);
 
     const content = element("div", "te-profile-content");
 
