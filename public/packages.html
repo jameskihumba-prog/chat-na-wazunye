@@ -1670,6 +1670,7 @@
       <div class="payment-method-tabs" role="group" aria-label="Payment methods">
         <button type="button" id="choosePayPal" disabled>PayPal</button>
         <button type="button" id="chooseMpesa">M-Pesa</button>
+        <button type="button" id="chooseBinance">₿ Binance Pay</button>
         <button type="button" id="chooseOtherPayment" aria-expanded="false" aria-controls="otherPaymentPanel">Other</button>
       </div>
       <section id="otherPaymentPanel" class="other-payment-panel" hidden>
@@ -1682,6 +1683,25 @@
         <p>Contact James through Support messages to confirm which options are available for your package payment and receive instructions.</p>
       </section>
       <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
+    </div>
+  </section>
+
+  <!-- BINANCE PAY MANUAL CHECKOUT -->
+  <section class="mpesa-modal" id="binanceModal" hidden aria-hidden="true">
+    <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="binanceTitle">
+      <button type="button" class="mpesa-close" id="binanceClose" aria-label="Close Binance Pay">×</button>
+      <h2 id="binanceTitle">₿ Binance Pay</h2>
+      <p>Scan this QR code using the Binance app to open the receive page. Send the package amount using any cryptocurrency supported by Binance Pay.</p>
+      <div style="text-align:center;padding:12px;background:#fff;border:1px solid #e4e9e5;border-radius:12px">
+        <img alt="Binance Pay receive QR code" style="display:block;width:min(100%,280px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=https%3A%2F%2Fapp.binance.com%2Funi-qr%2F9X34o5RX">
+        <strong style="display:block;margin-top:8px">Binance Pay ID: User-b8fae</strong>
+        <a href="https://app.binance.com/uni-qr/9X34o5RX" target="_blank" rel="noopener">Open Binance Pay receive page</a>
+      </div>
+      <div class="mpesa-summary"><strong id="binancePackageName">Selected package</strong><span id="binanceAmount">USD $—</span></div>
+      <p>After sending, paste the Binance transaction ID or payment reference below. Never share your password, OTP, API key or recovery phrase.</p>
+      <textarea id="binanceProofText" rows="4" maxlength="2000" placeholder="Paste Binance Pay transaction ID and payment details"></textarea>
+      <div class="mpesa-actions"><button type="button" id="binanceCancel">Close</button><button type="button" id="binanceSubmit">Submit payment details</button></div>
+      <p id="binanceStatus" role="status" aria-live="polite"></p>
     </div>
   </section>
 
@@ -1763,6 +1783,10 @@
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
       document.getElementById("copySelectedPackageAmount").addEventListener("click", copySelectedPackageAmount);
       document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
+      document.getElementById("chooseBinance").addEventListener("click", openBinanceCheckout);
+      document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
+      document.getElementById("binanceClose").addEventListener("click", closeBinanceModal);
+      document.getElementById("binanceCancel").addEventListener("click", closeBinanceModal);
       document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
       document.getElementById("otherPaymentPanel").addEventListener("click", function (event) {
         const option = event.target.closest("button[data-payment-method]");
@@ -2036,6 +2060,41 @@
         checkoutInProgress = false;
         button.disabled = false;
       }
+    }
+
+    async function openBinanceCheckout(){
+      if(!selectedPackage||checkoutInProgress)return;
+      closePaymentChoiceModal();
+      const modal=document.getElementById("binanceModal");
+      document.getElementById("binancePackageName").textContent=selectedPackage+" package";
+      document.getElementById("binanceAmount").textContent="USD $"+packagePrices[selectedPackage];
+      document.getElementById("binanceProofText").value="";
+      document.getElementById("binanceStatus").textContent="Preparing your payment reference…";
+      document.getElementById("binanceSubmit").dataset.paymentId="";
+      modal.hidden=false;modal.setAttribute("aria-hidden","false");document.body.classList.add("mpesa-modal-open");
+      checkoutInProgress=true;
+      try{
+        const r=await fetch("/api/membership/binance/checkout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({packageName:selectedPackage})});
+        const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to prepare Binance Pay.");
+        document.getElementById("binanceSubmit").dataset.paymentId=String(d.paymentId);
+        document.getElementById("binanceStatus").textContent="Send USD $"+d.amountUsd+" equivalent to Binance Pay ID User-b8fae using a supported cryptocurrency. Submit the transaction details below. Your package remains pending until admin verification.";
+      }catch(e){document.getElementById("binanceStatus").textContent=e.message||"Unable to prepare Binance Pay.";}
+      finally{checkoutInProgress=false;}
+    }
+    async function submitBinanceProof(){
+      const button=document.getElementById("binanceSubmit"),paymentId=button.dataset.paymentId,proofText=document.getElementById("binanceProofText").value.trim();
+      if(!paymentId||!proofText){document.getElementById("binanceStatus").textContent="Enter the Binance transaction ID or payment reference.";return;}
+      button.disabled=true;
+      try{
+        const r=await fetch("/api/membership/binance/submit-proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({paymentId:Number(paymentId),proofText})});
+        const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to submit payment details.");
+        document.getElementById("binanceStatus").textContent=d.message;button.textContent="Submitted — awaiting verification";
+      }catch(e){document.getElementById("binanceStatus").textContent=e.message||"Unable to submit payment details.";}
+      finally{button.disabled=false;}
+    }
+    function closeBinanceModal(){
+      if(checkoutInProgress)return;
+      const modal=document.getElementById("binanceModal");modal.hidden=true;modal.setAttribute("aria-hidden","true");document.body.classList.remove("mpesa-modal-open");
     }
 
     async function startPayPalCheckout() {
