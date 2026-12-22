@@ -7,9 +7,9 @@ async function createRegisteredAccount(client, account) {
 
     const result = await client.query(
       `INSERT INTO users
-       (full_name, email, phone, country, password_hash, role, approval_status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, full_name, email, country, role, approval_status`,
+       (full_name, email, phone, country, password_hash, role, approval_status, profile_photo)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, full_name, email, country, role, approval_status, profile_photo`,
       [
         account.name,
         account.email,
@@ -17,7 +17,8 @@ async function createRegisteredAccount(client, account) {
         account.country,
         account.passwordHash,
         account.role,
-        approvalStatus
+        approvalStatus,
+        account.profilePhoto || null
       ]
     );
     const user = result.rows[0];
@@ -55,9 +56,9 @@ async function createRegisteredAccount(client, account) {
     } else {
       await client.query(
         `INSERT INTO learner_profiles
-         (user_id, languages_wanted)
-         VALUES ($1, $2)`,
-        [user.id, account.languages]
+         (user_id, languages_wanted, bio)
+         VALUES ($1, $2, $3)`,
+        [user.id, account.languages, account.bio || ""]
       );
     }
 
