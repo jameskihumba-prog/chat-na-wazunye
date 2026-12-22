@@ -3831,7 +3831,7 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
     client.release();
   }
 }
-app.get("/api/admin/manual-mpesa/:id/proof",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("SELECT manual_receipt_number,manual_proof_text,manual_proof_image FROM membership_payments WHERE id=$1 AND payment_provider='mpesa_manual'",[id]);if(!r.rows.length)return res.status(404).json({error:"Payment not found."});res.json({proof:r.rows[0]});}catch(e){res.status(500).json({error:"Unable to load payment proof."});}});
+app.get("/api/admin/manual-mpesa/:id/proof",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("SELECT manual_receipt_number,manual_proof_text,manual_proof_image FROM membership_payments WHERE id=$1 AND payment_provider IN ('mpesa_manual','binance_pay_manual')",[id]);if(!r.rows.length)return res.status(404).json({error:"Payment not found."});res.json({proof:r.rows[0]});}catch(e){res.status(500).json({error:"Unable to load payment proof."});}});
 app.post("/api/admin/manual-mpesa/:id/verify",adminRoutes.requireAdmin,async(req,res)=>{
  const id=validId(req.params.id),receipt=cleanText(req.body&&req.body.receiptNumber,40).toUpperCase();
  if(!id)return res.status(400).json({error:"Invalid payment."});
