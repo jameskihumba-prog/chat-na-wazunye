@@ -916,6 +916,17 @@ app.post("/api/login", async (req, res) => {
     }
 
     const user = result.rows[0];
+    const expectedRole = cleanText(req.body.expectedRole, 20).toLowerCase();
+    if (expectedRole && !["tutor", "learner"].includes(expectedRole)) {
+      return res.status(400).json({ error: "Invalid account type. Please use the correct login page." });
+    }
+    if (expectedRole && user.role !== expectedRole) {
+      return res.status(403).json({
+        error: expectedRole === "learner"
+          ? "This email belongs to a teacher account. Please use the teacher login page."
+          : "This email belongs to a learner account. Please use the learner login page."
+      });
+    }
     const passwordMatches = await bcrypt.compare(
       password,
       user.password_hash
