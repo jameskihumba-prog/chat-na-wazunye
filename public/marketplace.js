@@ -81,9 +81,9 @@
   style.textContent = `
     #teach-earn-marketplace {
       width: 100%;
-      max-width: 1200px;
-      margin: 24px auto;
-      padding: 18px;
+      max-width: 1240px;
+      margin: 10px auto;
+      padding: 8px;
       box-sizing: border-box;
       font-family: Arial, sans-serif;
       color: #172033;
@@ -96,61 +96,62 @@
     .te-market-header {
       background: linear-gradient(135deg, #102a43, #176b55);
       color: white;
-      padding: 26px;
-      border-radius: 16px;
-      margin-bottom: 20px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      margin-bottom: 9px;
     }
 
     .te-market-header h2 {
-      margin: 0 0 9px;
-      font-size: 26px;
+      margin: 0 0 3px;
+      font-size: 19px;
     }
 
     .te-market-header p {
       margin: 0;
-      line-height: 1.6;
+      line-height: 1.35;
+      font-size: 11px;
     }
 
     .te-filters {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 22px;
-      padding: 16px;
+      grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 9px;
+      padding: 8px;
       background: #f5f7fa;
       border-radius: 12px;
     }
 
     .te-filters label {
       display: block;
-      font-size: 13px;
+      font-size: 10px;
       font-weight: bold;
-      margin-bottom: 6px;
+      margin-bottom: 3px;
     }
 
     .te-filters input,
     .te-filters select {
       width: 100%;
       min-width: 0;
-      padding: 12px;
+      padding: 7px 8px;
       border: 1px solid #ccd3dc;
-      border-radius: 8px;
+      border-radius: 6px;
       background: white;
-      font-size: 14px;
+      font-size: 11px;
     }
 
     .te-profile-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
     }
 
     .te-profile-card {
       border: 1px solid #e1e7ee;
-      border-radius: 13px;
+      border-radius: 9px;
       overflow: hidden;
       background: white;
-      box-shadow: 0 3px 12px rgba(0,0,0,.05);
+      box-shadow: 0 2px 7px rgba(0,0,0,.045);
       cursor: pointer;
       transition: transform .18s, box-shadow .18s;
       min-width: 0;
@@ -176,27 +177,40 @@
     }
 
     .te-profile-content {
-      padding: 13px;
+      padding: 7px;
+    }
+
+    .te-latest-badge {
+      display: inline-block;
+      margin: 0 0 4px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #fff0c7;
+      color: #76500b;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: .35px;
+      vertical-align: middle;
     }
 
     .te-profile-content h3 {
-      margin: 0 0 9px;
-      font-size: 17px;
+      margin: 0 0 4px;
+      font-size: 12px;
       color: #172033;
       overflow-wrap: anywhere;
     }
 
     .te-profile-content p {
-      font-size: 13px;
+      font-size: 10px;
       color: #475569;
-      line-height: 1.45;
-      margin: 6px 0;
+      line-height: 1.3;
+      margin: 3px 0;
       overflow-wrap: anywhere;
     }
 
     .te-budget {
       color: #176b55 !important;
-      font-size: 15px !important;
+      font-size: 11px !important;
       font-weight: bold;
     }
 
@@ -212,28 +226,28 @@
     }
 
     .te-market-status {
-      margin: 15px 0;
+      margin: 6px 0;
       color: #64748b;
-      font-size: 14px;
+      font-size: 10px;
       line-height: 1.5;
     }
 
     .te-see-more-wrap {
       display: flex;
       justify-content: center;
-      margin: 18px 0 8px;
+      margin: 9px 0 5px;
     }
 
     .te-see-more-button {
       border: 0;
       border-radius: 9px;
-      padding: 12px 26px;
+      padding: 8px 16px;
       background: #176b55;
       color: #fff;
-      font-size: 15px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      min-width: 180px;
+      min-width: 140px;
     }
 
     .te-see-more-button:hover {
@@ -253,8 +267,8 @@
 
     .te-empty {
       background: #f5f7fa;
-      padding: 20px;
-      border-radius: 10px;
+      padding: 12px;
+      border-radius: 8px;
       color: #64748b;
       line-height: 1.5;
       grid-column: 1 / -1;
@@ -373,13 +387,13 @@
 
       .te-filters {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
-        padding: 12px;
+        gap: 5px;
+        padding: 7px;
       }
 
       .te-profile-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
       }
 
       .te-profile-card img {
@@ -387,23 +401,23 @@
       }
 
       .te-profile-content {
-        padding: 9px;
+        padding: 6px;
       }
 
       .te-profile-content h3 {
-        font-size: 14px;
+        font-size: 11px;
       }
 
       .te-profile-content p {
-        font-size: 12px;
+        font-size: 9px;
       }
 
       .te-market-header {
-        padding: 19px;
+        padding: 10px 12px;
       }
 
       .te-market-header h2 {
-        font-size: 22px;
+        font-size: 16px;
       }
     }
 
@@ -412,23 +426,23 @@
     @media (max-width: 430px) {
       .te-profile-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 6px;
       }
 
       .te-profile-card img {
-        height: 100px;
+        height: 78px;
       }
 
       .te-profile-content {
-        padding: 8px;
+        padding: 6px;
       }
 
       .te-profile-content h3 {
-        font-size: 13px;
+        font-size: 10px;
       }
 
       .te-profile-content p {
-        font-size: 11px;
+        font-size: 9px;
       }
 
       .te-card-hint {
@@ -512,8 +526,8 @@
     @media(max-width:430px) {
       .te-profile-card .te-profile-avatar,
       .te-profile-card img.te-profile-avatar {
-        width: 78px; height: 78px; min-width: 78px;
-        margin-top: 12px;
+        width: 58px; height: 58px; min-width: 58px;
+        margin-top: 8px;
       }
     }
   `;
@@ -912,6 +926,12 @@
 
     const content = element("div", "te-profile-content");
 
+    if (profile.is_latest === true) {
+      const latestBadge = element("span", "te-latest-badge", "LATEST");
+      latestBadge.setAttribute("aria-label", "Recently registered real learner");
+      content.appendChild(latestBadge);
+    }
+
     content.appendChild(
       element(
         "h3",
@@ -1215,6 +1235,10 @@
           return new Date(a.created_at || 0).getTime() -
             new Date(b.created_at || 0).getTime();
         });
+        // Highlight the newest genuine learner registration.
+        if (newestRegisteredLast.length) {
+          newestRegisteredLast[newestRegisteredLast.length - 1].is_latest = true;
+        }
 
         // Keep priority-language groups first among the existing profiles.
         existingProfiles.sort(function (a, b) {
