@@ -10,7 +10,7 @@ function requireAdmin(req, res, next) {
   if (!allowed.length) return res.status(503).json({ error: "Admin access is not configured. Set ADMIN_EMAILS in Render." });
   if (req.session && req.session.adminImpersonation) {
     if (req.path === "/stop-impersonation" && req.session.adminActor && allowed.includes(String(req.session.adminActor.email || "").toLowerCase())) return next();
-    return res.status(403).json({ error: "Administrator controls are disabled while viewing a learner account. Return to admin first." });
+    return res.status(403).json({ error: "Administrator controls are disabled while viewing another account. Return to admin first." });
   }
   if (!req.session || !req.session.user) return res.status(401).json({ error: "Please log in first.", redirectTo: "/login.html" });
   const email = String(req.session.user.email || "").trim().toLowerCase();
@@ -452,6 +452,85 @@ router.put("/users/:id/learner-profile", async (req, res) => {
     try { await client.query("ROLLBACK"); } catch (_) {}
     console.error("Admin learner profile update:", error.message);
     return res.status(500).json({ error: "Unable to save learner profile." });
+  } finally {
+    client.release();
+  }
+});
+
+router.get("/users/:id/teacher-profile", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid teacher account." });
+  try {
+    const result = await pool.query(`SELECT u.id,u.full_name,u.email,u.phone,u.country,u.profile_photo,u.teacher_code,
+      COALESCE(tp.languages,ARRAY[]::text[]) AS languages,tp.hourly_rate,
+      COALESCE(tp.profile_description,'') AS profile_description,
+      COALESCE(tp.teaching_experience,'') AS teaching_experience,
+      COALESCE(tp.availability,'') AS availability,
+      COALESCE(tp.availability_options,ARRAY[]::text[]) AS availability_options
+      FROM users u LEFT JOIN tutor_profiles tp ON tp.user_id=u.id
+      WHERE u.id=$1 AND u.role='tutor'`, [id]);
+    if (!result.rows.length) return res.status(404).json({ error: "Teacher account not found." });
+    res.set("Cache-Control", "no-store");
+    return res.json({ profile: result.rows[0] });
+  } catch (error) {
+    console.error("Admin teacher profile:", error.message);
+    return res.status(500).json({ error: "Unable to load teacher profile." });
+  }
+});
+
+router.put("/users/:id/teacher-profile", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid teacher account." });
+  const clean = (value, max) => String(value || "").trim().slice(0, max);
+  const fullName = clean(req.body && req.body.fullName, 150);
+  const phone = clean(req.body && req.body.phone, 30);
+  const country = clean(req.body && req.body.country, 100);
+  const description = clean(req.body && req.body.description, 3000);
+  const experience = clean(req.body && req.body.experience, 2000);
+  const availability = clean(req.body && req.body.availability, 1000);
+  const languages = Array.isArray(req.body && req.body.languages)
+    ? [...new Set(req.body.languages.map(value => clean(value, 50)).filter(Boolean))].slice(0, 20) : [];
+  const availabilityOptions = Array.isArray(req.body && req.body.availabilityOptions)
+    ? [...new Set(req.body.availabilityOptions.map(value => clean(value, 80)).filter(Boolean))].slice(0, 20) : [];
+  const rawRate = req.body && req.body.hourlyRate;
+  const hourlyRate = rawRate === "" || rawRate === null || rawRate === undefined ? null : Number(rawRate);
+  const photo = req.body && req.body.profilePhoto;
+  if (!fullName || !phone || !country || !languages.length) {
+    return res.status(400).json({ error: "Enter the teacher's name, phone, country of origin and at least one language taught." });
+  }
+  if (hourlyRate !== null && (!Number.isFinite(hourlyRate) || hourlyRate < 0 || hourlyRate > 100000)) {
+    return res.status(400).json({ error: "Enter a valid hourly rate of 0 or more." });
+  }
+  if (photo !== undefined && photo !== null && photo !== "" &&
+      (typeof photo !== "string" || photo.length > 1100000 ||
+       !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photo))) {
+    return res.status(400).json({ error: "Choose a JPG, PNG or WebP image smaller than 800 KB." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(`UPDATE users SET full_name=$1,phone=$2,country=$3,
+      profile_photo=CASE WHEN $4::boolean THEN $5 ELSE profile_photo END
+      WHERE id=$6 AND role='tutor' RETURNING id,full_name`,
+      [fullName, phone, country, photo !== undefined, photo || null, id]);
+    if (!updated.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Teacher account not found." });
+    }
+    await client.query(`INSERT INTO tutor_profiles
+      (user_id,languages,hourly_rate,profile_description,teaching_experience,availability,availability_options)
+      VALUES($1,$2,$3,$4,$5,$6,$7)
+      ON CONFLICT(user_id) DO UPDATE SET languages=EXCLUDED.languages,hourly_rate=EXCLUDED.hourly_rate,
+      profile_description=EXCLUDED.profile_description,teaching_experience=EXCLUDED.teaching_experience,
+      availability=EXCLUDED.availability,availability_options=EXCLUDED.availability_options`,
+      [id,languages,hourlyRate,description,experience,availability,availabilityOptions]);
+    await client.query("COMMIT");
+    console.warn("[ADMIN TEACHER PROFILE UPDATE]", JSON.stringify({ admin:req.session.user.email, teacherId:id, at:new Date().toISOString() }));
+    return res.json({ message: "Teacher profile updated successfully." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (_) {}
+    console.error("Admin teacher profile update:", error.message);
+    return res.status(500).json({ error: "Unable to save teacher profile." });
   } finally {
     client.release();
   }
