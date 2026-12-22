@@ -335,6 +335,67 @@ router.get("/users", async (req, res) => {
   }
 });
 
+router.get("/users/:id/learner-profile", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid learner account." });
+  try {
+    const result = await pool.query(`SELECT u.id,u.full_name,u.email,u.phone,u.country,u.profile_photo,
+      COALESCE(lp.languages_wanted,ARRAY[]::text[]) AS languages_wanted,COALESCE(lp.bio,'') AS bio
+      FROM users u LEFT JOIN learner_profiles lp ON lp.user_id=u.id
+      WHERE u.id=$1 AND u.role='learner'`, [id]);
+    if (!result.rows.length) return res.status(404).json({ error: "Learner account not found." });
+    res.set("Cache-Control", "no-store");
+    return res.json({ profile: result.rows[0] });
+  } catch (error) {
+    console.error("Admin learner profile:", error.message);
+    return res.status(500).json({ error: "Unable to load learner profile." });
+  }
+});
+
+router.put("/users/:id/learner-profile", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid learner account." });
+  const clean = (value, max) => String(value || "").trim().slice(0, max);
+  const fullName = clean(req.body && req.body.fullName, 150);
+  const phone = clean(req.body && req.body.phone, 30);
+  const country = clean(req.body && req.body.country, 100);
+  const bio = clean(req.body && req.body.bio, 2000);
+  const languages = Array.isArray(req.body && req.body.languages)
+    ? [...new Set(req.body.languages.map(value => clean(value, 50)).filter(Boolean))].slice(0, 20) : [];
+  const photo = req.body && req.body.profilePhoto;
+  if (!fullName || !phone || !country || !bio || !languages.length) {
+    return res.status(400).json({ error: "Complete all required learner profile fields." });
+  }
+  if (photo !== undefined && photo !== null && photo !== "" &&
+      (typeof photo !== "string" || photo.length > 1100000 ||
+       !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photo))) {
+    return res.status(400).json({ error: "Choose a JPG, PNG or WebP image smaller than 800 KB." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(`UPDATE users SET full_name=$1,phone=$2,country=$3,
+      profile_photo=CASE WHEN $4::boolean THEN $5 ELSE profile_photo END
+      WHERE id=$6 AND role='learner' RETURNING id,full_name`,
+      [fullName, phone, country, photo !== undefined, photo || null, id]);
+    if (!updated.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Learner account not found." });
+    }
+    await client.query(`INSERT INTO learner_profiles(user_id,languages_wanted,bio)
+      VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE
+      SET languages_wanted=EXCLUDED.languages_wanted,bio=EXCLUDED.bio`, [id, languages, bio]);
+    await client.query("COMMIT");
+    return res.json({ message: "Learner profile updated successfully." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (_) {}
+    console.error("Admin learner profile update:", error.message);
+    return res.status(500).json({ error: "Unable to save learner profile." });
+  } finally {
+    client.release();
+  }
+});
+
 router.put("/users/:id/teacher-code", async (req, res) => {
   const id = Number(req.params.id);
   const teacherCode = String(req.body && req.body.teacherCode || "").trim().toUpperCase();
