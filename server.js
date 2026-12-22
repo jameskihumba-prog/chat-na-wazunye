@@ -123,6 +123,7 @@ app.use((req, res, next) => {
   const requestedPath = String(req.path || "/").toLowerCase();
   const learnerPages = new Set([
     "/dashboard.html",
+    "/tutors.html",
     "/learning-library.html",
     "/classroom.html"
   ]);
