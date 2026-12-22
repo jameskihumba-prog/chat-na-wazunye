@@ -254,6 +254,32 @@ function renderTable(view,data){
         editProfile.style.margin="0 6px 6px 0";
         editProfile.addEventListener("click",()=>{location.href="/admin-learner-profile.html?id="+encodeURIComponent(row.id)});
         td.append(editProfile);
+        const openAccount=document.createElement("button");
+        openAccount.type="button";
+        openAccount.textContent="👁 Open learner account";
+        openAccount.style.background="#06452f";
+        openAccount.style.margin="0 6px 6px 0";
+        openAccount.addEventListener("click",async()=>{
+          if(!confirm("Open this learner's account in support-view mode? You will temporarily leave the admin dashboard. Use the banner to return to admin."))return;
+          openAccount.disabled=true;
+          try{const result=await api("users/"+encodeURIComponent(row.id)+"/impersonate",{method:"POST",body:JSON.stringify({})});location.href=result.redirectTo||"/dashboard.html";}
+          catch(error){alert(error.message);openAccount.disabled=false;}
+        });
+        td.append(openAccount);
+        const resetPassword=document.createElement("button");
+        resetPassword.type="button";
+        resetPassword.textContent="🔑 Set new password";
+        resetPassword.style.margin="0 6px 6px 0";
+        resetPassword.addEventListener("click",async()=>{
+          const value=prompt("Set a NEW password for "+(row.email||"this learner")+" (minimum 12 characters, uppercase, lowercase and a number). The current password cannot be viewed.");
+          if(value===null)return;
+          if(!confirm("Save this new password? The learner's existing password will stop working."))return;
+          resetPassword.disabled=true;
+          try{const result=await api("users/"+encodeURIComponent(row.id)+"/reset-password",{method:"POST",body:JSON.stringify({newPassword:value})});alert(result.message);}
+          catch(error){alert(error.message);}
+          finally{resetPassword.disabled=false;}
+        });
+        td.append(resetPassword);
       }
       if(row.role==="tutor"){
         const codeButton=document.createElement("button");
