@@ -1,5 +1,5 @@
 import { httpServerHandler } from "cloudflare:node";
-import serverModule from "./server.js";
+import * as serverModule from "./server.js";
 let handlerPromise;
 
 async function getHttpHandler(env) {
@@ -29,7 +29,9 @@ async function getHttpHandler(env) {
       }
       globalThis.__TE_ASSETS = env.ASSETS;
 
-      const { app, initializeServer } = serverModule;
+      const app = serverModule.app || serverModule.default?.app;
+      const initializeServer = serverModule.initializeServer || serverModule.default?.initializeServer;
+      if (!app || typeof initializeServer !== "function") throw new Error("Express backend exports were not loaded.");
       await initializeServer();
       const server = app.listen(3000);
       return httpServerHandler(server);
