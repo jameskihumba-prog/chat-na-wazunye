@@ -226,7 +226,9 @@ app.get("/admin.html", (req, res, next) => {
 
 // Privacy-conscious first-party analytics. Uses a random, HttpOnly visitor ID;
 // it does not store IP addresses, names, email addresses, or payment information.
-const analyticsSchemaReady = pool.query(
+let analyticsSchemaReady;
+function ensureAnalyticsSchema() {
+  if (!analyticsSchemaReady) analyticsSchemaReady = pool.query(
   "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
   "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
   "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
@@ -241,6 +243,8 @@ const analyticsSchemaReady = pool.query(
   console.error("Website analytics schema setup:", err.message);
   return false;
 });
+  return analyticsSchemaReady;
+}
 
 app.use(async (req, res, next) => {
   const pathName = String(req.path || "");
@@ -248,7 +252,7 @@ app.use(async (req, res, next) => {
       (pathName.includes(".") && !/\.html$/i.test(pathName)) ||
       ["/favicon.ico", "/robots.txt"].includes(pathName)) return next();
   try {
-    if (!await analyticsSchemaReady) return next();
+    if (!await ensureAnalyticsSchema()) return next();
     const cookieHeader = String(req.headers.cookie || "");
     const match = cookieHeader.match(/(?:^|;\s*)te_vid=([^;]+)/);
     let visitorId = "";
