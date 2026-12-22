@@ -7,14 +7,15 @@ async function createRegisteredAccount(client, account) {
 
     const result = await client.query(
       `INSERT INTO users
-       (full_name, email, phone, country, password_hash, role, approval_status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, full_name, email, country, role, approval_status`,
+       (full_name, email, phone, country, county, password_hash, role, approval_status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, full_name, email, country, county, role, approval_status`,
       [
         account.name,
         account.email,
         account.phone,
         account.country,
+        account.county,
         account.passwordHash,
         account.role,
         approvalStatus
