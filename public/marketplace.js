@@ -808,7 +808,7 @@
     const modalAvatar = profile.photo_url
       ? document.createElement("img")
       : element("div", "te-modal-avatar-fallback", (String(profile.full_name || "L").trim().charAt(0) || "L").toUpperCase());
-    modalAvatar.className = "te-modal-photo";
+    modalAvatar.classList.add("te-modal-photo");
     if (profile.photo_url) {
       modalAvatar.src = profile.photo_url;
       modalAvatar.alt = (profile.full_name || "Learner") + " profile photo";
