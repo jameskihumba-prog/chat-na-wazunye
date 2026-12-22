@@ -943,7 +943,15 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
           ?"🌟 Unlock your full teaching potential on Teach & Earn! Choose a package to activate your classroom, start lessons, and enjoy the full teaching features. Select a package to get started."
           :"⏳ Your teacher needs to select and activate a Teach & Earn package before this class and chatroom can begin. You will be able to chat here once the teacher is ready.";
         if(currentUserRole==="tutor"){
-          const packageLink=document.createElement("a");packageLink.href="/packages.html";packageLink.className="button primary";packageLink.textContent="Choose a Package";packageLink.style.display="inline-flex";packageLink.style.marginTop="10px";chatLock.appendChild(document.createElement("br"));chatLock.appendChild(packageLink);
+          const packageLink=document.createElement("a");
+          packageLink.href="/packages.html";
+          packageLink.className="button primary";
+          packageLink.textContent="⚡ Activate Package Now";
+          packageLink.setAttribute("role","button");
+          packageLink.setAttribute("aria-label","Activate a Teach & Earn package");
+          packageLink.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:13px 22px;min-height:48px;background:#087b50;color:#fff;border:2px solid #e7b64b;border-radius:12px;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer;";
+          chatLock.appendChild(document.createElement("br"));
+          chatLock.appendChild(packageLink);
         }
         startLessonButton.style.display="none";
         input.disabled=true;sendButton.disabled=true;input.placeholder="Chat unlocks when the teacher activates a package…";
