@@ -567,7 +567,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     classTimer.classList.toggle("is-finished",remaining<=0);
     classTimer.setAttribute("aria-label",remaining>0?"One-hour class timer: "+minutes+" minutes "+seconds+" seconds remaining":"One-hour class time has ended");
     if(remaining<=0&&classTimerInterval){clearInterval(classTimerInterval);classTimerInterval=null;}
-    const confirmButton=document.getElementById("confirmCompletionButton");if(confirmButton)confirmButton.disabled=remaining>0;
+    const confirmButton=document.getElementById("confirmCompletionButton");if(confirmButton&&!confirmButton.dataset.confirmed)confirmButton.disabled=remaining>0;\n    if(remaining<=0&&!document.getElementById("classStatus").textContent.includes("COMPLETED"))document.getElementById("classStatus").textContent="60 MINUTES COMPLETE — AWAITING CONFIRMATION";
   }
   function startClassTimer(startAt){
     const parsed=Date.parse(startAt||"");
@@ -977,7 +977,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       if(room.class_started_at)startClassTimer(room.class_started_at);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
       if(completionPanel){completionPanel.hidden=!room.class_started_at;completionText.textContent=room.class_completed_at?"Both teacher and learner have confirmed. This lesson is completed.":(currentUserRole==="tutor"?(teacherDone?"You confirmed. Waiting for the learner to confirm.":(learnerDone?"The learner confirmed. Please confirm completion too.":"After 60 minutes, confirm that the lesson is complete.")):(learnerDone?"You confirmed. Waiting for the teacher to confirm.":(teacherDone?"Your teacher confirmed. Please confirm completion too.":"After 60 minutes, confirm that the lesson is complete.")));}
-      if(confirmCompletionButton){const alreadyConfirmed=currentUserRole==="tutor"?teacherDone:learnerDone;confirmCompletionButton.disabled=alreadyConfirmed||!!room.class_completed_at;confirmCompletionButton.textContent=room.class_completed_at?"Lesson Completed":(alreadyConfirmed?"Confirmation Saved":"Confirm Completion");}
+      if(confirmCompletionButton){const alreadyConfirmed=currentUserRole==="tutor"?teacherDone:learnerDone;confirmCompletionButton.disabled=alreadyConfirmed||!!room.class_completed_at||(Date.now()-Date.parse(room.class_started_at||"")<60*60*1000);confirmCompletionButton.textContent=room.class_completed_at?"Lesson Completed":(alreadyConfirmed?"Confirmation Saved":"Confirm Completion");confirmCompletionButton.dataset.confirmed=alreadyConfirmed||!!room.class_completed_at?"true":"";}
       startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
       document.getElementById("roomNote").textContent=room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.";
       input.disabled=!room.class_started_at||classTimerPaused;
