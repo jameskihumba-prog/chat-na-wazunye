@@ -20,7 +20,7 @@
     #status{color:var(--muted);margin:12px 2px}
     .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
     .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:0 3px 12px #0f172a0a}
-    .card h2{font-size:18px;margin:0 0 8px}.meta{color:var(--muted);font-size:13px;margin:6px 0}
+    .card h2{font-size:18px;margin:0 0 8px}.tutor-photo{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #e2eee7;display:block;margin:0 0 10px}.tutor-photo-fallback{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:#e7f3eb;color:#087b50;font-size:27px;font-weight:900;margin:0 0 10px}.meta{color:var(--muted);font-size:13px;margin:6px 0}
     .language-match{display:inline-flex;align-items:center;gap:7px;margin:0 0 10px;padding:6px 10px;border-radius:999px;background:#e8f7ee;color:#12633a;font-size:12px;font-weight:700}
     .language-match-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px #bbf7d0;flex:none}
     .language-no-match{display:inline-block;margin:0 0 10px;color:#64748b;font-size:12px}
@@ -82,6 +82,10 @@ function addText(parent,tag,className,value){
   parent.appendChild(node);
   return node;
 }
+function makeTutorFallback(name){
+  const avatar=document.createElement("div");avatar.className="tutor-photo-fallback";
+  avatar.setAttribute("aria-hidden","true");avatar.textContent=(String(name||"T").trim().charAt(0)||"T").toUpperCase();return avatar;
+}
 function render(tutors){
   grid.replaceChildren();
   if(!tutors.length){
@@ -91,7 +95,16 @@ function render(tutors){
   tutors.forEach(tutor=>{
     const card=document.createElement("article");
     card.className="card";
-    addText(card,"h2","",tutor.full_name);
+    const identity=document.createElement("div");
+    identity.className="tutor-identity";
+    if(tutor.profile_photo){
+      const photo=document.createElement("img");
+      photo.className="tutor-photo";photo.src=tutor.profile_photo;photo.alt=(tutor.full_name||"Teacher")+" profile photo";photo.loading="lazy";
+      photo.onerror=()=>{photo.replaceWith(makeTutorFallback(tutor.full_name));};
+      identity.appendChild(photo);
+    }else identity.appendChild(makeTutorFallback(tutor.full_name));
+    addText(identity,"h2","",tutor.full_name);
+    card.appendChild(identity);
     const matchingLanguages=Array.isArray(tutor.matching_languages)?tutor.matching_languages:[];
     if(matchingLanguages.length){
       const matchBadge=document.createElement("div");

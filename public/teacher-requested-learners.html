@@ -24,7 +24,7 @@ h2{font-size:17px;color:var(--dark);margin:0}
 .count{border-radius:20px;background:#e5f5eb;color:#17633a;padding:5px 10px;font-size:11px;font-weight:900}
 .list{display:grid;gap:10px;margin-top:14px}
 .learner{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#fbfefc}
-.avatar{width:45px;height:45px;flex:0 0 45px;border-radius:50%;display:grid;place-items:center;background:#e4f4eb;color:#087b50;font-size:20px;font-weight:900}
+.avatar{width:45px;height:45px;flex:0 0 45px;border-radius:50%;display:grid;place-items:center;background:#e4f4eb;color:#087b50;font-size:20px;font-weight:900;object-fit:cover}
 .info{min-width:0;flex:1}
 .name{font-size:14px;font-weight:900;color:var(--dark);overflow-wrap:anywhere}
 .meta{font-size:11px;color:var(--muted);margin-top:3px}
@@ -62,8 +62,9 @@ h2{font-size:17px;color:var(--dark);margin:0}
    if(!requests.length){root.appendChild(el("div","empty","No accepted learner requests yet. When you accept a learner’s request, it will appear here so you can open the private chatroom."));return;}
    requests.forEach(request=>{
     const card=el("article","learner");
-    const avatar=el("div","avatar",(request.learner_name||"L").trim().charAt(0).toUpperCase());
-    avatar.setAttribute("aria-hidden","true");
+    const avatar=request.learner_profile_photo?el("img","avatar"):el("div","avatar",(request.learner_name||"L").trim().charAt(0).toUpperCase());
+    if(request.learner_profile_photo){avatar.src=request.learner_profile_photo;avatar.alt=(request.learner_name||"Learner")+" profile photo";avatar.loading="lazy";avatar.onerror=()=>{avatar.replaceWith(el("div","avatar",(request.learner_name||"L").trim().charAt(0).toUpperCase()));};}
+    else avatar.setAttribute("aria-hidden","true");
     const info=el("div","info");
     info.appendChild(el("div","name",request.learner_name||"Learner"));
     info.appendChild(el("div","meta",[request.language||"Lesson request",request.updated_at?"Accepted "+new Date(request.updated_at).toLocaleDateString():"Accepted"].join(" · ")));
