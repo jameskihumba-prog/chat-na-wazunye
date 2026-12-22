@@ -55,7 +55,20 @@
       const name = document.createElement("strong");
       name.textContent = displayName;
 
-      bar.append(label, name);
+      const avatar = document.createElement("img");
+      avatar.alt = "";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.style.cssText = "width:34px;height:34px;border-radius:50%;object-fit:cover;flex:0 0 34px;border:2px solid #e7b64b;background:#e8f3ec";
+      try {
+        const profileResponse = await fetch("/api/profile/basic", { credentials:"same-origin", cache:"no-store", headers:{"Accept":"application/json"} });
+        if (profileResponse.ok) {
+          const profileData = await profileResponse.json();
+          const photo = profileData && profileData.profile && profileData.profile.profile_photo;
+          if (photo) { avatar.src = photo; avatar.onerror = () => avatar.remove(); }
+          else avatar.remove();
+        } else avatar.remove();
+      } catch (_) { avatar.remove(); }
+      bar.append(label, avatar, name);
 
       const bodyStyle = window.getComputedStyle(document.body);
       if (bodyStyle.display === "flex") {
