@@ -460,6 +460,7 @@ router.put("/users/:id/learner-profile", async (req, res) => {
   const phone = clean(req.body && req.body.phone, 30);
   const country = clean(req.body && req.body.country, 100);
   const bio = clean(req.body && req.body.bio, 2000);
+  const intendedBudgetUsd = Number(req.body && req.body.intendedBudgetUsd);
   const languages = Array.isArray(req.body && req.body.languages)
     ? [...new Set(req.body.languages.map(value => clean(value, 50)).filter(Boolean))].slice(0, 20) : [];
   const photo = req.body && req.body.profilePhoto;
@@ -482,9 +483,9 @@ router.put("/users/:id/learner-profile", async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Learner account not found." });
     }
-    await client.query(`INSERT INTO learner_profiles(user_id,languages_wanted,bio)
-      VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE
-      SET languages_wanted=EXCLUDED.languages_wanted,bio=EXCLUDED.bio`, [id, languages, bio]);
+    await client.query(`INSERT INTO learner_profiles(user_id,languages_wanted,bio,intended_budget_usd)
+      VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE
+      SET languages_wanted=EXCLUDED.languages_wanted,bio=EXCLUDED.bio,intended_budget_usd=EXCLUDED.intended_budget_usd`, [id, languages, bio, intendedBudgetUsd]);
     await client.query("COMMIT");
     return res.json({ message: "Learner profile updated successfully." });
   } catch (error) {
