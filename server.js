@@ -46,36 +46,39 @@ const AVAILABILITY_OPTIONS = [
 // BASIC CONFIGURATION
 // =====================================================
 
-if (!process.env.SESSION_SECRET) {
-  throw new Error("SESSION_SECRET is missing from environment variables.");
-}
-
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
-// Keep the original Teach & Earn hostname serving the public website.
-// Do not redirect it to the admin hostname; doing so would create a redirect loop.
-app.use(session({
-  name: "teachEarn.sid",
-  store: new PgSession({
-    pool,
-    tableName: "user_sessions",
-    createTableIfMissing: true,
-    ttl: 7 * 24 * 60 * 60,
-    pruneSessionInterval: process.env.CLOUDFLARE_WORKERS === "1" ? false : 15 * 60
-  }),
-  secret: process.env.SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  rolling: true,
-  cookie: {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_LIFETIME
+// Build the session middleware lazily so Cloudflare Worker secrets can be
+// injected from request bindings before the first request is handled.
+let sessionMiddleware;
+app.use((req, res, next) => {
+  if (!sessionMiddleware) {
+    if (!process.env.SESSION_SECRET) return next(new Error("SESSION_SECRET is missing from environment variables."));
+    sessionMiddleware = session({
+      name: "teachEarn.sid",
+      store: new PgSession({
+        pool,
+        tableName: "user_sessions",
+        createTableIfMissing: true,
+        ttl: 7 * 24 * 60 * 60,
+        pruneSessionInterval: process.env.CLOUDFLARE_WORKERS === "1" ? false : 15 * 60
+      }),
+      secret: process.env.SESSION_SECRET,
+      resave: false,
+      saveUninitialized: false,
+      rolling: true,
+      cookie: {
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: SESSION_LIFETIME
+      }
+    });
   }
-}));
+  return sessionMiddleware(req, res, next);
+});
 
 // Bind each authenticated session to a random, HttpOnly browser cookie.
 // A copied URL never carries this cookie; a different browser must authenticate.
