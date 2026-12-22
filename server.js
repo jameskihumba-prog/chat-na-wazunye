@@ -1376,6 +1376,7 @@ app.get("/api/tutor/profile", requireTutor, async (req, res) => {
          u.id,
          u.full_name,
          u.country,
+         u.profile_photo,
          tp.languages,
          tp.hourly_rate,
          tp.profile_description,
@@ -1551,7 +1552,13 @@ app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) =>
            AND (NOT p.outline_required OR p.teacher_outline_available = FALSE OR
              (p.teacher_outline_available = TRUE AND LENGTH(TRIM(COALESCE(p.course_outline, ''))) > 0))
            AND (NOT p.schedule_required OR p.teacher_schedule_available IS NOT NULL)
-           THEN NULL ELSE u.country END AS learner_country
+           THEN NULL ELSE u.country END AS learner_country,
+         CASE WHEN r.class_started_at IS NULL AND p.lesson_request_id IS NOT NULL
+           AND (p.outline_required OR p.schedule_required)
+           AND (NOT p.outline_required OR p.teacher_outline_available = FALSE OR
+             (p.teacher_outline_available = TRUE AND LENGTH(TRIM(COALESCE(p.course_outline, ''))) > 0))
+           AND (NOT p.schedule_required OR p.teacher_schedule_available IS NOT NULL)
+           THEN NULL ELSE u.profile_photo END AS learner_profile_photo
        FROM tutor_lesson_requests r
        JOIN users u ON u.id = r.learner_id
        LEFT JOIN lesson_preparation p ON p.lesson_request_id = r.id
@@ -2505,6 +2512,7 @@ app.get("/api/marketplace", async (req, res) => {
       `SELECT
          lr.id,
          u.full_name,
+         u.profile_photo AS photo_url,
          lr.subject,
          COALESCE(lr.country, u.country) AS country,
          lr.budget,
@@ -2884,7 +2892,10 @@ app.get("/api/saved-learners", requireActiveTutor, async (req, res) => {
            WHEN sl.request_type = 'real' THEN lr.currency
            ELSE d.currency
          END AS currency,
-         d.photo_url
+         CASE
+           WHEN sl.request_type = 'real' THEN u.profile_photo
+           ELSE d.photo_url
+         END AS photo_url
        FROM saved_learners sl
        LEFT JOIN learner_requests lr
          ON sl.real_request_id = lr.id
@@ -3037,6 +3048,7 @@ app.get("/api/matches", requireActiveTutor, async (req, res) => {
       `SELECT
          lr.id,
                   u.full_name,
+         u.profile_photo AS photo_url,
          lr.subject,
          COALESCE(lr.country,u.country) AS country,
          lr.budget,
