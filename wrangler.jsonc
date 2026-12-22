@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "teach-and-earn-cloudflare",
+  "main": "cloudflare-worker.mjs",
+  "compatibility_date": "2026-12-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "51b3d85407604fd0a61f93e20b81d3ab"
+    }
+  ],
+  "vars": {
+    "ADMIN_EMAILS": "jameskihumba@gmail.com"
+  }
+}
