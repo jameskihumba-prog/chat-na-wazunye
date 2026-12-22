@@ -2172,6 +2172,50 @@ app.patch("/api/classrooms/:requestId/course-outline", requireLogin, async (req,
   }
 });
 
+
+app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const userId = Number(req.session.user.id);
+  const role = String(req.session.user.role || "").toLowerCase();
+  if (!requestId || !["tutor", "learner"].includes(role)) return res.status(400).json({ error: "Invalid classroom completion request." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `SELECT id,tutor_id,learner_id,class_started_at,teacher_completed_at,learner_completed_at,class_completed_at
+       FROM tutor_lesson_requests WHERE id=$1 AND status='accepted'
+       AND ($2=tutor_id OR $2=learner_id) FOR UPDATE`,
+      [requestId,userId]
+    );
+    if (!result.rows.length) { await client.query("ROLLBACK"); return res.status(404).json({error:"Classroom not found."}); }
+    const room=result.rows[0];
+    if (!room.class_started_at) { await client.query("ROLLBACK"); return res.status(409).json({error:"The class has not started yet."}); }
+    const remaining=60*60*1000-(Date.now()-new Date(room.class_started_at).getTime());
+    if (remaining>0) { await client.query("ROLLBACK"); return res.status(409).json({error:"Please complete the full 60-minute lesson. About "+Math.ceil(remaining/60000)+" minute(s) remain."}); }
+    if (room.class_completed_at) { await client.query("COMMIT"); return res.json({completed:true,teacherConfirmed:true,learnerConfirmed:true,message:"Both participants have confirmed this lesson as completed."}); }
+    const column=role==="tutor"?"teacher_completed_at":"learner_completed_at";
+    await client.query(`UPDATE tutor_lesson_requests SET ${column}=COALESCE(${column},NOW()),updated_at=NOW() WHERE id=$1`,[requestId]);
+    const updated=await client.query(
+      `UPDATE tutor_lesson_requests
+       SET class_completed_at=CASE WHEN teacher_completed_at IS NOT NULL AND learner_completed_at IS NOT NULL THEN COALESCE(class_completed_at,NOW()) ELSE class_completed_at END,
+           updated_at=NOW() WHERE id=$1
+       RETURNING tutor_id,learner_id,teacher_completed_at,learner_completed_at,class_completed_at`,[requestId]);
+    const state=updated.rows[0],both=Boolean(state.class_completed_at),other=role==="tutor"?state.learner_id:state.tutor_id;
+    await client.query(
+      `INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,
+      [other,both?"Lesson completed by both participants":"Please confirm lesson completion",
+       both?"Both you and your class partner have confirmed this 60-minute lesson is completed.":"Your class partner has confirmed the lesson is complete. Please open the classroom and confirm completion too.",
+       both?"lesson_completed":"lesson_completion_confirmation",requestId]);
+    await client.query("COMMIT");
+    return res.json({completed:both,teacherConfirmed:Boolean(state.teacher_completed_at),learnerConfirmed:Boolean(state.learner_completed_at),
+      message:both?"Both participants have confirmed. This lesson is now completed.":"Your confirmation has been saved. The lesson will be completed when the other participant confirms."});
+  } catch(error) {
+    try { await client.query("ROLLBACK"); } catch (_) {}
+    console.error("Confirm lesson completion error:",error.message);
+    return res.status(500).json({error:"Unable to confirm lesson completion."});
+  } finally { client.release(); }
+});
+
 app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
   const userId = Number(req.session.user.id);
@@ -2184,6 +2228,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     // Opening a classroom never starts the lesson; the teacher must start it explicitly after package verification.
     const roomResult = await pool.query(
       `SELECT r.id, r.language, r.status, r.class_started_at,
+              r.teacher_completed_at, r.learner_completed_at, r.class_completed_at,
               t.full_name AS teacher_name, l.full_name AS learner_name,
               t.profile_photo AS teacher_profile_photo, l.profile_photo AS learner_profile_photo,
               r.tutor_id, r.learner_id,
