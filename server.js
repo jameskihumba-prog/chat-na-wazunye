@@ -4437,26 +4437,47 @@ async function sendWelcomeAnnouncementToExistingTeachers() {
   console.log("Teacher welcome announcements sent:", result.rowCount);
 }
 
-initDb()
-  .then(async () => {
-    await ensureMpesaColumns();
-    await ensurePayPalColumns();
-    await ensureSupportTables();
-    await sendWelcomeAnnouncementToExistingTeachers();
-    // Recover callbacks that arrived while the service was restarting.
-    setInterval(retryPendingMpesaCallbacks, 30000);
-    retryPendingMpesaCallbacks();
-    app.listen(port, () => {
-      console.log(
-        "Teach & Earn running on port " + port
-      );
+let appInitialization;
 
-      console.log(
-        "M-Pesa environment: " + DARAJA_ENV
-      );
+async function initializeApp() {
+  if (!appInitialization) {
+    appInitialization = (async () => {
+      await initDb();
+      await ensureMpesaColumns();
+      await ensurePayPalColumns();
+      await ensureSupportTables();
+      await sendWelcomeAnnouncementToExistingTeachers();
+      // Recover callbacks that arrived while the service was restarting.
+      retryPendingMpesaCallbacks();
+      return app;
+    })().catch(error => {
+      appInitialization = null;
+      throw error;
     });
-  })
-  .catch(error => {
-    console.error("Database initialization failed:", error);
-    process.exit(1);
-  });
+  }
+  return appInitialization;
+}
+
+module.exports = {
+  app,
+  initializeApp,
+  retryPendingMpesaCallbacks
+};
+
+// Render and local Node deployments retain the existing start command.
+// Cloudflare imports this module and calls initializeApp without opening a
+// listening socket inside the Worker isolate.
+if (require.main === module) {
+  initializeApp()
+    .then(() => {
+      setInterval(retryPendingMpesaCallbacks, 30000);
+      app.listen(port, () => {
+        console.log("Teach & Earn running on port " + port);
+        console.log("M-Pesa environment: " + DARAJA_ENV);
+      });
+    })
+    .catch(error => {
+      console.error("Database initialization failed:", error);
+      process.exit(1);
+    });
+}
