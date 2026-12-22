@@ -282,6 +282,14 @@ function renderTable(view,data){
         td.append(resetPassword);
       }
       if(row.role==="tutor"){
+        const editTeacherProfile=document.createElement("button");
+        editTeacherProfile.type="button";
+        editTeacherProfile.textContent="✏️ Edit teacher profile";
+        editTeacherProfile.style.background="#087b50";
+        editTeacherProfile.style.margin="0 6px 6px 0";
+        editTeacherProfile.addEventListener("click",()=>{location.href="/admin-teacher-profile.html?id="+encodeURIComponent(row.id)});
+        td.append(editTeacherProfile);
+
         const openTeacher=document.createElement("button");
         openTeacher.type="button";
         openTeacher.textContent="👁 Open teacher account";
