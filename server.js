@@ -2619,7 +2619,6 @@ app.get("/api/marketplace", async (req, res) => {
            WHERE wanted.language ILIKE '%' || $1 || '%'
          ))
          AND ($2::text IS NULL OR u.country ILIKE '%' || $2 || '%')
-         AND $3::numeric IS NULL AND $4::numeric IS NULL
        ORDER BY u.created_at DESC`,
       values
     );
