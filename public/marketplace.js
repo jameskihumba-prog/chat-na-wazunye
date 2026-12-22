@@ -1178,7 +1178,6 @@
 
       status.className = "te-market-status";
       status.textContent = "Updating language learners...";
-      showAllProfiles = false;
       seeMoreButton.hidden = true;
       grid.replaceChildren();
 
