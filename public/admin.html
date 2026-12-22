@@ -141,7 +141,7 @@ function renderTable(view,data){
   tableTitle.textContent=labels[view];
   if(addLearnerButton) addLearnerButton.hidden = view !== "learners";
   tableArea.replaceChildren();
-  let rows=view==="payments"?[...(data.lessonPayments||[]).map(x=>({...x,record_type:"Lesson payment"})),...(data.membershipPayments||[]).filter(x=>["mpesa_manual","binance_pay_manual"].includes(x.payment_provider)&&x.status==="pending"&&x.manual_submitted_at).map(x=>({...x,record_type:"Package payment"}))]:view==="pending-package-payments"?(data.membershipPayments||[]).map(x=>({...x,record_type:"Package payment"})):(data[view==="lesson-requests"||view==="learner-requests"?"requests":(["teachers","learners"].includes(view)?"users":view==="active-packages"?"memberships":view)]||[]);
+  let rows=view==="payments"?[...(data.lessonPayments||[]).map(x=>({...x,record_type:"Lesson payment"})),...(data.membershipPayments||[]).filter(x=>["mpesa_manual","binance_pay_manual"].includes(x.payment_provider)&&x.status==="pending"&&x.manual_submitted_at).map(x=>({...x,record_type:"Package payment"}))]:view==="pending-package-payments"?(data.membershipPayments||[]).filter(x=>["mpesa_manual","binance_pay_manual"].includes(x.payment_provider)&&x.status==="pending"&&x.manual_submitted_at).map(x=>({...x,record_type:"Package payment"})):(data[view==="lesson-requests"||view==="learner-requests"?"requests":(["teachers","learners"].includes(view)?"users":view==="active-packages"?"memberships":view)]||[]);
   if(!rows.length){tableArea.textContent="No records found.";return}
   if(view==="pending-package-payments"){
     const list=document.createElement("div");
