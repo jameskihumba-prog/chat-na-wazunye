@@ -1830,7 +1830,7 @@ app.patch("/api/learner/lesson-requests/:id/response", requireLearner, requireAp
 });
 
 
-app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireApprovedAccount, async (req, res) => {
+app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireApprovedAccount, requireActiveTutor, async (req, res) => {
   const requestId = validId(req.params.id);
   if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
   const client = await pool.connect();
@@ -2402,7 +2402,6 @@ app.patch(
       const updateResult = await client.query(
         `UPDATE tutor_lesson_requests
          SET status = $1,
-             class_started_at = CASE WHEN $1 = 'accepted' THEN COALESCE(class_started_at, NOW()) ELSE class_started_at END,
              updated_at = NOW()
          WHERE id = $2
            AND tutor_id = $3
