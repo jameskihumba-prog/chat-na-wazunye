@@ -802,8 +802,15 @@ th {
 /* TEACHER REQUEST DETAILS POPUPS */
 .request-list{display:grid;gap:8px}
 .request-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fbfdfb}
-.request-summary-copy{min-width:0}
+.request-summary-copy{min-width:0;flex:1}
 .request-summary-copy strong{display:block;color:var(--dark);font-size:13px;overflow-wrap:anywhere}
+.request-summary-person{display:flex;align-items:center;gap:10px;min-width:0}
+.request-person-photo{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;border:2px solid #d7eadf;background:#edf5ef}
+.request-person-fallback{display:grid;place-items:center;color:#17633a;font-weight:850;font-size:16px}
+.request-detail-profile{display:flex;align-items:center;gap:12px;padding:12px;margin:7px 0 10px;border:1px solid #dcebe1;border-radius:11px;background:#f8fbf9}
+.request-detail-profile .request-person-photo{width:64px;height:64px;flex-basis:64px}
+.request-detail-profile strong{display:block;color:var(--dark);font-size:15px;overflow-wrap:anywhere}
+.request-detail-profile span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
 .request-summary-copy span{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .request-summary-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .request-status{font-size:10px;font-weight:800;color:#79530d;background:#fff0d1;border-radius:20px;padding:4px 8px}
@@ -2697,6 +2704,22 @@ let selectedTeacherRequest=null;
 function closeLearnerRequestModal(){document.getElementById("learnerRequestModal").hidden=true;selectedTeacherRequest=null;}
 function closePackageConfirmModal(){document.getElementById("packageConfirmModal").hidden=true;}
 function openPackageConfirmModal(){document.getElementById("packageConfirmModal").hidden=false;}
+function createRequestProfilePhoto(request,sizeClass=""){
+  const name=String(request.learner_name||"Learner").trim();
+  const photo=document.createElement("img");
+  photo.className="request-person-photo "+sizeClass;
+  photo.alt=name+" profile photo";
+  photo.loading="lazy";
+  const fallback=document.createElement("div");
+  fallback.className="request-person-photo request-person-fallback "+sizeClass;
+  fallback.textContent=(name.charAt(0)||"L").toUpperCase();
+  if(request.learner_profile_photo){
+    photo.src=request.learner_profile_photo;
+    photo.onerror=()=>photo.replaceWith(fallback);
+    return photo;
+  }
+  return fallback;
+}
 function addRequestDetail(parent,label,value){
   const wrap=document.createElement("div");wrap.className="request-detail";
   appendRequestText(wrap,"small",label);appendRequestText(wrap,"p",value||"Not provided");
@@ -2717,6 +2740,12 @@ function openLearnerRequestModal(request){
   const actions=document.getElementById("requestModalActions");
   details.replaceChildren();actions.replaceChildren();
   document.getElementById("requestModalTitle").textContent=request.learner_name||"Learner details";
+  const profile=document.createElement("div");profile.className="request-detail-profile";
+  profile.appendChild(createRequestProfilePhoto(request));
+  const profileCopy=document.createElement("div");
+  appendRequestText(profileCopy,"strong",request.learner_name||"Learner");
+  appendRequestText(profileCopy,"span",request.learner_country||"Country not provided");
+  profile.appendChild(profileCopy);details.appendChild(profile);
   addRequestDetail(details,"Learner",request.learner_name||"Learner");
   addRequestDetail(details,"Country",request.learner_country||"Not provided");
   addRequestDetail(details,"Wants to learn",request.language);
@@ -2859,9 +2888,12 @@ async function loadTeacherLessonRequests(){
     root.className="request-list";
     data.requests.forEach(request=>{
       const card=document.createElement("article");card.className="request-summary";
+      const person=document.createElement("div");person.className="request-summary-person";
+      person.appendChild(createRequestProfilePhoto(request));
       const copy=document.createElement("div");copy.className="request-summary-copy";
       appendRequestText(copy,"strong",request.learner_name||"Learner");
       appendRequestText(copy,"span",(request.language||"Language not specified")+" · "+formatDate(request.created_at));
+      person.appendChild(copy);
       const actions=document.createElement("div");actions.className="request-summary-actions";
       const status=document.createElement("span");status.className="request-status "+String(request.status||"pending");status.textContent=String(request.status||"pending").toUpperCase();actions.appendChild(status);
       const view=document.createElement("button");view.type="button";view.className="button secondary";view.textContent="View learner";
@@ -2873,7 +2905,7 @@ async function loadTeacherLessonRequests(){
         start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,start):openLearnerRequestModal(request));
         actions.appendChild(start);
       }
-      card.append(copy,actions);root.appendChild(card);
+      card.append(person,actions);root.appendChild(card);
     });
   }catch(error){root.className="empty";root.textContent=error.message;}
 }
