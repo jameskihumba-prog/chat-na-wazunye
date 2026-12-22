@@ -114,6 +114,36 @@ app.use((req, res, next) => {
 });
 
 
+// Learner accounts are limited to their own dashboard and learning experience.
+ // Keep classroom access because learners reach their active lessons from the dashboard.
+app.use((req, res, next) => {
+  const role = String(req.session && req.session.user && req.session.user.role || "").toLowerCase();
+  if (role !== "learner") return next();
+
+  const requestedPath = String(req.path || "/").toLowerCase();
+  const learnerPages = new Set([
+    "/dashboard.html",
+    "/learning-library.html",
+    "/classroom.html"
+  ]);
+
+  if (requestedPath === "/" || requestedPath === "/index.html") {
+    return res.redirect(302, "/dashboard.html");
+  }
+
+  // Block teacher, admin, marketing and unrelated HTML pages for learners.
+  if (requestedPath.endsWith(".html") && !learnerPages.has(requestedPath)) {
+    return res.redirect(302, "/dashboard.html");
+  }
+
+  // Legacy teacher-registration aliases must not expose registration to a signed-in learner.
+  if (requestedPath === "/teacher-registration" || requestedPath === "/teacher-registration.html") {
+    return res.redirect(302, "/dashboard.html");
+  }
+
+  next();
+});
+
 // Track signed-in teacher/learner activity once per user per EAT hour.
 app.use((req,res,next)=>{const user=req.session&&req.session.user,role=String(user&&user.role||"").toLowerCase();if(!user||!user.id||!["tutor","learner"].includes(role))return next();pool.query("INSERT INTO website_hourly_user_activity(hour_start,user_id,role,last_activity) VALUES(date_trunc('hour',NOW() AT TIME ZONE 'Africa/Nairobi'),$1,$2,NOW()) ON CONFLICT(hour_start,user_id) DO UPDATE SET role=EXCLUDED.role,last_activity=NOW() WHERE website_hourly_user_activity.last_activity < NOW()-INTERVAL '1 minute'",[user.id,role]).catch(err=>console.error("Hourly user activity tracking:",err.message));next();});
 app.get("/api/ads", async (req, res) => {
