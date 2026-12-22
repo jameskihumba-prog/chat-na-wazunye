@@ -1,5 +1,6 @@
 const express = require("express");
 const { pool } = require("./db");
+const bcrypt = require("bcryptjs");
 const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const router = express.Router();
 
@@ -7,6 +8,10 @@ function requireAdmin(req, res, next) {
   const allowed = String(process.env.ADMIN_EMAILS || "")
     .split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
   if (!allowed.length) return res.status(503).json({ error: "Admin access is not configured. Set ADMIN_EMAILS in Render." });
+  if (req.session && req.session.adminImpersonation) {
+    if (req.path === "/stop-impersonation" && req.session.adminActor && allowed.includes(String(req.session.adminActor.email || "").toLowerCase())) return next();
+    return res.status(403).json({ error: "Administrator controls are disabled while viewing a learner account. Return to admin first." });
+  }
   if (!req.session || !req.session.user) return res.status(401).json({ error: "Please log in first.", redirectTo: "/login.html" });
   const email = String(req.session.user.email || "").trim().toLowerCase();
   if (!allowed.includes(email)) return res.status(403).json({ error: "You are not authorized to access the admin area." });
@@ -332,6 +337,61 @@ router.get("/users", async (req, res) => {
   } catch (error) {
     console.error("Admin users:", error.message);
     res.status(500).json({ error: "Unable to load users." });
+  }
+});
+
+router.post("/users/:id/impersonate", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid learner account." });
+  if (req.session.adminImpersonation) return res.status(409).json({ error: "You are already viewing another account." });
+  try {
+    const found = await pool.query("SELECT id,full_name,email,country,role,approval_status FROM users WHERE id=$1 AND role='learner'", [id]);
+    if (!found.rows.length) return res.status(404).json({ error: "Learner account not found." });
+    const adminActor = { ...req.session.user };
+    const learner = found.rows[0];
+    req.session.adminActor = adminActor;
+    req.session.adminImpersonation = { targetUserId: learner.id, startedAt: new Date().toISOString() };
+    req.session.user = { id: learner.id, full_name: learner.full_name, email: learner.email, country: learner.country, role: "learner", approval_status: learner.approval_status || "approved", admin_viewing: true };
+    await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
+    console.warn("[ADMIN ACCOUNT VIEW]", JSON.stringify({ admin: adminActor.email, learnerId: learner.id, learnerEmail: learner.email, at: req.session.adminImpersonation.startedAt }));
+    return res.json({ message: "Learner account opened in support-view mode.", redirectTo: "/dashboard.html" });
+  } catch (error) {
+    console.error("Admin learner account view:", error.message);
+    return res.status(500).json({ error: "Unable to open learner account." });
+  }
+});
+
+router.post("/stop-impersonation", async (req, res) => {
+  if (!req.session.adminImpersonation || !req.session.adminActor) return res.status(400).json({ error: "No learner account is currently open." });
+  const actor = req.session.adminActor;
+  const target = req.session.adminImpersonation;
+  const allowed = String(process.env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (!allowed.includes(String(actor.email || "").toLowerCase())) return res.status(403).json({ error: "Administrator session could not be verified." });
+  req.session.user = actor;
+  delete req.session.adminActor;
+  delete req.session.adminImpersonation;
+  await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
+  console.warn("[ADMIN ACCOUNT VIEW ENDED]", JSON.stringify({ admin: actor.email, learnerId: target.targetUserId, at: new Date().toISOString() }));
+  return res.json({ message: "Returned to administrator account.", redirectTo: "/admin.html" });
+});
+
+router.post("/users/:id/reset-password", async (req, res) => {
+  const id = Number(req.params.id);
+  const password = req.body && req.body.newPassword;
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid learner account." });
+  if (typeof password !== "string" || password.length < 12 || password.length > 128 ||
+      !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    return res.status(400).json({ error: "Use at least 12 characters, including uppercase, lowercase and a number." });
+  }
+  try {
+    const passwordHash = await bcrypt.hash(password, 12);
+    const result = await pool.query("UPDATE users SET password_hash=$1 WHERE id=$2 AND role='learner' RETURNING id,email", [passwordHash, id]);
+    if (!result.rows.length) return res.status(404).json({ error: "Learner account not found." });
+    console.warn("[ADMIN PASSWORD RESET]", JSON.stringify({ admin: req.session.user.email, learnerId: id, learnerEmail: result.rows[0].email, at: new Date().toISOString() }));
+    return res.json({ message: "New password saved. Share it securely with the learner and ask them to change it after signing in." });
+  } catch (error) {
+    console.error("Admin learner password reset:", error.message);
+    return res.status(500).json({ error: "Unable to reset learner password." });
   }
 });
 
