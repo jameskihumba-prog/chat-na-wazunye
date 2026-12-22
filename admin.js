@@ -386,10 +386,10 @@ router.post("/users/:id/reset-password", async (req, res) => {
   }
   try {
     const passwordHash = await bcrypt.hash(password, 12);
-    const result = await pool.query("UPDATE users SET password_hash=$1 WHERE id=$2 AND role='learner' RETURNING id,email", [passwordHash, id]);
-    if (!result.rows.length) return res.status(404).json({ error: "Learner account not found." });
-    console.warn("[ADMIN PASSWORD RESET]", JSON.stringify({ admin: req.session.user.email, learnerId: id, learnerEmail: result.rows[0].email, at: new Date().toISOString() }));
-    return res.json({ message: "New password saved. Share it securely with the learner and ask them to change it after signing in." });
+    const result = await pool.query("UPDATE users SET password_hash=$1 WHERE id=$2 AND role IN ('learner','tutor') RETURNING id,email,role", [passwordHash, id]);
+    if (!result.rows.length) return res.status(404).json({ error: "Account not found." });
+    console.warn("[ADMIN PASSWORD RESET]", JSON.stringify({ admin: req.session.user.email, targetId: id, targetRole: result.rows[0].role, targetEmail: result.rows[0].email, at: new Date().toISOString() }));
+    return res.json({ message: "New password saved. Share it securely with the account holder and ask them to change it after signing in." });
   } catch (error) {
     console.error("Admin learner password reset:", error.message);
     return res.status(500).json({ error: "Unable to reset learner password." });
