@@ -2598,6 +2598,7 @@ app.get("/api/marketplace", async (req, res) => {
       `SELECT
          u.id,
          u.full_name,
+         u.profile_photo AS photo_url,
          u.country,
          COALESCE(lp.languages_wanted[1], 'Language') AS subject,
          lp.languages_wanted AS languages,
