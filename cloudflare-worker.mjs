@@ -34,7 +34,7 @@ async function getHttpHandler(env) {
       if (!app || typeof initializeServer !== "function") throw new Error("Express backend exports were not loaded.");
       await initializeServer();
       const server = app.listen(3000);
-      return httpServerHandler(server);
+      return httpServerHandler({ port: 3000 });
     })().catch((error) => {
       handlerPromise = undefined;
       throw error;
