@@ -289,7 +289,7 @@ function renderTable(view,data){
         openTeacher.style.background="#06452f";
         openTeacher.style.margin="0 6px 6px 0";
         openTeacher.addEventListener("click",async()=>{
-          if(!confirm("Open "+(row.full_name||"this teacher")+"'s account in read-only support-view mode? You can return to Admin from the teacher dashboard."))return;
+          if(!confirm("Open "+(row.full_name||"this teacher")+"'s account in support-view mode? You can return to Admin from the teacher dashboard."))return;
           openTeacher.disabled=true;
           try{const result=await api("users/"+encodeURIComponent(row.id)+"/impersonate",{method:"POST",body:JSON.stringify({})});location.href=result.redirectTo||"/dashboard.html";}
           catch(error){alert(error.message);openTeacher.disabled=false;}
