@@ -1746,6 +1746,11 @@
         <strong id="paypalPackageName">Selected package</strong>
         <span id="paypalAmount">USD $0.00</span>
       </div>
+      <div class="details-copy-row" style="justify-content:center;margin:8px 0 12px">
+        <button type="button" id="copyPayPalAmount" class="details-copy-button">Copy PayPal amount</button>
+        <span id="paypalAmountCopyStatus" class="details-copy-status" role="status" aria-live="polite"></span>
+      </div>
+      <p style="font-size:11px;text-align:center;color:#5c6874;margin-bottom:10px">Your package price is already set in secure PayPal Checkout. Copy the amount only if you need it for reference.</p>
       <div id="paypalButtonsContainer"></div>
       <p id="paypalStatus" role="status" aria-live="polite"></p>
       <div class="payment-celebration" id="paypalCelebration" hidden>🎉 PayPal payment confirmed! Your teaching package is active.</div>
@@ -1801,6 +1806,10 @@
       document.getElementById("binanceClose").addEventListener("click", closeBinanceModal);
       document.getElementById("binanceCancel").addEventListener("click", closeBinanceModal);
       document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
+      document.getElementById("copyPayPalAmount").addEventListener("click", function () {
+        const amount = document.getElementById("paypalAmount").dataset.amount || "";
+        copyBinanceValue(amount, "paypalAmountCopyStatus", "PayPal amount copied.");
+      });
       document.getElementById("otherPaymentPanel").addEventListener("click", function (event) {
         const option = event.target.closest("button[data-payment-method]");
         if (!option) return;
@@ -2139,7 +2148,11 @@
         const config = await loadPayPalConfig();
         closePaymentChoiceModal();
         document.getElementById("paypalPackageName").textContent = selectedPackage + " package";
-        document.getElementById("paypalAmount").textContent = "USD $" + config.packagePrices[selectedPackage];
+        const paypalAmount = Number(config.packagePrices[selectedPackage]).toFixed(2);
+        document.getElementById("paypalAmount").textContent = "USD $" + paypalAmount;
+        document.getElementById("paypalAmount").dataset.amount = paypalAmount;
+        document.getElementById("paypalAmountCopyStatus").textContent = "";
+        document.getElementById("copyPayPalAmount").textContent = "Copy PayPal amount";
         document.getElementById("paypalStatus").textContent = "";
         document.getElementById("paypalCelebration").hidden = true;
         document.getElementById("paypalButtonsContainer").replaceChildren();
