@@ -2940,6 +2940,14 @@ async function loadTeacherLessonRequests(){
       }
       card.append(person,actions);root.appendChild(card);
     });
+    const requestedId = Number(new URLSearchParams(window.location.search).get("openRequest"));
+    if (Number.isSafeInteger(requestedId) && requestedId > 0) {
+      const requested = data.requests.find(item => Number(item.id) === requestedId);
+      if (requested) {
+        document.getElementById("teacherRequestsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+        openLearnerRequestModal(requested);
+      }
+    }
   }catch(error){root.className="empty";root.textContent=error.message;}
 }
 
