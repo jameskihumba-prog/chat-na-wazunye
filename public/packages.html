@@ -1691,9 +1691,9 @@
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="binanceTitle">
       <button type="button" class="mpesa-close" id="binanceClose" aria-label="Close Binance crypto deposit">×</button>
       <h2 id="binanceTitle">₿ Binance USDT Deposit</h2>
-      <p><strong>Using Binance?</strong> Open your Binance Pay page directly using the link below, or use the USDT deposit address if you prefer a blockchain transfer.</p>
-      <p style="text-align:center;margin:10px 0"><a href="https://app.binance.com/uni-qr/9X34o5RX" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#f0b90b;color:#1b1b1b;padding:11px 18px;border-radius:9px;font-weight:700;text-decoration:none">Open Binance Pay</a></p>
-      <p><strong>Using another wallet or exchange?</strong> You can also pay by sending USDT to the address below, but it must be sent on the <strong>TRON (TRC20) network only</strong>. Copy the address and choose the same network in your wallet.</p>
+      <p><strong>Quick payment:</strong> Tap <strong>Open Binance</strong>, sign in if needed, then review and confirm the payment in Binance. If that page does not open on your phone, use the deposit address and copy buttons below.</p>
+      <p style="text-align:center;margin:10px 0"><a href="https://app.binance.com/uni-qr/9X34o5RX" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:290px;background:#f0b90b;color:#1b1b1b;padding:14px 18px;border-radius:11px;font-weight:900;text-decoration:none">₿ Open Binance</a></p>
+      <p><strong>Manual transfer:</strong> Send the exact USDT amount shown below to the receiving address. Select <strong>TRON (TRC20)</strong> in Binance or your other wallet. You must review the address and network before confirming.</p>
       <div style="text-align:center;padding:12px;background:#fff;border:1px solid #e4e9e5;border-radius:12px">
         <img id="binanceDepositQr" alt="USDT TRC20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=TQET35kC7T1KouaJizR4YTnydhvWyA5Cin">
         <strong style="display:block;margin-top:8px">USDT · TRON (TRC20)</strong>
@@ -1701,11 +1701,15 @@
         <button type="button" id="copyBinanceAddress" class="details-copy-button">Copy deposit address</button>
         <span id="binanceCopyStatus" class="details-copy-status" role="status"></span>
       </div>
-      <div class="mpesa-summary"><strong id="binancePackageName">Selected package</strong><span id="binanceAmount">USD $—</span></div>
+      <div class="mpesa-summary"><strong id="binancePackageName">Selected package</strong><span id="binanceAmount">USDT —</span></div>
+      <div class="details-copy-row" style="justify-content:center;margin:8px 0 12px">
+        <button type="button" id="copyBinanceAmount" class="details-copy-button">Copy exact USDT amount</button>
+        <span id="binanceAmountCopyStatus" class="details-copy-status" role="status" aria-live="polite"></span>
+      </div>
       <p style="padding:10px;background:#fff4e5;border-radius:9px;color:#784b12"><strong>Network warning:</strong> Do not send USDT through ERC20, BEP20, Solana or any other network. Only TRC20 deposits are accepted at this address. Sending another asset or using the wrong network may result in permanent loss.</p>
       <label class="mpesa-field-label" for="binanceProofText">Transaction ID (TxID)</label>
       <textarea id="binanceProofText" rows="4" maxlength="2000" placeholder="Paste the transaction hash / TxID after sending USDT"></textarea>
-      <p>Payments remain pending until an administrator verifies the transaction on the blockchain. Never share your password, OTP, API key or recovery phrase.</p>
+      <p style="font-size:11px;background:#eef8f1;padding:10px;border-radius:9px">After sending, return here and paste the transaction ID (TxID) below. Your package activates after the payment is verified. Never share your Binance password, OTP, API key or recovery phrase.</p>
       <div class="mpesa-actions"><button type="button" id="binanceCancel">Close</button><button type="button" id="binanceSubmit">Submit TxID</button></div>
       <p id="binanceStatus" role="status" aria-live="polite"></p>
     </div>
@@ -1791,7 +1795,8 @@
       document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
       document.getElementById("chooseBinance").addEventListener("click", openBinanceCheckout);
       document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
-      document.getElementById("copyBinanceAddress").addEventListener("click", async function () { try { await navigator.clipboard.writeText("TQET35kC7T1KouaJizR4YTnydhvWyA5Cin"); document.getElementById("binanceCopyStatus").textContent = "Address copied."; } catch (e) { document.getElementById("binanceCopyStatus").textContent = "Please copy the address manually."; } });
+      document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("TQET35kC7T1KouaJizR4YTnydhvWyA5Cin", "binanceCopyStatus", "Address copied."); });
+      document.getElementById("copyBinanceAmount").addEventListener("click", function () { copyBinanceValue(document.getElementById("binanceAmount").dataset.amount || "", "binanceAmountCopyStatus", "USDT amount copied."); });
       document.getElementById("binanceClose").addEventListener("click", closeBinanceModal);
       document.getElementById("binanceCancel").addEventListener("click", closeBinanceModal);
       document.getElementById("choosePayPal").addEventListener("click", startPayPalCheckout);
@@ -2074,7 +2079,10 @@
       closePaymentChoiceModal();
       const modal=document.getElementById("binanceModal");
       document.getElementById("binancePackageName").textContent=selectedPackage+" package";
-      document.getElementById("binanceAmount").textContent="USD $"+packagePrices[selectedPackage];
+      document.getElementById("binanceAmount").textContent="USDT "+packagePrices[selectedPackage];
+      document.getElementById("binanceAmount").dataset.amount=packagePrices[selectedPackage];
+      document.getElementById("binanceAmountCopyStatus").textContent="";
+      document.getElementById("copyBinanceAmount").textContent="Copy exact USDT amount";
       document.getElementById("binanceProofText").value="";
       document.getElementById("binanceStatus").textContent="Preparing your deposit reference…";
       document.getElementById("binanceSubmit").dataset.paymentId="";
@@ -2084,9 +2092,25 @@
         const r=await fetch("/api/membership/binance/checkout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({packageName:selectedPackage})});
         const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to prepare Binance crypto deposit.");
         document.getElementById("binanceSubmit").dataset.paymentId=String(d.paymentId);
-        document.getElementById("binanceStatus").textContent="Send USDT "+d.amountUsd+" on TRON (TRC20) to the address above. Submit the transaction TxID below. Your package remains pending until admin verification.";
+        const exactAmount=String(d.amountUsd || packagePrices[selectedPackage]);
+        document.getElementById("binanceAmount").textContent="USDT "+exactAmount;
+        document.getElementById("binanceAmount").dataset.amount=exactAmount;
+        document.getElementById("binanceStatus").textContent="Ready. Send exactly "+exactAmount+" USDT using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification.";
       }catch(e){document.getElementById("binanceStatus").textContent=e.message||"Unable to prepare Binance crypto deposit.";}
       finally{checkoutInProgress=false;}
+    }
+    async function copyBinanceValue(value, statusId, successMessage){
+      const status=document.getElementById(statusId);
+      if(!value){status.textContent="Amount is not ready yet. Please wait.";return;}
+      try{
+        if(navigator.clipboard&&window.isSecureContext) await navigator.clipboard.writeText(value);
+        else{
+          const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";
+          document.body.appendChild(field);field.select();
+          const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Copy unavailable");
+        }
+        status.textContent=successMessage;
+      }catch(error){status.textContent="Copy unavailable. Please select and copy the value manually.";}
     }
     async function submitBinanceProof(){
       const button=document.getElementById("binanceSubmit"),paymentId=button.dataset.paymentId,proofText=document.getElementById("binanceProofText").value.trim();
