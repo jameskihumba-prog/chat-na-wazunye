@@ -116,8 +116,10 @@
       #te-support-close{background:transparent;color:white;border:0;font-size:22px;cursor:pointer}
       #te-support-messages{padding:12px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px;background:#f7faf8}
       .te-support-bubble{max-width:88%;padding:9px 11px;border-radius:12px;background:#e7eee9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.4;align-self:flex-start}
-      .te-support-bubble.admin{background:linear-gradient(135deg,#fff200 0%,#ffb000 48%,#ff6b35 100%);color:#321600;border:2px solid #ff8a00;box-shadow:0 7px 22px #ff8a0055,0 0 0 3px #fff2a8;align-self:flex-end;border-radius:17px 17px 5px 17px;font-weight:750;font-size:14px;line-height:1.55;padding:13px 15px;animation:teSupportNoticeGlow 2.2s ease-in-out infinite alternate}
-      @keyframes teSupportNoticeGlow{from{box-shadow:0 6px 17px #ff8a0044,0 0 0 2px #fff2a8}to{box-shadow:0 8px 26px #ff5a0080,0 0 0 4px #ffe34d}}\n      @media(prefers-reduced-motion:reduce){.te-support-bubble.admin{animation:none}}\n      .te-support-time{display:block;font-size:10px;color:#64766b;margin-top:4px}
+      .te-support-bubble.admin{background:linear-gradient(135deg,#e8f8ef,#edf1ff);color:#214638;border:1px solid #d5e9dd;box-shadow:0 3px 12px #183b2c0c;align-self:flex-end;border-radius:15px 15px 5px 15px;font-weight:400;font-size:12px;line-height:1.5;padding:11px 13px}
+      .te-support-bubble.admin.unread{font-weight:650;border-color:#b8dec8;background:linear-gradient(135deg,#ddf7e8,#e9edff)}
+      .te-support-bubble.admin a{color:#087b50;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+      @keyframes teSupportNoticeGlow{from{box-shadow:0 3px 10px #087b5010}to{box-shadow:0 4px 13px #087b5020}}\n      @media(prefers-reduced-motion:reduce){.te-support-bubble.admin{animation:none}}\n      .te-support-time{display:block;font-size:10px;color:#64766b;margin-top:4px}
       #te-support-form{display:flex;gap:7px;padding:10px;border-top:1px solid #e4ece6}
       #te-support-text{min-width:0;flex:1;resize:none;height:54px;border:1px solid #cbd9cf;border-radius:8px;padding:8px;font:13px Arial}
       #te-support-send{border:0;border-radius:8px;background:#087b50;color:#fff;padding:0 12px;font-weight:700;cursor:pointer}
@@ -147,7 +149,11 @@
       const d=await r.json().catch(()=>({}));
       if(r.status===401){messages.innerHTML='<div id="te-support-info">Please <a href="/login.html">sign in</a> as a teacher or learner to send a support message.</div>';form.hidden=true;return;}
       if(!r.ok)throw new Error(d.error||"Unable to load messages.");
-      messages.innerHTML=(d.messages||[]).map(m=>'<div class="te-support-bubble '+(m.sender_role==="admin"?"admin":"")+'">'+escapeHtml(m.message)+'<span class="te-support-time">'+(m.sender_role==="admin"?"Support team":"You")+' · '+new Date(m.created_at).toLocaleString()+(m.sender_role==="user"?(m.read_at?" · ✓✓ Read by support":" · ✓ Sent") : "")+'</span></div>').join("")||'<div id="te-support-info">Welcome! Send us a message and our team will get back to you here.</div>';
+      messages.innerHTML=(d.messages||[]).map(m=>{
+        const safe=escapeHtml(m.message).replace(/(\/dashboard\\.html\\?openRequest=\\d+#teacherRequestsPanel)/g,'<a href="$1">Open learner request →</a>');
+        const unread=m.sender_role==="admin"&&!m.read_at?" unread":"";
+        return '<div class="te-support-bubble '+(m.sender_role==="admin"?"admin"+unread:"")+'">'+safe+'<span class="te-support-time">'+(m.sender_role==="admin"?"Support team":"You")+' · '+new Date(m.created_at).toLocaleString()+(m.sender_role==="user"?(m.read_at?" · ✓✓ Read by support":" · ✓ Sent") : "")+'</span></div>';
+      }).join("")||'<div id="te-support-info">Welcome! Send us a message and our team will get back to you here.</div>';
       form.hidden=false;messages.scrollTop=messages.scrollHeight;
     }
     root.querySelector("#te-support-open").addEventListener("click",async()=>{panel.classList.toggle("open");if(panel.classList.contains("open")){try{await loadMessages()}catch(e){messages.textContent=e.message;}}});
