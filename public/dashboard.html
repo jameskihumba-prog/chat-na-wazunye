@@ -1337,6 +1337,30 @@ body:has(#teacherDashboard:not([hidden])) {
   border-radius:13px;
   box-shadow:0 4px 13px rgba(38,73,112,.07);
 }
+#teacherDashboard .instant-payment-policy {
+  display:flex;align-items:flex-start;gap:12px;
+  border:1px solid #b9e7ce;border-top:3px solid #12a66a;
+  background:linear-gradient(135deg,#effff5 0%,#fffdf4 100%);
+  padding:14px;margin-bottom:10px;border-radius:13px;
+  box-shadow:0 5px 16px rgba(8,123,80,.08);
+}
+#teacherDashboard .instant-payment-policy-icon {
+  display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;
+  border-radius:12px;background:#087b50;color:#fff;font-size:21px;
+}
+#teacherDashboard .instant-payment-policy h2 {
+  color:#075b3b;font-size:16px;margin:0 0 5px;
+}
+#teacherDashboard .instant-payment-policy p {
+  color:#254c39;font-size:12px;line-height:1.5;margin:0 0 5px;
+}
+#teacherDashboard .instant-payment-policy .muted {
+  color:#64776c;font-size:10px;margin:0;
+}
+@media(max-width:480px){
+  #teacherDashboard .instant-payment-policy{gap:9px;padding:11px}
+  #teacherDashboard .instant-payment-policy-icon{width:32px;height:32px;flex-basis:32px;font-size:18px}
+}
 #teacherDashboard #teacherRequestsPanel {
   border-top-color:#16a085;
   background:linear-gradient(145deg,#fff 0%,#f0fbf7 100%);
@@ -1708,6 +1732,15 @@ body:has(#teacherDashboard:not([hidden])) {
   <!-- TEACHER DASHBOARD ONLY -->
 
   <section id="teacherDashboard" hidden>
+
+    <section class="panel instant-payment-policy" aria-labelledby="instantPaymentPolicyTitle">
+      <div class="instant-payment-policy-icon" aria-hidden="true">⚡</div>
+      <div>
+        <h2 id="instantPaymentPolicyTitle">Instant Payment Policy</h2>
+        <p><strong>Get paid after every completed class.</strong> Once the 60-minute class is finished and both you and the learner confirm completion, your class payment becomes eligible for immediate processing.</p>
+        <p class="muted">Keep your payout details up to date in your profile. Payment processing may require verification or follow the selected payment provider's processing time. For help, contact Teach &amp; Earn Support.</p>
+      </div>
+    </section>
 
     <section class="panel" id="teacherRequestsPanel">
       <h2 class="teacher-requests-title">Learner Lesson Requests</h2>
