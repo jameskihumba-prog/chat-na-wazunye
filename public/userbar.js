@@ -150,7 +150,7 @@
       if(r.status===401){messages.innerHTML='<div id="te-support-info">Please <a href="/login.html">sign in</a> as a teacher or learner to send a support message.</div>';form.hidden=true;return;}
       if(!r.ok)throw new Error(d.error||"Unable to load messages.");
       messages.innerHTML=(d.messages||[]).map(m=>{
-        const safe=escapeHtml(m.message).replace(/(\/dashboard\\.html\\?openRequest=\\d+#teacherRequestsPanel)/g,'<a href="$1">Open learner request →</a>');
+        const safe=escapeHtml(m.message).replace(/(\/dashboard\.html\?openRequest=\d+#teacherRequestsPanel)/g,'<a href="$1">Open learner request →</a>');
         const unread=m.sender_role==="admin"&&!m.read_at?" unread":"";
         return '<div class="te-support-bubble '+(m.sender_role==="admin"?"admin"+unread:"")+'">'+safe+'<span class="te-support-time">'+(m.sender_role==="admin"?"Support team":"You")+' · '+new Date(m.created_at).toLocaleString()+(m.sender_role==="user"?(m.read_at?" · ✓✓ Read by support":" · ✓ Sent") : "")+'</span></div>';
       }).join("")||'<div id="te-support-info">Welcome! Send us a message and our team will get back to you here.</div>';
