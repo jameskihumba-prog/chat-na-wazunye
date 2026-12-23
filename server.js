@@ -2696,7 +2696,7 @@ app.get("/api/marketplace", async (req, res) => {
          u.country,
          COALESCE(lp.languages_wanted[1], 'Language') AS subject,
          lp.languages_wanted AS languages,
-         NULL::numeric AS budget,
+         lp.intended_budget_usd AS budget,
          'USD'::text AS currency,
          array_to_string(COALESCE(lp.availability_options, ARRAY[]::text[]), ', ') AS availability,
          NULL::text AS preferred_schedule,
