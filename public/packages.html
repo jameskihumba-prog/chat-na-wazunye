@@ -1681,7 +1681,7 @@
           <button type="button" data-payment-method="bank_transfer">Bank transfer</button><button type="button" data-payment-method="international_mobile_money">International mobile money</button>
           <button type="button" data-payment-method="bitcoin">Bitcoin</button><button type="button" data-payment-method="usdt_trc20">USDT (TRC20)</button><button type="button" data-payment-method="usdt_erc20">USDT (ERC20)</button><button type="button" data-payment-method="usdc">USDC</button><button type="button" data-payment-method="stripe">Stripe (interest only)</button>
         </div>
-        <p>Contact James through Support messages to confirm which options are available for your package payment and receive instructions.</p>
+        <p>Contact our support team through Support messages to confirm which options are available for your package payment and receive instructions.</p>
       </section>
       <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
     </div>
@@ -1823,7 +1823,7 @@
           body: JSON.stringify({ method })
         }).catch(function () {}).finally(function () { option.disabled = false; });
         document.getElementById("paymentChoiceStatus").textContent =
-          option.textContent + " selected. Contact James through Support messages to confirm availability for package payment.";
+          option.textContent + " selected. Contact our support team through Support messages to confirm availability for package payment.";
       });
       document.getElementById("chooseOtherPayment").addEventListener("click", function () {
         const panel = document.getElementById("otherPaymentPanel");
@@ -1831,7 +1831,7 @@
         panel.hidden = !opening;
         this.setAttribute("aria-expanded", String(opening));
         document.getElementById("paymentChoiceStatus").textContent = opening
-          ? "Contact James through Support messages for package payment instructions."
+          ? "Contact our support team through Support messages for package payment instructions."
           : "Choose a payment method.";
       });
       document.getElementById("paymentChoiceClose").addEventListener("click", closePaymentChoiceModal);
