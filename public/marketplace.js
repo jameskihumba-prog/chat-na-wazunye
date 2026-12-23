@@ -847,15 +847,16 @@
     const details = [
       "Wants to learn: " + (getLearningLanguages(profile).join(", ") || "Not specified"),
       "Country: " + (profile.country || "Not specified"),
-      "Budget: " +
-        (profile.currency || "USD") +
-        " " +
-        (profile.budget ?? "Not specified"),
+    ];
+    if (profile.budget !== null && profile.budget !== undefined && profile.budget !== "") {
+      details.push("Budget: " + (profile.currency || "USD") + " " + profile.budget);
+    }
+    details.push(
       "Availability: " +
         (profile.availability || "Not specified"),
       "Preferred schedule: " +
         (profile.preferred_schedule || "Not specified")
-    ];
+    );
 
     details.forEach(function (detail) {
       view.modal.appendChild(element("p", "", detail));
@@ -964,16 +965,15 @@
       )
     );
 
-    content.appendChild(
-      element(
-        "p",
-        "te-budget",
-        "Budget: " +
-          (profile.currency || "USD") +
-          " " +
-          (profile.budget ?? "Not specified")
-      )
-    );
+    if (profile.budget !== null && profile.budget !== undefined && profile.budget !== "") {
+      content.appendChild(
+        element(
+          "p",
+          "te-budget",
+          "Budget: " + (profile.currency || "USD") + " " + profile.budget
+        )
+      );
+    }
 
     content.appendChild(
       element(
