@@ -62,11 +62,14 @@ async function createRegisteredAccount(client, account) {
       );
     }
 
-    // Send the welcome and membership-upgrade encouragement directly
-    // to every newly registered teacher or learner in their support inbox.
+    // Send a role-aware welcome message to every newly registered member.
+    const welcomeMessage = account.role === "tutor"
+      ? "Welcome to Teach & Earn! 🎉\\n\\nWe are excited to have you join the Teach & Earn community. This is your opportunity to grow, connect with learners, share your knowledge, and turn your teaching skills into earnings.\\n\\n📌 IMPORTANT: SAVE OUR WEBSITE LINK NOW!\\nAdd Teach & Earn to your phone's home screen or save the website link in your bookmarks so you can open it quickly whenever you want.\\n\\nKeep checking your account and learner requests regularly. New learners may be looking for a teacher, and checking often helps you respond quickly so you don't miss valuable teaching opportunities. Staying active and checking for requests is a great habit that can help you earn more!\\n\\nReady to unlock more opportunities?\\n\\nBecome an active member by choosing a package and unlock more features, reach more learners, access additional teaching tools, and grow your earning potential.\\n\\nDon't just watch opportunities pass you by — take the next step today!\\n\\nJoin, upgrade, unlock more, and start earning with Teach & Earn.\\n\\nYour knowledge has value. Let the world benefit from it! 🌟"
+      : "Welcome to Teach & Earn! 🎉\\n\\nWe are excited to have you join the Teach & Earn community. We hope you find the right teacher and enjoy learning with us.\\n\\nExplore the platform, complete your profile, and check back regularly for updates and learning opportunities.\\n\\nYour learning journey starts here! 🌟";
+
     await client.query(
       "INSERT INTO support_messages (user_id, sender_role, message) VALUES ($1, 'admin', $2)",
-      [user.id, "Welcome to Teach & Earn! 🎉\n\nWe are excited to have you join the Teach & Earn community. This is your opportunity to grow, connect with learners, share your knowledge, and turn your teaching skills into earnings.\n\nReady to unlock more opportunities?\n\nBecome an active member by choosing a package and unlock more features, reach more learners, access additional teaching tools, and grow your earning potential.\n\nDon't just watch opportunities pass you by — take the next step today!\n\nJoin, upgrade, unlock more, and start earning with Teach & Earn.\n\nYour knowledge has value. Let the world benefit from it! 🌟"]
+      [user.id, welcomeMessage]
     );
 
     await client.query("COMMIT");
