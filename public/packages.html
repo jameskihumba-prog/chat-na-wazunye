@@ -1669,6 +1669,7 @@
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
       <div class="payment-method-tabs" role="group" aria-label="Payment methods">
         <button type="button" id="chooseBinance">₿ Binance USDT</button>
+        <button type="button" id="chooseDirectUsdt">↗ Direct USDT Wallet</button>
         <button type="button" id="chooseMpesa">M-Pesa</button>
         <button type="button" id="choosePayPal">PayPal</button>
         <button type="button" id="chooseOtherPayment" aria-expanded="false" aria-controls="otherPaymentPanel">Other</button>
@@ -1691,9 +1692,9 @@
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="binanceTitle">
       <button type="button" class="mpesa-close" id="binanceClose" aria-label="Close Binance crypto deposit">×</button>
       <h2 id="binanceTitle">₿ Binance USDT Deposit</h2>
-      <p><strong>Pay with Binance Pay:</strong> Tap the button to open your Binance payment request. On your phone, Binance may open directly if the app is installed. Check the recipient and enter the exact USDT amount shown below before confirming.</p>
+      <div id="binancePayOption"><p><strong>Pay with Binance Pay:</strong> Tap the button to open your Binance payment request. On your phone, Binance may open directly if the app is installed. Check the recipient and enter the exact USDT amount shown below before confirming.</p>
       <p style="text-align:center;margin:10px 0"><a href="https://app.binance.com/uni-qr/9X34o5RX" target="_self" rel="noopener noreferrer" aria-label="Open Teach and Earn Binance Pay payment request in the Binance app" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:320px;background:#f0b90b;color:#1b1b1b;padding:15px 18px;border-radius:11px;font-weight:900;text-decoration:none;box-shadow:0 4px 12px #f0b90b44">₿ Open Binance &amp; Pay</a></p>
-      <p style="font-size:11px;text-align:center;color:#5c6874">If Binance does not open automatically, the link will open its payment page in your browser. Choose “Open Binance App” there.</p>
+      <p style="font-size:11px;text-align:center;color:#5c6874">If Binance does not open automatically, the link will open its payment page in your browser. Choose “Open Binance App” there.</p></div>
       <p><strong>Manual transfer:</strong> Send the exact USDT amount shown below to the receiving address. Select <strong>TRON (TRC20)</strong> in Binance or your other wallet. You must review the address and network before confirming.</p>
       <div style="text-align:center;padding:12px;background:#fff;border:1px solid #e4e9e5;border-radius:12px">
         <img id="binanceDepositQr" alt="USDT TRC20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=TQET35kC7T1KouaJizR4YTnydhvWyA5Cin">
@@ -1799,7 +1800,8 @@
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
       document.getElementById("copySelectedPackageAmount").addEventListener("click", copySelectedPackageAmount);
       document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
-      document.getElementById("chooseBinance").addEventListener("click", openBinanceCheckout);
+      document.getElementById("chooseBinance").addEventListener("click", function () { openBinanceCheckout("binance"); });
+      document.getElementById("chooseDirectUsdt").addEventListener("click", function () { openBinanceCheckout("wallet"); });
       document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
       document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("TQET35kC7T1KouaJizR4YTnydhvWyA5Cin", "binanceCopyStatus", "Address copied."); });
       document.getElementById("copyBinanceAmount").addEventListener("click", function () { copyBinanceValue(document.getElementById("binanceAmount").dataset.amount || "", "binanceAmountCopyStatus", "USDT amount copied."); });
@@ -2084,10 +2086,14 @@
       }
     }
 
-    async function openBinanceCheckout(){
+    async function openBinanceCheckout(paymentMode){
       if(!selectedPackage||checkoutInProgress)return;
       closePaymentChoiceModal();
       const modal=document.getElementById("binanceModal");
+      const directWallet = paymentMode === "wallet";
+      document.getElementById("binanceTitle").textContent = directWallet ? "↗ Direct USDT Wallet Payment" : "₿ Binance USDT Deposit";
+      document.getElementById("binancePayOption").hidden = directWallet;
+      document.getElementById("binanceStatus").textContent = directWallet ? "Preparing your direct wallet payment…" : "Preparing your Binance deposit reference…";
       document.getElementById("binancePackageName").textContent=selectedPackage+" package";
       document.getElementById("binanceAmount").textContent="USDT "+packagePrices[selectedPackage];
       document.getElementById("binanceAmount").dataset.amount=packagePrices[selectedPackage];
@@ -2105,7 +2111,7 @@
         const exactAmount=String(d.amountUsd || packagePrices[selectedPackage]);
         document.getElementById("binanceAmount").textContent="USDT "+exactAmount;
         document.getElementById("binanceAmount").dataset.amount=exactAmount;
-        document.getElementById("binanceStatus").textContent="Ready. Send exactly "+exactAmount+" USDT using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification.";
+        document.getElementById("binanceStatus").textContent = directWallet ? "Ready. Send exactly " + exactAmount + " USDT from any compatible wallet using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification." : "Ready. Send exactly " + exactAmount + " USDT using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification.";
       }catch(e){document.getElementById("binanceStatus").textContent=e.message||"Unable to prepare Binance crypto deposit.";}
       finally{checkoutInProgress=false;}
     }
