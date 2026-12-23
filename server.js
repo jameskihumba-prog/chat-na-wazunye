@@ -1426,6 +1426,15 @@ app.post("/api/learner/lesson-requests", requireLearner, requireApprovedAccount,
        VALUES ($1, $2, $3, $4, $5)`,
       [tutorId, "New lesson request", "A learner has requested lessons in " + language + ". Open your dashboard to review the request.", "lesson_request", created.rows[0].id]
     );
+    const requestLink = "/dashboard.html?openRequest=" + encodeURIComponent(created.rows[0].id) + "#teacherRequestsPanel";
+    const supportNotice =
+      "🚨 NEW LEARNER REQUEST\n\nA learner is waiting for your response about " + language + " lessons. Please review this request now and choose whether to accept or decline so you do not miss this teaching opportunity.\n\n" +
+      "👉 Open learner request: " + requestLink + "\n\n" +
+      "You can accept or decline directly from the request details. Thank you for staying active on Teach & Earn! ✨";
+    await client.query(
+      "INSERT INTO support_messages (user_id, sender_role, message) VALUES ($1,'admin',$2)",
+      [tutorId, supportNotice]
+    );
     await client.query("COMMIT");
     return res.status(201).json({
       message: "Your lesson request has been sent to " + teacherResult.rows[0].full_name + ".",
