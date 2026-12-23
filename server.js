@@ -3707,21 +3707,21 @@ app.post("/api/membership/binance/checkout",requireTutor,requireApprovedAccount,
   if(active&&!(packageName==="Premium"&&["Basic","Plus"].includes(active.package_name)))return res.status(409).json({error:"Only an upgrade to Premium is allowed while a package is active."});
   const pending=await pool.query("SELECT id,package_name,payment_provider FROM membership_payments WHERE tutor_id=$1 AND status='pending' AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1",[tutorId]);
   if(pending.rows.length){const q=pending.rows[0];if(q.payment_provider!=="binance_pay_manual"||q.package_name!==packageName)return res.status(409).json({error:"You already have a pending package payment. Complete or contact support first."});return res.json({paymentId:q.id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName});}
-  const token="BINANCE-PAY-"+crypto.randomUUID();
+  const token="BINANCE-USDT-TRC20-"+crypto.randomUUID();
   const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,'pending','binance_pay_manual','USD',$5) RETURNING id",[tutorId,packageName,info.amount,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
-  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,"Your Binance Pay payment for "+packageName+" is pending. Send the package amount to Binance Pay ID User-b8fae, then submit your transaction details. Your package activates only after administrator verification."]);
-  return res.status(201).json({paymentId:ins.rows[0].id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName});
- }catch(e){console.error("Binance Pay checkout:",e.message);return res.status(500).json({error:"Unable to prepare Binance Pay."});}
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,"Your Binance USDT (TRC20) payment for "+packageName+" is pending. Send exactly the package amount in USDT over the TRON (TRC20) network to deposit address TQET35kC7T1KouaJizR4YTnydhvWyA5Cin. Submit the blockchain transaction ID (TxID). Your package activates only after administrator verification."]);
+  return res.status(201).json({paymentId:ins.rows[0].id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName,asset:"USDT",network:"TRON (TRC20)",depositAddress:"TQET35kC7T1KouaJizR4YTnydhvWyA5Cin"});
+ }catch(e){console.error("Binance USDT checkout:",e.message);return res.status(500).json({error:"Unable to prepare Binance Pay."});}
 });
 app.post("/api/membership/binance/submit-proof",requireTutor,requireApprovedAccount,async(req,res)=>{
  const id=validId(req.body&&req.body.paymentId),proof=cleanText(req.body&&req.body.proofText,2000);
- if(!id||!proof)return res.status(400).json({error:"Enter your Binance Pay transaction details."});
+ if(!id||!proof)return res.status(400).json({error:"Enter your USDT TRC20 blockchain transaction ID."});
  try{
   const r=await pool.query("UPDATE membership_payments SET manual_proof_text=$1,manual_submitted_at=NOW() WHERE id=$2 AND tutor_id=$3 AND payment_provider='binance_pay_manual' AND status='pending' RETURNING package_name,amount_usd",[proof,id,req.session.user.id]);
-  if(!r.rows.length)return res.status(404).json({error:"Pending Binance Pay payment not found."});
-  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[req.session.user.id,"Your Binance Pay transaction details for "+r.rows[0].package_name+" (USD $"+r.rows[0].amount_usd+") are awaiting administrator verification. Your package is not active yet."]);
-  return res.status(201).json({message:"Binance Pay details submitted. Await administrator verification."});
- }catch(e){console.error("Binance Pay proof:",e.message);return res.status(500).json({error:"Unable to submit Binance Pay details."});}
+  if(!r.rows.length)return res.status(404).json({error:"Pending Binance USDT payment not found."});
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[req.session.user.id,"Your Binance USDT (TRC20) transaction details for "+r.rows[0].package_name+" (USD $"+r.rows[0].amount_usd+") are awaiting administrator verification. Your package is not active yet."]);
+  return res.status(201).json({message:"Binance USDT (TRC20) transaction ID submitted. Await administrator verification."});
+ }catch(e){console.error("Binance USDT proof:",e.message);return res.status(500).json({error:"Unable to submit Binance Pay details."});}
 });
 app.post("/api/membership/mpesa/submit-proof",requireTutor,requireApprovedAccount,async(req,res)=>{
  const id=validId(req.body&&req.body.paymentId),proof=cleanText(req.body&&req.body.proofText,2000);
