@@ -590,6 +590,14 @@
     return input;
   }
 
+  function getLearningLanguages(profile) {
+    const values = Array.isArray(profile.languages) ? profile.languages : [];
+    const cleaned = values.map(function (language) { return String(language || "").trim(); }).filter(Boolean);
+    if (cleaned.length) return Array.from(new Set(cleaned));
+    const subject = String(profile.subject || "").trim();
+    return subject && subject.toLowerCase() !== "language" ? [subject] : [];
+  }
+
   function languageRank(profile) {
     const subject = String(profile.subject || "")
       .trim()
@@ -837,7 +845,7 @@
     view.modal.appendChild(modalAvatar);
 
     const details = [
-      "Language: " + (profile.subject || "Not specified"),
+      "Wants to learn: " + (getLearningLanguages(profile).join(", ") || "Not specified"),
       "Country: " + (profile.country || "Not specified"),
       "Budget: " +
         (profile.currency || "USD") +
@@ -944,7 +952,7 @@
       element(
         "p",
         "",
-        "Learning: " + (profile.subject || "Language")
+        "Wants to learn: " + (getLearningLanguages(profile).join(", ") || "Not specified")
       )
     );
 
