@@ -2077,10 +2077,9 @@ function renderAccount(user, role) {
     role === "tutor" ? "Teacher Account" : "Learner Account"
   );
 
-  setText(
-    "accountAvatar",
-    String(name).trim().charAt(0).toUpperCase() || "T"
-  );
+  // Keep the avatar's image and initials elements intact. Setting textContent
+  // on the container removes its child image, which caused the photo to disappear.
+  renderAccountProfilePhoto(user.profile_photo || "", name);
   setText("accountStatus", "ACCOUNT ACTIVE");
 
   document.getElementById("accountCard").hidden = false;
@@ -2119,8 +2118,20 @@ function renderAccountProfilePhoto(src,name) {
   const photo=document.getElementById("accountAvatarPhoto");
   const initial=document.getElementById("accountAvatarInitial");
   if(!photo||!initial)return;
-  if(src){photo.src=src;photo.hidden=false;initial.hidden=true;}
-  else{photo.removeAttribute("src");photo.hidden=true;initial.hidden=false;initial.textContent=(name||"U").trim().charAt(0).toUpperCase()||"U";}
+  const showInitial=()=>{
+    photo.removeAttribute("src");
+    photo.hidden=true;
+    initial.hidden=false;
+    initial.textContent=(name||"U").trim().charAt(0).toUpperCase()||"U";
+  };
+  photo.onerror=showInitial;
+  if(src){
+    initial.hidden=true;
+    photo.hidden=false;
+    photo.src=src;
+  }else{
+    showInitial();
+  }
 }
 function resizeProfilePhoto(file) {
   return new Promise((resolve,reject)=>{
