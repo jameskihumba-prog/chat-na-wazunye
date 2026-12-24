@@ -107,7 +107,8 @@
     const style = document.createElement("style");
     style.textContent = `
       #te-support-widget{position:fixed;right:14px;bottom:16px;z-index:9998;font-family:Arial,sans-serif}
-      #te-support-open{position:relative;border:2px solid #fff;border-radius:28px;background:linear-gradient(120deg,#087b50,#06452f);color:#fff;padding:13px 19px;font-weight:800;font-size:14px;letter-spacing:.2px;box-shadow:0 8px 26px #06452f55,0 0 0 3px #e7b64b88;cursor:pointer;opacity:1;touch-action:manipulation;animation:teSupportFloat 2.8s ease-in-out infinite}\n      @keyframes teSupportFloat{0%,100%{transform:translateY(0);box-shadow:0 8px 26px #06452f55,0 0 0 3px #e7b64b88}50%{transform:translateY(-3px);box-shadow:0 11px 30px #06452f66,0 0 0 5px #e7b64b55}}\n      #te-support-open.has-unread{animation:teSupportUnread 1.5s ease-in-out infinite}\n      @keyframes teSupportUnread{0%,100%{box-shadow:0 8px 26px #06452f55,0 0 0 3px #e7b64b88}50%{box-shadow:0 8px 30px #e7474777,0 0 0 7px #e7474733}}\n      #te-support-open:hover{filter:brightness(1.07);transform:translateY(-1px)}\n      #te-support-unread{display:none;position:absolute;top:-7px;right:-7px;min-width:21px;height:21px;padding:0 6px;border:2px solid #fff;border-radius:20px;background:#e74747;color:#fff;font:800 11px/17px Arial,sans-serif;text-align:center;box-shadow:0 2px 8px #0003}\n      #te-support-unread.visible{display:block}
+      #te-support-open{position:relative;border:2px solid #fff;border-radius:28px;background:linear-gradient(120deg,#087b50,#06452f);color:#fff;padding:13px 19px;font-weight:800;font-size:14px;letter-spacing:.2px;box-shadow:0 8px 26px #06452f55,0 0 0 3px #e7b64b88;cursor:grab;opacity:1;touch-action:none;user-select:none;-webkit-user-select:none;animation:teSupportFloat 2.8s ease-in-out infinite}
+      #te-support-open.dragging{cursor:grabbing;animation:none;}\n      @keyframes teSupportFloat{0%,100%{transform:translateY(0);box-shadow:0 8px 26px #06452f55,0 0 0 3px #e7b64b88}50%{transform:translateY(-3px);box-shadow:0 11px 30px #06452f66,0 0 0 5px #e7b64b55}}\n      #te-support-open.has-unread{animation:teSupportUnread 1.5s ease-in-out infinite}\n      @keyframes teSupportUnread{0%,100%{box-shadow:0 8px 26px #06452f55,0 0 0 3px #e7b64b88}50%{box-shadow:0 8px 30px #e7474777,0 0 0 7px #e7474733}}\n      #te-support-open:hover{filter:brightness(1.07);transform:translateY(-1px)}\n      #te-support-unread{display:none;position:absolute;top:-7px;right:-7px;min-width:21px;height:21px;padding:0 6px;border:2px solid #fff;border-radius:20px;background:#e74747;color:#fff;font:800 11px/17px Arial,sans-serif;text-align:center;box-shadow:0 2px 8px #0003}\n      #te-support-unread.visible{display:block}
       #te-support-panel{display:none;position:absolute;right:0;bottom:60px;width:min(410px,calc(100vw - 28px));height:min(620px,80vh);max-height:calc(100dvh - 100px);background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 12px 40px #102a4333;overflow:hidden;color:#18372b}
       #te-support-panel.open{display:flex;flex-direction:column}
       #te-support-head{background:linear-gradient(120deg,#073f32,#087b58 58%,#315e9a);color:#fff;padding:16px 17px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
@@ -128,6 +129,59 @@
     const root=document.createElement("div");root.id="te-support-widget";
     root.innerHTML='<section id="te-support-panel" aria-label="Customer support chat"><div id="te-support-head"><span>💬 Teach & Earn Support</span><button id="te-support-close" aria-label="Close">×</button></div><div id="te-support-messages"><div id="te-support-info">Hello! Sign in as a teacher or learner to send our team a message.</div></div><form id="te-support-form" hidden><textarea id="te-support-text" maxlength="2000" placeholder="Type your message…" required></textarea><button id="te-support-send" type="submit">Send</button></form></section><button id="te-support-open" type="button" aria-label="Open support chat" title="Contact Support">💬 Support <span id="te-support-unread" aria-live="polite"></span></button>';
     document.body.appendChild(root);
+    const supportButton=root.querySelector("#te-support-open");
+    const positionKey="te-support-widget-position-v1";
+    try {
+      const saved=JSON.parse(localStorage.getItem(positionKey)||"null");
+      if(saved&&Number.isFinite(saved.right)&&Number.isFinite(saved.bottom)){
+        root.style.right=Math.max(0,Math.min(window.innerWidth-root.offsetWidth,saved.right))+"px";
+        root.style.bottom=Math.max(0,Math.min(window.innerHeight-root.offsetHeight,saved.bottom))+"px";
+      }
+    } catch (_) {}
+    let drag=null, dragged=false;
+    supportButton.addEventListener("pointerdown",e=>{
+      if(e.button!==undefined&&e.button!==0)return;
+      const rect=root.getBoundingClientRect();
+      drag={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,left:rect.left,top:rect.top};
+      dragged=false;
+      supportButton.setPointerCapture(e.pointerId);
+    });
+    supportButton.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.pointerId)return;
+      const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+      if(Math.abs(dx)+Math.abs(dy)>5)dragged=true;
+      if(!dragged)return;
+      const width=root.offsetWidth,height=root.offsetHeight;
+      const left=Math.max(0,Math.min(window.innerWidth-width,drag.left+dx));
+      const top=Math.max(0,Math.min(window.innerHeight-height,drag.top+dy));
+      root.style.left=left+"px";root.style.top=top+"px";
+      root.style.right="auto";root.style.bottom="auto";
+      supportButton.classList.add("dragging");
+    });
+    const finishSupportDrag=e=>{
+      if(!drag||e.pointerId!==drag.pointerId)return;
+      if(dragged){
+        const rect=root.getBoundingClientRect();
+        const right=Math.max(0,window.innerWidth-rect.right);
+        const bottom=Math.max(0,window.innerHeight-rect.bottom);
+        root.style.left="auto";root.style.top="auto";
+        root.style.right=right+"px";root.style.bottom=bottom+"px";
+        try{localStorage.setItem(positionKey,JSON.stringify({right,bottom}));}catch(_){}
+      }
+      drag=null;
+      supportButton.classList.remove("dragging");
+    };
+    supportButton.addEventListener("pointerup",finishSupportDrag);
+    supportButton.addEventListener("pointercancel",finishSupportDrag);
+    supportButton.addEventListener("click",e=>{if(dragged){e.preventDefault();e.stopImmediatePropagation();dragged=false;}},true);
+    window.addEventListener("resize",()=>{
+      const rect=root.getBoundingClientRect();
+      const left=Math.max(0,Math.min(window.innerWidth-root.offsetWidth,rect.left));
+      const top=Math.max(0,Math.min(window.innerHeight-root.offsetHeight,rect.top));
+      root.style.left="auto";root.style.top="auto";
+      root.style.right=Math.max(0,window.innerWidth-left-root.offsetWidth)+"px";
+      root.style.bottom=Math.max(0,window.innerHeight-top-root.offsetHeight)+"px";
+    });
     const panel=root.querySelector("#te-support-panel"),messages=root.querySelector("#te-support-messages"),form=root.querySelector("#te-support-form"),textarea=root.querySelector("#te-support-text");
     const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     async function refreshUnreadCount(){
