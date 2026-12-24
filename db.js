@@ -475,6 +475,7 @@ async function initDb() {
         session_number INTEGER NOT NULL CHECK (session_number > 0),
         proposed_start_at TIMESTAMPTZ,
         confirmed_start_at TIMESTAMPTZ,
+        started_at TIMESTAMPTZ,
         status VARCHAR(20) NOT NULL DEFAULT 'pending'
           CHECK (status IN ('pending','scheduled','started','completed')),
         learner_completed_at TIMESTAMPTZ,
@@ -483,6 +484,7 @@ async function initDb() {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         UNIQUE (lesson_request_id, session_number)
       );
+      ALTER TABLE lesson_class_sessions ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
       ALTER TABLE lesson_class_sessions DROP CONSTRAINT IF EXISTS lesson_class_sessions_status_check;
       ALTER TABLE lesson_class_sessions ADD CONSTRAINT lesson_class_sessions_status_check
         CHECK (status IN ('pending','scheduled','started','completed','declined'));
