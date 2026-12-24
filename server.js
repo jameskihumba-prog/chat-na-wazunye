@@ -2242,7 +2242,19 @@ app.post("/api/classrooms/:requestId/sessions", requireLogin, async (req, res) =
     if (active.rows.length) { await client.query("ROLLBACK"); return res.status(409).json({ error: "You already have a pending or confirmed next lesson. Wait for the teacher's response before requesting another." }); }
     const nextNumber = await client.query(`SELECT COALESCE(MAX(session_number),1)+1 AS next_number FROM lesson_class_sessions WHERE lesson_request_id=$1`,[requestId]);
     const created = await client.query(`INSERT INTO lesson_class_sessions(lesson_request_id,session_number,proposed_start_at,status) VALUES($1,$2,$3,'pending') RETURNING id,session_number,proposed_start_at,confirmed_start_at,status,created_at`,[requestId,Number(nextNumber.rows[0].next_number),proposed.toISOString()]);
-    await client.query(`INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,[room.rows[0].tutor_id,"Lesson scheduling upgrade available","A learner has requested a follow-up lesson. Upgrade to Plus or Premium to unlock lesson scheduling and manage bookings.","lesson_scheduling_upgrade",created.rows[0].id]);
+    const teacherPackage = await client.query(
+      `SELECT package_name FROM tutor_memberships
+       WHERE tutor_id=$1 AND status='active' AND expires_at>NOW()
+       ORDER BY expires_at DESC LIMIT 1`,
+      [room.rows[0].tutor_id]
+    );
+    const teacherCanSchedule = ["plus","premium"].includes(String(teacherPackage.rows[0] && teacherPackage.rows[0].package_name || "").trim().toLowerCase());
+    const noticeTitle = teacherCanSchedule ? "New lesson booking request" : "Lesson scheduling upgrade available";
+    const noticeMessage = teacherCanSchedule
+      ? "A learner has requested lesson " + created.rows[0].session_number + " for " + proposed.toLocaleString() + ". Open your classroom to confirm or decline."
+      : "A learner has requested a follow-up lesson. Upgrade to Plus or Premium to unlock lesson scheduling and manage bookings.";
+    await client.query(`INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,
+      [room.rows[0].tutor_id,noticeTitle,noticeMessage,teacherCanSchedule?"lesson_booking":"lesson_scheduling_upgrade",requestId]);
     await client.query("COMMIT");
     return res.status(201).json({session:created.rows[0],message:"Your lesson booking request has been sent. It will remain pending until the teacher can confirm it."});
   } catch(error) { try { await client.query("ROLLBACK"); } catch(_) {} console.error("Create subsequent lesson booking error:",error.message); return res.status(500).json({error:"Unable to request this lesson. Please try again."}); }
