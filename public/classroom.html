@@ -571,7 +571,8 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     classTimer.classList.toggle("is-finished",remaining<=0);
     classTimer.setAttribute("aria-label",remaining>0?"One-hour class timer: "+minutes+" minutes "+seconds+" seconds remaining":"One-hour class time has ended");
     if(remaining<=0&&classTimerInterval){clearInterval(classTimerInterval);classTimerInterval=null;}
-    const confirmButton=document.getElementById("confirmCompletionButton");if(confirmButton&&!confirmButton.dataset.confirmed)confirmButton.disabled=remaining>0;\n    if(remaining<=0&&!document.getElementById("classStatus").textContent.includes("COMPLETED"))document.getElementById("classStatus").textContent="60 MINUTES COMPLETE — AWAITING CONFIRMATION";
+    const confirmButton=document.getElementById("confirmCompletionButton");if(confirmButton&&!confirmButton.dataset.confirmed)confirmButton.disabled=remaining>0;
+    if(remaining<=0&&!document.getElementById("classStatus").textContent.includes("COMPLETED"))document.getElementById("classStatus").textContent="60 MINUTES COMPLETE — AWAITING CONFIRMATION";
   }
   function startClassTimer(startAt,resetForSession=false){
     const parsed=Date.parse(startAt||"");
