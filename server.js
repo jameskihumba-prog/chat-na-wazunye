@@ -2212,8 +2212,8 @@ app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (r
     const state=updated.rows[0],both=Boolean(state.class_completed_at),other=role==="tutor"?state.learner_id:state.tutor_id;
     await client.query(
       `INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,
-      [other,both?"Lesson completed by both participants":"Please confirm lesson completion",
-       both?"Both you and your class partner have confirmed this 60-minute lesson is completed.":"Your class partner has confirmed the lesson is complete. Please open the classroom and confirm completion too.",
+      [other,both?(role==="learner"?"First lesson completed":"Lesson completed by both participants"):"Please confirm lesson completion",
+       both?(role==="learner"?"The learner has marked the first lesson complete. Subsequent lesson booking is now unlocked.":"Both you and your class partner have confirmed this 60-minute lesson is completed."):"Your class partner has confirmed the lesson is complete. Please open the classroom and confirm completion too.",
        both?"lesson_completed":"lesson_completion_confirmation",requestId]);
     await client.query("COMMIT");
     return res.json({completed:both,teacherConfirmed:Boolean(state.teacher_completed_at),learnerConfirmed:Boolean(state.learner_completed_at),
