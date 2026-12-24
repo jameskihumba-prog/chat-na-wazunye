@@ -2381,7 +2381,6 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
       ? await pool.query(`SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,created_at FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,[requestId])
       : { rows: [] };
     if (!teacherPackageActive) classroom.class_started_at = null;
-    const viewerRole = String(req.session.user.role || "").toLowerCase();
     const hasPreparationRequests = classroom.outline_required === true || classroom.schedule_required === true;
     const teacherPreparationComplete = hasPreparationRequests &&
       (!classroom.outline_required || classroom.teacher_outline_available === false ||
