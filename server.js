@@ -2238,7 +2238,7 @@ app.post("/api/classrooms/:requestId/sessions", requireLogin, async (req, res) =
     const room = await client.query(`SELECT id,tutor_id,learner_completed_at FROM tutor_lesson_requests WHERE id=$1 AND learner_id=$2 AND status='accepted' FOR UPDATE`,[requestId,req.session.user.id]);
     if (!room.rows.length) { await client.query("ROLLBACK"); return res.status(404).json({ error: "Accepted classroom not found." }); }
     if (!room.rows[0].learner_completed_at) { await client.query("ROLLBACK"); return res.status(409).json({ error: "Complete the first lesson before scheduling another lesson." }); }
-    const active = await client.query(`SELECT id FROM lesson_class_sessions WHERE lesson_request_id=$1 AND status IN ('pending','scheduled') LIMIT 1`,[requestId]);
+    const active = await client.query(`SELECT id FROM lesson_class_sessions WHERE lesson_request_id=$1 AND status IN ('pending','scheduled','started') LIMIT 1`,[requestId]);
     if (active.rows.length) { await client.query("ROLLBACK"); return res.status(409).json({ error: "You already have a pending or confirmed next lesson. Wait for the teacher's response before requesting another." }); }
     const nextNumber = await client.query(`SELECT COALESCE(MAX(session_number),1)+1 AS next_number FROM lesson_class_sessions WHERE lesson_request_id=$1`,[requestId]);
     const created = await client.query(`INSERT INTO lesson_class_sessions(lesson_request_id,session_number,proposed_start_at,status) VALUES($1,$2,$3,'pending') RETURNING id,session_number,proposed_start_at,confirmed_start_at,status,created_at`,[requestId,Number(nextNumber.rows[0].next_number),proposed.toISOString()]);
@@ -2259,6 +2259,46 @@ app.post("/api/classrooms/:requestId/sessions", requireLogin, async (req, res) =
     return res.status(201).json({session:created.rows[0],message:"Your lesson booking request has been sent. It will remain pending until the teacher can confirm it."});
   } catch(error) { try { await client.query("ROLLBACK"); } catch(_) {} console.error("Create subsequent lesson booking error:",error.message); return res.status(500).json({error:"Unable to request this lesson. Please try again."}); }
   finally { client.release(); }
+});
+
+app.post("/api/tutor/class-sessions/:sessionId/start", requireTutor, requireApprovedAccount, async (req,res)=>{
+  const sessionId=validId(req.params.sessionId);
+  if(!sessionId)return res.status(400).json({error:"Invalid lesson booking."});
+  const membership=await getMembership(req.session.user.id),packageName=String(membership&&membership.package_name||"").trim().toLowerCase();
+  if(!membership||!["plus","premium"].includes(packageName))return res.status(403).json({error:"Starting scheduled lessons is available only with Plus or Premium.",redirectTo:"/packages.html?required=lesson-scheduling"});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query(`SELECT s.id,s.lesson_request_id,s.confirmed_start_at,s.status,r.learner_id FROM lesson_class_sessions s JOIN tutor_lesson_requests r ON r.id=s.lesson_request_id WHERE s.id=$1 AND r.tutor_id=$2 AND r.status='accepted' FOR UPDATE OF s,r`,[sessionId,req.session.user.id]);
+    if(!found.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Scheduled lesson not found."});}
+    const booking=found.rows[0];
+    if(booking.status!=="scheduled"){await client.query("ROLLBACK");return res.status(409).json({error:"Only a confirmed lesson can be started."});}
+    if(!booking.confirmed_start_at||new Date(booking.confirmed_start_at).getTime()>Date.now()){await client.query("ROLLBACK");return res.status(409).json({error:"The scheduled lesson time has not arrived yet."});}
+    const started=await client.query(`UPDATE lesson_class_sessions SET status='started',started_at=COALESCE(started_at,NOW()),updated_at=NOW() WHERE id=$1 RETURNING id,session_number,started_at,status`,[sessionId]);
+    await client.query(`INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,[booking.learner_id,"Your next lesson has started","Your teacher has started lesson "+started.rows[0].session_number+". Open your classroom to continue learning.","lesson_class_started",booking.lesson_request_id]);
+    await client.query("COMMIT");return res.json({session:started.rows[0],message:"Your scheduled lesson has started."});
+  }catch(error){try{await client.query("ROLLBACK");}catch(_){}console.error("Start scheduled lesson error:",error.message);return res.status(500).json({error:"Unable to start this scheduled lesson."});}
+  finally{client.release();}
+});
+
+app.post("/api/classrooms/:requestId/sessions/:sessionId/complete", requireLogin, async (req,res)=>{
+  const requestId=validId(req.params.requestId),sessionId=validId(req.params.sessionId);
+  if(!requestId||!sessionId||String(req.session.user.role||"").toLowerCase()!=="learner")return res.status(403).json({error:"Only the learner can complete a scheduled lesson."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query(`SELECT s.id,s.session_number,s.status,s.started_at,r.tutor_id FROM lesson_class_sessions s JOIN tutor_lesson_requests r ON r.id=s.lesson_request_id WHERE s.id=$1 AND s.lesson_request_id=$2 AND r.learner_id=$3 AND r.status='accepted' FOR UPDATE OF s,r`,[sessionId,requestId,req.session.user.id]);
+    if(!found.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Scheduled lesson not found."});}
+    const lesson=found.rows[0];
+    if(lesson.status==="completed"){await client.query("COMMIT");return res.json({completed:true,message:"This lesson is already marked complete."});}
+    if(lesson.status!=="started"||!lesson.started_at){await client.query("ROLLBACK");return res.status(409).json({error:"Your teacher must start this scheduled lesson first."});}
+    const remaining=60*60*1000-(Date.now()-new Date(lesson.started_at).getTime());
+    if(remaining>0){await client.query("ROLLBACK");return res.status(409).json({error:"Please complete the full 60-minute lesson. About "+Math.ceil(remaining/60000)+" minute(s) remain."});}
+    await client.query(`UPDATE lesson_class_sessions SET status='completed',learner_completed_at=COALESCE(learner_completed_at,NOW()),updated_at=NOW() WHERE id=$1`,[sessionId]);
+    await client.query(`INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,[lesson.tutor_id,"Learner completed the lesson","The learner has marked lesson "+lesson.session_number+" as completed. The next lesson can now be booked.","lesson_completed",requestId]);
+    await client.query("COMMIT");return res.json({completed:true,message:"Lesson completed. You can now request your next lesson."});
+  }catch(error){try{await client.query("ROLLBACK");}catch(_){}console.error("Complete scheduled lesson error:",error.message);return res.status(500).json({error:"Unable to complete this scheduled lesson."});}
+  finally{client.release();}
 });
 
 app.patch("/api/tutor/class-sessions/:sessionId", requireTutor, requireApprovedAccount, async (req,res)=>{
@@ -2338,7 +2378,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const classroom = { ...roomResult.rows[0] };
     const viewerRole = String(req.session.user.role || "").toLowerCase();
     const sessionsResult = viewerRole === "learner" || teacherPlusActive
-      ? await pool.query(`SELECT id,session_number,proposed_start_at,confirmed_start_at,status,created_at FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,[requestId])
+      ? await pool.query(`SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,created_at FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,[requestId])
       : { rows: [] };
     if (!teacherPackageActive) classroom.class_started_at = null;
     const viewerRole = String(req.session.user.role || "").toLowerCase();
