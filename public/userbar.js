@@ -103,7 +103,7 @@
   }
 
   function addSupportWidget() {
-    if (document.getElementById("te-support-widget")) return;
+    if (document.getElementById("te-support-widget") || document.getElementById("adminSupportFloat")) return;
     const style = document.createElement("style");
     style.textContent = `
       #te-support-widget{position:fixed;right:14px;bottom:16px;z-index:9998;font-family:Arial,sans-serif}
@@ -241,5 +241,85 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addBackToTopButton, { once: true });
   else addBackToTopButton();
+
+
+  // Make the single native admin Support shortcut draggable on touch and desktop.
+  function makeAdminSupportMovable() {
+    const button = document.getElementById("adminSupportFloat");
+    if (!button || button.dataset.dragEnabled === "1") return;
+    button.dataset.dragEnabled = "1";
+    const key = "teaen-admin-support-position-v1";
+    button.style.touchAction = "none";
+    button.style.cursor = "grab";
+    button.style.userSelect = "none";
+    button.style.webkitUserSelect = "none";
+    button.style.transition = "box-shadow .18s";
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        const left = Math.max(0, Math.min(window.innerWidth - button.offsetWidth, saved.left));
+        const top = Math.max(0, Math.min(window.innerHeight - button.offsetHeight, saved.top));
+        button.style.left = left + "px";
+        button.style.top = top + "px";
+        button.style.right = "auto";
+        button.style.bottom = "auto";
+      }
+    } catch (_) {}
+    let drag = null;
+    let moved = false;
+    button.addEventListener("pointerdown", event => {
+      if (event.button !== undefined && event.button !== 0) return;
+      const rect = button.getBoundingClientRect();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+      moved = false;
+      button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener("pointermove", event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      if (!moved) return;
+      const left = Math.max(0, Math.min(window.innerWidth - button.offsetWidth, drag.left + dx));
+      const top = Math.max(0, Math.min(window.innerHeight - button.offsetHeight, drag.top + dy));
+      button.style.left = left + "px";
+      button.style.top = top + "px";
+      button.style.right = "auto";
+      button.style.bottom = "auto";
+      button.style.cursor = "grabbing";
+      button.style.boxShadow = "0 10px 28px #102a4355,0 0 0 3px #e7b64b88";
+    });
+    const finish = event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (moved) {
+        const rect = button.getBoundingClientRect();
+        try { localStorage.setItem(key, JSON.stringify({ left: rect.left, top: rect.top })); } catch (_) {}
+      }
+      drag = null;
+      button.style.cursor = "grab";
+      button.style.boxShadow = "";
+    };
+    button.addEventListener("pointerup", finish);
+    button.addEventListener("pointercancel", finish);
+    button.addEventListener("click", event => {
+      if (moved) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        moved = false;
+      }
+    }, true);
+    window.addEventListener("resize", () => {
+      const rect = button.getBoundingClientRect();
+      const left = Math.max(0, Math.min(window.innerWidth - button.offsetWidth, rect.left));
+      const top = Math.max(0, Math.min(window.innerHeight - button.offsetHeight, rect.top));
+      button.style.left = left + "px";
+      button.style.top = top + "px";
+      button.style.right = "auto";
+      button.style.bottom = "auto";
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", makeAdminSupportMovable, { once: true });
+  else makeAdminSupportMovable();
+
 
 })();
