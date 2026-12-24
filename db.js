@@ -483,6 +483,9 @@ async function initDb() {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         UNIQUE (lesson_request_id, session_number)
       );
+      ALTER TABLE lesson_class_sessions DROP CONSTRAINT IF EXISTS lesson_class_sessions_status_check;
+      ALTER TABLE lesson_class_sessions ADD CONSTRAINT lesson_class_sessions_status_check
+        CHECK (status IN ('pending','scheduled','started','completed','declined'));
       CREATE INDEX IF NOT EXISTS lesson_class_sessions_request_idx
         ON lesson_class_sessions (lesson_request_id, session_number DESC);
 
