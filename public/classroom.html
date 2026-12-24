@@ -573,11 +573,12 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     if(remaining<=0&&classTimerInterval){clearInterval(classTimerInterval);classTimerInterval=null;}
     const confirmButton=document.getElementById("confirmCompletionButton");if(confirmButton&&!confirmButton.dataset.confirmed)confirmButton.disabled=remaining>0;\n    if(remaining<=0&&!document.getElementById("classStatus").textContent.includes("COMPLETED"))document.getElementById("classStatus").textContent="60 MINUTES COMPLETE — AWAITING CONFIRMATION";
   }
-  function startClassTimer(startAt){
+  function startClassTimer(startAt,resetForSession=false){
     const parsed=Date.parse(startAt||"");
     if(!Number.isFinite(parsed))return;
     // Use the server's persistent start time so refreshes and both participants
     // see the same one-hour countdown.
+    if(resetForSession&&classTimerStartedAt!==parsed){if(classTimerInterval){clearInterval(classTimerInterval);classTimerInterval=null;}classTimerStartedAt=parsed;classTimerPausedAt=null;classTimerPausedTotal=0;classTimerPaused=false;if(pauseClassButton){pauseClassButton.textContent="Pause Class";pauseClassButton.setAttribute("aria-pressed","false");}}
     if(classTimerStartedAt===null)classTimerStartedAt=parsed;
     classTimer.hidden=false;
     updateClassTimer();
@@ -929,7 +930,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     if(currentUserRole==="learner"){
       html+='<p class="meta">Your first lesson is complete. You can now request your next lesson.</p>';
       const active=list.find(s=>["pending","scheduled"].includes(String(s.status||"").toLowerCase()));
-      if(active)html+='<div class="schedule-confirmed"><strong>Lesson '+active.session_number+' · '+(active.status==="scheduled"?"Confirmed":"Awaiting teacher confirmation")+'</strong><p>'+safe(new Date(active.confirmed_start_at||active.proposed_start_at).toLocaleString())+'</p></div>';
+      if(active){html+='<div class="schedule-confirmed"><strong>Lesson '+active.session_number+' · '+(active.status==="scheduled"?"Confirmed":active.status==="started"?"In progress":"Awaiting teacher confirmation")+'</strong><p>'+safe(new Date(active.started_at||active.confirmed_start_at||active.proposed_start_at).toLocaleString())+'</p></div>';if(active.status==="started"){const remaining=60*60*1000-(Date.now()-new Date(active.started_at).getTime());html+='<button type="button" id="completeNextLesson" '+(remaining>0?'disabled':'')+'>Mark Lesson as Completed</button><p class="meta">'+(remaining>0?'You can mark this lesson complete after the full 60 minutes.':'Your one-hour lesson is complete. Please confirm completion.')+'</p>';}}
       else html+='<form id="nextLessonForm" class="schedule-card"><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Schedule your next lesson</h3><p>Choose a future date and time. Your teacher must confirm the booking.</p></div></div><label for="nextLessonDate">Lesson date</label><input id="nextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="nextLessonTime">Start time</label><input id="nextLessonTime" type="time" name="lessonTime" required><button type="submit">Request Next Lesson</button></form>';
       if(!room.teacher_scheduling_enabled)html+='<p class="meta" style="color:#9a6410">Your teacher currently has Basic. Your request will remain pending until the teacher upgrades to Plus or Premium and confirms it.</p>';
     }else if(currentUserRole==="tutor"){
@@ -938,7 +939,9 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       list.forEach(s=>{
         html+='<div class="schedule-confirmed" style="margin-top:10px"><strong>Lesson '+s.session_number+' · '+safe(String(s.status||"").toUpperCase())+'</strong><p>Requested: '+safe(new Date(s.proposed_start_at).toLocaleString())+'</p>';
         if(s.status==="pending")html+='<div class="choice-buttons"><button type="button" data-session-action="accept" data-session-id="'+s.id+'">Confirm Booking</button><button type="button" data-session-action="decline" data-session-id="'+s.id+'">Decline</button></div>';
-        if(s.status==="scheduled")html+='<p>Confirmed: '+safe(new Date(s.confirmed_start_at).toLocaleString())+'</p>';
+        if(s.status==="scheduled"){html+='<p>Confirmed: '+safe(new Date(s.confirmed_start_at).toLocaleString())+'</p>';if(new Date(s.confirmed_start_at).getTime()<=Date.now())html+='<button type="button" data-session-start="'+s.id+'">Start Lesson</button>';}
+        if(s.status==="started")html+='<p>Lesson in progress. The one-hour class timer is running.</p>';
+        if(s.status==="completed")html+='<p>Completed by learner.</p>';
         html+='</div>';
       });
     }
@@ -951,6 +954,17 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Sending…";
       try{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/sessions",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({startAt:selected.toISOString()})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to request your next lesson.");showError(data.message||"Booking request sent.");await loadRoom();}
       catch(error){showError(error.message);button.disabled=false;button.textContent="Request Next Lesson";}
+    });
+    root.querySelectorAll("[data-session-start]").forEach(button=>button.addEventListener("click",async()=>{
+      const id=button.getAttribute("data-session-start");button.disabled=true;button.textContent="Starting…";
+      try{const response=await fetch("/api/tutor/class-sessions/"+encodeURIComponent(id)+"/start",{method:"POST",credentials:"same-origin",headers:{"Accept":"application/json"}});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to start lesson.");showError(data.message||"Lesson started.");await loadRoom();}
+      catch(error){showError(error.message);button.disabled=false;button.textContent="Start Lesson";}
+    }));
+    const completeNext=document.getElementById("completeNextLesson");
+    if(completeNext)completeNext.addEventListener("click",async()=>{
+      completeNext.disabled=true;completeNext.textContent="Saving…";
+      try{const active=list.find(item=>item.status==="started");const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/sessions/"+encodeURIComponent(active.id)+"/complete",{method:"POST",credentials:"same-origin",headers:{"Accept":"application/json"}});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to complete lesson.");showError(data.message||"Lesson completed.");await loadRoom();}
+      catch(error){showError(error.message);completeNext.disabled=false;completeNext.textContent="Mark Lesson as Completed";}
     });
     root.querySelectorAll("[data-session-action]").forEach(button=>button.addEventListener("click",async()=>{
       const id=button.getAttribute("data-session-id"),action=button.getAttribute("data-session-action");button.disabled=true;button.textContent=action==="accept"?"Confirming…":"Declining…";
@@ -1018,7 +1032,9 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
         return;
       }
       document.getElementById("classStatus").textContent=room.class_completed_at?"CLASS COMPLETED":(room.class_started_at?"CLASS IN PROGRESS":"READY TO START");
-      if(room.class_started_at)startClassTimer(room.class_started_at);
+      const runningSession=(Array.isArray(data.sessions)?data.sessions:[]).find(item=>item.status==="started"&&item.started_at);
+      if(runningSession)startClassTimer(runningSession.started_at,true);
+      else if(room.class_started_at)startClassTimer(room.class_started_at);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
       if(completionPanel){completionPanel.hidden=!room.class_started_at;completionText.textContent=room.class_completed_at?"You marked the first lesson complete. Subsequent lesson scheduling is now unlocked.":(currentUserRole==="tutor"?(teacherDone?"You confirmed. Waiting for the learner to mark the lesson complete.":(learnerDone?"The learner marked the lesson complete.":"After 60 minutes, the learner can mark the lesson as completed.")):(learnerDone?"You marked the lesson complete. You can now schedule the next lesson.":(teacherDone?"Your teacher confirmed. You can mark the lesson complete after the full lesson.":"After 60 minutes, mark the lesson as completed to unlock scheduling.")));}
       if(completionPanel)completionPanel.hidden=!room.class_started_at||(currentUserRole==="tutor"&&learnerDone);
