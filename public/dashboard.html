@@ -245,9 +245,8 @@ h2 {
   height: 58px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 3px solid #e7b64b;
-  outline: 2px solid #087b50;
-  outline-offset: 2px;
+  border: 2px solid #e7b64b;
+  outline: none;
   background: linear-gradient(135deg,#087b50,#06452f);
   color: white;
   display: grid;
@@ -805,10 +804,10 @@ th {
 .request-summary-copy{min-width:0;flex:1}
 .request-summary-copy strong{display:block;color:var(--dark);font-size:13px;overflow-wrap:anywhere}
 .request-summary-person{display:flex;align-items:center;gap:10px;min-width:0}
-.request-person-photo{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;border:2px solid #d7eadf;background:#edf5ef}
+.request-person-photo{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;border:1.5px solid #e7b64b;background:#edf5ef;display:block;overflow:hidden}
 .request-person-fallback{display:grid;place-items:center;color:#17633a;font-weight:850;font-size:16px}
 .request-detail-profile{display:flex;align-items:center;gap:12px;padding:12px;margin:7px 0 10px;border:1px solid #dcebe1;border-radius:11px;background:#f8fbf9}
-.request-detail-profile .request-person-photo{width:64px;height:64px;flex-basis:64px}
+.request-detail-profile .request-person-photo{width:64px;height:64px;flex-basis:64px;border-width:1.5px}
 .request-detail-profile strong{display:block;color:var(--dark);font-size:15px;overflow-wrap:anywhere}
 .request-detail-profile span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
 .request-summary-copy span{display:block;color:var(--muted);font-size:11px;margin-top:2px}
@@ -1036,7 +1035,7 @@ footer {
   .account-avatar {
     width: 43px;
     height: 43px;
-    border-radius: 12px;
+    border-radius: 50%;
     font-size: 19px;
   }
 
@@ -1525,7 +1524,7 @@ body:has(#teacherDashboard:not([hidden])) {
 
   <section class="account-card" id="accountCard" hidden>
     <div class="account-main">
-      <div class="account-avatar" id="accountAvatar" style="overflow:hidden"><span id="accountAvatarInitial">T</span><img id="accountAvatarPhoto" alt="Profile photo" hidden style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>
+      <div class="account-avatar" id="accountAvatar" style="overflow:hidden"><span id="accountAvatarInitial">T</span><img id="accountAvatarPhoto" alt="Profile photo" hidden style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></div>
 
       <div class="account-details">
         <h1>Hello, <span id="accountName">Teacher</span>!</h1>
@@ -1561,7 +1560,7 @@ body:has(#teacherDashboard:not([hidden])) {
             <input id="profileFullName" type="text" maxlength="150" autocomplete="name" required placeholder="Enter the name learners will see">
             <p class="muted">This is the name shown on your public account.</p>
             <div class="profile-photo-editor" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px">
-              <img id="profilePhotoPreview" alt="Profile photo preview" hidden style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #b9d9c7">
+              <img id="profilePhotoPreview" alt="Profile photo preview" hidden style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:1.5px solid #e7b64b;display:block">
               <div style="display:grid;gap:6px;min-width:0;flex:1">
                 <label for="profilePhotoInput">Profile photo</label>
                 <input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" style="max-width:100%">
