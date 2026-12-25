@@ -1751,11 +1751,15 @@
         <strong id="paypalPackageName">Selected package</strong>
         <span id="paypalAmount">USD $0.00</span>
       </div>
-      <div class="details-copy-row" style="justify-content:center;margin:8px 0 12px">
+      <div class="details-copy-row" style="justify-content:center;margin:8px 0 6px">
         <button type="button" id="copyPayPalAmount" class="details-copy-button">Copy PayPal amount</button>
         <span id="paypalAmountCopyStatus" class="details-copy-status" role="status" aria-live="polite"></span>
       </div>
-      <p style="font-size:11px;text-align:center;color:#5c6874;margin-bottom:10px">Your package price is already set in secure PayPal Checkout. Copy the amount only if you need it for reference.</p>
+      <div class="details-copy-row" style="justify-content:center;margin:6px 0 10px">
+        <button type="button" id="copyPayPalPaymentLink" class="details-copy-button">Copy PayPal payment link</button>
+        <span id="paypalLinkCopyStatus" class="details-copy-status" role="status" aria-live="polite"></span>
+      </div>
+      <p style="font-size:11px;text-align:center;color:#5c6874;margin-bottom:10px">You can copy the secure payment link and open it manually in PayPal or your browser if you prefer.</p>
       <div id="paypalButtonsContainer"></div>
       <p id="paypalStatus" role="status" aria-live="polite"></p>
       <div class="payment-celebration" id="paypalCelebration" hidden>🎉 PayPal payment confirmed! Your teaching package is active.</div>
@@ -1820,6 +1824,7 @@
         const amount = document.getElementById("paypalAmount").dataset.amount || "";
         copyBinanceValue(amount, "paypalAmountCopyStatus", "PayPal amount copied.");
       });
+      document.getElementById("copyPayPalPaymentLink").addEventListener("click", copyPayPalPaymentLink);
       document.getElementById("otherPaymentPanel").addEventListener("click", function (event) {
         const option = event.target.closest("button[data-payment-method]");
         if (!option) return;
@@ -2229,6 +2234,40 @@
       document.getElementById("paymentChoiceStatus").textContent =
         "Opening secure PayPal checkout for your " + selectedPackage + " package…";
       window.location.assign(paymentLink);
+    }
+
+    async function copyPayPalPaymentLink() {
+      const paymentLinks = {
+        Basic: "https://www.paypal.com/ncp/payment/2TCX2EB9JKEK8",
+        Plus: "https://www.paypal.com/ncp/payment/32GCBE5289HBW",
+        Premium: "https://www.paypal.com/ncp/payment/7B2DK9ARE58H4"
+      };
+      const link = paymentLinks[selectedPackage];
+      const status = document.getElementById("paypalLinkCopyStatus");
+      const button = document.getElementById("copyPayPalPaymentLink");
+      if (!link) {
+        status.textContent = "Select a package again to get its payment link.";
+        return;
+      }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(link);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = link;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("Copy unavailable");
+        }
+        status.textContent = "Payment link copied. Paste it into PayPal or your browser.";
+        button.textContent = "Link copied!";
+      } catch (error) {
+        status.textContent = "Copy unavailable. Please try again.";
+      }
     }
 
     function closePayPalModal() {
