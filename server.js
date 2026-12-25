@@ -3825,9 +3825,38 @@ app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async
  try{
   const active=await getMembership(tutorId);
   if(active&&!(packageName==="Premium"&&["Basic","Plus"].includes(active.package_name)))return res.status(409).json({error:"While your package is active, you may upgrade from Basic or Plus to Premium only. Your current package will be forfeited after Premium payment is verified."});
-  const pending=await pool.query("SELECT id,package_name,payment_provider,checkout_request_id FROM membership_payments WHERE tutor_id=$1 AND status='pending' AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1",[tutorId]);
-  if(pending.rows.length){const p=pending.rows[0];if(p.payment_provider!=="mpesa_manual"||p.package_name!==packageName)return res.status(409).json({error:"You already have a pending package payment. Complete or contact support about that payment before starting another."});const instructions="Your Teach & Earn "+packageName+" package payment details:\\n\\nPlease find your local Teach & Earn support agent in your region and make your package payment with their assistance. Use the details below:\\nSend Money number: 0136349871\\nAmount: KES "+info.amount+"\\n\\nAfter paying, return to Packages and paste the full M-PESA confirmation message for verification. Your package will be activated only after the payment is confirmed by an administrator. Enter 0136349871 as the Send Money recipient number. Never share your M-PESA PIN.";await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,instructions]);return res.json({paymentId:p.id,checkoutRequestId:p.checkout_request_id,packageName,amount:info.amount,currency:"KES",reused:true,message:"Payment instructions have been sent to your Teach & Earn support messages."});}
-  const u=await pool.query("SELECT phone FROM users WHERE id=$1",[tutorId]),token="MANUAL-MPESA-"+crypto.randomUUID();
+  const submitted=await pool.query(`
+   SELECT id FROM membership_payments
+   WHERE tutor_id=$1 AND status='pending'
+     AND payment_provider IN ('mpesa_manual','binance_pay_manual')
+     AND (manual_submitted_at IS NOT NULL OR NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NOT NULL)
+   ORDER BY created_at DESC LIMIT 1
+  `,[tutorId]);
+  if(submitted.rows.length)return res.status(409).json({error:"Your payment message has already been submitted for administrator approval. Please wait until it is approved or declined before starting another payment requiring message approval."});
+  const pending=await pool.query(`
+   SELECT id,package_name,payment_provider,checkout_request_id FROM membership_payments
+   WHERE tutor_id=$1 AND status='pending'
+     AND payment_provider IN ('mpesa_manual','binance_pay_manual')
+     AND manual_submitted_at IS NULL
+     AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL
+   ORDER BY created_at DESC LIMIT 1
+  `,[tutorId]);
+  if(pending.rows.length){
+   const p=pending.rows[0];
+   if(p.payment_provider==="mpesa_manual"&&p.package_name===packageName){
+    const instructions="Your Teach & Earn "+packageName+" package payment details:\\n\\nPlease find your local Teach & Earn support agent in your region and make your package payment with their assistance. Use the details below:\\nSend Money number: 0136349871\\nAmount: KES "+info.amount+"\\n\\nAfter paying, return to Packages and paste the full M-PESA confirmation message for verification. Your package will be activated only after the payment is confirmed by an administrator. Enter 0136349871 as the Send Money recipient number. Never share your M-PESA PIN.";
+    await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,instructions]);
+    return res.json({paymentId:p.id,checkoutRequestId:p.checkout_request_id,packageName,amount:info.amount,currency:"KES",reused:true,message:"Your previous attempt has no confirmation message submitted for approval. You may retry immediately."});
+   }
+   await pool.query(`
+    UPDATE membership_payments SET status='failed'
+    WHERE tutor_id=$1 AND status='pending'
+      AND payment_provider IN ('mpesa_manual','binance_pay_manual')
+      AND manual_submitted_at IS NULL
+      AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL
+   `,[tutorId]);
+  }
+ const u=await pool.query("SELECT phone FROM users WHERE id=$1",[tutorId]),token="MANUAL-MPESA-"+crypto.randomUUID();
   const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,phone,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,$5,'pending','mpesa_manual','KES',$6) RETURNING id",[tutorId,packageName,info.amount,u.rows[0]?.phone||null,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
   const instructions="Your Teach & Earn "+packageName+" package payment details:\n\nPlease find your local Teach & Earn support agent in your region and make your package payment with their assistance. Use the details below:\nSend Money number: 0136349871\nAmount: KES "+info.amount+"\n\nAfter paying, return to Packages and paste the full M-PESA confirmation message for verification. Your package will be activated only after the payment is confirmed by an administrator. Enter 0136349871 as the Send Money recipient number. Never share your M-PESA PIN.";
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,instructions]);
@@ -3840,9 +3869,34 @@ app.post("/api/membership/binance/checkout",requireTutor,requireApprovedAccount,
  try{
   const active=await getMembership(tutorId);
   if(active&&!(packageName==="Premium"&&["Basic","Plus"].includes(active.package_name)))return res.status(409).json({error:"Only an upgrade to Premium is allowed while a package is active."});
-  const pending=await pool.query("SELECT id,package_name,payment_provider FROM membership_payments WHERE tutor_id=$1 AND status='pending' AND created_at>NOW()-INTERVAL '24 hours' ORDER BY created_at DESC LIMIT 1",[tutorId]);
-  if(pending.rows.length){const q=pending.rows[0];if(q.payment_provider!=="binance_pay_manual"||q.package_name!==packageName)return res.status(409).json({error:"You already have a pending package payment. Complete or contact support first."});return res.json({paymentId:q.id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName});}
-  const token="BINANCE-USDT-TRC20-"+crypto.randomUUID();
+  const submitted=await pool.query(`
+   SELECT id FROM membership_payments
+   WHERE tutor_id=$1 AND status='pending'
+     AND payment_provider IN ('mpesa_manual','binance_pay_manual')
+     AND (manual_submitted_at IS NOT NULL OR NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NOT NULL)
+   ORDER BY created_at DESC LIMIT 1
+  `,[tutorId]);
+  if(submitted.rows.length)return res.status(409).json({error:"Your payment message has already been submitted for administrator approval. Please wait until it is approved or declined before starting another payment requiring message approval."});
+  const pending=await pool.query(`
+   SELECT id,package_name,payment_provider FROM membership_payments
+   WHERE tutor_id=$1 AND status='pending'
+     AND payment_provider IN ('mpesa_manual','binance_pay_manual')
+     AND manual_submitted_at IS NULL
+     AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL
+   ORDER BY created_at DESC LIMIT 1
+  `,[tutorId]);
+  if(pending.rows.length){
+   const q=pending.rows[0];
+   if(q.payment_provider==="binance_pay_manual"&&q.package_name===packageName)return res.json({paymentId:q.id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName,reused:true});
+   await pool.query(`
+    UPDATE membership_payments SET status='failed'
+    WHERE tutor_id=$1 AND status='pending'
+      AND payment_provider IN ('mpesa_manual','binance_pay_manual')
+      AND manual_submitted_at IS NULL
+      AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL
+   `,[tutorId]);
+  }
+ const token="BINANCE-USDT-TRC20-"+crypto.randomUUID();
   const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,'pending','binance_pay_manual','USD',$5) RETURNING id",[tutorId,packageName,info.amount,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,"Your Binance USDT (TRC20) payment for "+packageName+" is pending. Send exactly the package amount in USDT over the TRON (TRC20) network to deposit address TQET35kC7T1KouaJizR4YTnydhvWyA5Cin. Submit the blockchain transaction ID (TxID). Your package activates only after administrator verification."]);
   return res.status(201).json({paymentId:ins.rows[0].id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName,asset:"USDT",network:"TRON (TRC20)",depositAddress:"TQET35kC7T1KouaJizR4YTnydhvWyA5Cin"});
@@ -3852,8 +3906,8 @@ app.post("/api/membership/binance/submit-proof",requireTutor,requireApprovedAcco
  const id=validId(req.body&&req.body.paymentId),proof=cleanText(req.body&&req.body.proofText,2000);
  if(!id||!proof)return res.status(400).json({error:"Enter your USDT TRC20 blockchain transaction ID."});
  try{
-  const r=await pool.query("UPDATE membership_payments SET manual_proof_text=$1,manual_submitted_at=NOW() WHERE id=$2 AND tutor_id=$3 AND payment_provider='binance_pay_manual' AND status='pending' RETURNING package_name,amount_usd",[proof,id,req.session.user.id]);
-  if(!r.rows.length)return res.status(404).json({error:"Pending Binance USDT payment not found."});
+  const r=await pool.query("UPDATE membership_payments SET manual_proof_text=$1,manual_submitted_at=NOW() WHERE id=$2 AND tutor_id=$3 AND payment_provider='binance_pay_manual' AND status='pending' AND manual_submitted_at IS NULL AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL RETURNING package_name,amount_usd",[proof,id,req.session.user.id]);
+  if(!r.rows.length)return res.status(409).json({error:"This payment message has already been submitted or this payment is no longer open. Please wait for administrator review."});
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[req.session.user.id,"Your Binance USDT (TRC20) transaction details for "+r.rows[0].package_name+" (USD $"+r.rows[0].amount_usd+") are awaiting administrator verification. Your package is not active yet."]);
   return res.status(201).json({message:"Binance USDT (TRC20) transaction ID submitted. Await administrator verification."});
  }catch(e){console.error("Binance USDT proof:",e.message);return res.status(500).json({error:"Unable to submit Binance Pay details."});}
@@ -3865,8 +3919,8 @@ app.post("/api/membership/mpesa/submit-proof",requireTutor,requireApprovedAccoun
  try{
   const receiptMatch=proof.toUpperCase().match(/\b[A-Z0-9]{10}\b/);
   const receipt=receiptMatch?receiptMatch[0]:null;
-  const r=await pool.query("UPDATE membership_payments SET manual_receipt_number=$1,manual_proof_text=$2,manual_proof_image=NULL,manual_submitted_at=NOW() WHERE id=$3 AND tutor_id=$4 AND payment_provider='mpesa_manual' AND status='pending' RETURNING package_name,amount_kes",[receipt,proof,id,req.session.user.id]);
-  if(!r.rows.length)return res.status(404).json({error:"Pending manual M-Pesa payment not found."});
+  const r=await pool.query("UPDATE membership_payments SET manual_receipt_number=$1,manual_proof_text=$2,manual_proof_image=NULL,manual_submitted_at=NOW() WHERE id=$3 AND tutor_id=$4 AND payment_provider='mpesa_manual' AND status='pending' AND manual_submitted_at IS NULL AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL RETURNING package_name,amount_kes",[receipt,proof,id,req.session.user.id]);
+  if(!r.rows.length)return res.status(409).json({error:"This M-PESA confirmation has already been submitted or this payment is no longer open. Please wait for administrator review."});
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[req.session.user.id,"We received your M-PESA proof for "+r.rows[0].package_name+" (KES "+r.rows[0].amount_kes+"). It is awaiting verification against our Till notification. Your package is not active yet."]);
   return res.status(201).json({message:"Your M-PESA confirmation has been submitted for administrator verification. Your package is not active yet."});
  }catch(e){console.error("Manual M-Pesa proof:",e.message);return res.status(500).json({error:"Unable to submit your payment proof."});}

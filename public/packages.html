@@ -1712,7 +1712,7 @@
       <label class="mpesa-field-label" for="binanceProofText">Transaction ID (TxID)</label>
       <textarea id="binanceProofText" rows="4" maxlength="2000" placeholder="Paste the transaction hash / TxID after sending USDT"></textarea>
       <p style="font-size:11px;background:#eef8f1;padding:10px;border-radius:9px">After sending, return here and paste the transaction ID (TxID) below. Your package activates after the payment is verified. Never share your Binance password, OTP, API key or recovery phrase.</p>
-      <div class="mpesa-actions"><button type="button" id="binanceCancel">Close</button><button type="button" id="binanceSubmit">Submit TxID</button></div>
+      <div class="mpesa-actions"><button type="button" id="binanceCancel">Close</button><button type="button" id="binanceRetry" hidden>Try again</button><button type="button" id="binanceSubmit">Submit TxID</button></div>
       <p id="binanceStatus" role="status" aria-live="polite"></p>
     </div>
   </section>
@@ -1772,6 +1772,7 @@
     let paymentCheckTimer = null;
     let paymentCheckAttempts = 0;
     let checkoutInProgress = false;
+    let binancePaymentMode = "binance";
     let paypalConfig = null;
     let paypalSdkPromise = null;
     let activePaypalOrderId = null;
@@ -1802,6 +1803,7 @@
       // M-Pesa checkout is temporarily hidden and disabled.
       document.getElementById("chooseBinance").addEventListener("click", function () { openBinanceCheckout("binance"); });
       document.getElementById("chooseDirectUsdt").addEventListener("click", function () { openBinanceCheckout("wallet"); });
+      document.getElementById("binanceRetry").addEventListener("click", function () { openBinanceCheckout(binancePaymentMode); });
       document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
       document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("TQET35kC7T1KouaJizR4YTnydhvWyA5Cin", "binanceCopyStatus", "Address copied."); });
       document.getElementById("copyBinanceAmount").addEventListener("click", function () { copyBinanceValue(document.getElementById("binanceAmount").dataset.amount || "", "binanceAmountCopyStatus", "USDT amount copied."); });
@@ -2088,6 +2090,11 @@
 
     async function openBinanceCheckout(paymentMode){
       if(!selectedPackage||checkoutInProgress)return;
+      binancePaymentMode=paymentMode;
+      document.getElementById("binanceRetry").hidden=true;
+      document.getElementById("binanceSubmit").disabled=false;
+      document.getElementById("binanceSubmit").dataset.submitted="false";
+      document.getElementById("binanceProofText").disabled=false;
       closePaymentChoiceModal();
       const modal=document.getElementById("binanceModal");
       const directWallet = paymentMode === "wallet";
@@ -2112,7 +2119,12 @@
         document.getElementById("binanceAmount").textContent="USDT "+exactAmount;
         document.getElementById("binanceAmount").dataset.amount=exactAmount;
         document.getElementById("binanceStatus").textContent = directWallet ? "Ready. Send exactly " + exactAmount + " USDT from any compatible wallet using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification." : "Ready. Send exactly " + exactAmount + " USDT using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification.";
-      }catch(e){document.getElementById("binanceStatus").textContent=e.message||"Unable to prepare Binance crypto deposit.";}
+      }catch(e){const message=e.message||"Unable to prepare Binance crypto deposit.";
+        const submittedForReview=/already been submitted|submitted for administrator approval|awaiting administrator review/i.test(message);
+        document.getElementById("binanceStatus").textContent=submittedForReview
+          ? message+" Please wait for the existing review."
+          : message+" No transaction message has been submitted for approval, so you can try again immediately.";
+        document.getElementById("binanceRetry").hidden=submittedForReview;}
       finally{checkoutInProgress=false;}
     }
     async function copyBinanceValue(value, statusId, successMessage){
@@ -2136,8 +2148,9 @@
         const r=await fetch("/api/membership/binance/submit-proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({paymentId:Number(paymentId),proofText})});
         const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to submit payment details.");
         document.getElementById("binanceStatus").textContent=d.message;button.textContent="Submitted — awaiting verification";
+        button.dataset.submitted="true";document.getElementById("binanceProofText").disabled=true;
       }catch(e){document.getElementById("binanceStatus").textContent=e.message||"Unable to submit payment details.";}
-      finally{button.disabled=false;}
+      finally{button.disabled=button.dataset.submitted==="true";}
     }
     function closeBinanceModal(){
       if(checkoutInProgress)return;
