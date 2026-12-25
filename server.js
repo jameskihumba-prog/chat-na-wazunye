@@ -952,7 +952,7 @@ app.post("/api/login", async (req, res) => {
       email: user.email,
       country: user.country,
       role: user.role,
-      approval_status: user.email.toLowerCase() === "jameskihumba@gmail.com" ? "approved" : (user.approval_status || "pending")
+      approval_status: SPECIAL_OWNER_EMAIL && String(user.email || "").trim().toLowerCase() === SPECIAL_OWNER_EMAIL ? "approved" : (user.approval_status || "pending")
     };
 
     req.session.regenerate((sessionError) => {
@@ -1105,7 +1105,7 @@ app.get("/api/me", async (req, res) => {
     return res.status(401).json({ error: "Not logged in." });
   }
   try {
-    return res.json({ loggedIn: true, user: { ...req.session.user, approval_status: "approved" } });
+    return res.json({ loggedIn: true, user: { ...req.session.user, approval_status: "approved", is_platform_owner: Boolean(SPECIAL_OWNER_EMAIL && String(req.session.user.email || "").trim().toLowerCase() === SPECIAL_OWNER_EMAIL) } });
   } catch (error) {
     console.error("Current session lookup:", error.message);
     return res.status(500).json({ error: "Unable to load your account." });

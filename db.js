@@ -63,12 +63,6 @@ async function initDb() {
       ALTER TABLE users ALTER COLUMN approval_status SET DEFAULT 'approved';
       UPDATE users SET approval_status = 'approved' WHERE approval_status <> 'approved';
 
-      UPDATE users
-      SET approval_status = 'approved',
-          approval_reviewed_at = COALESCE(approval_reviewed_at, NOW()),
-          approval_reviewed_by = COALESCE(approval_reviewed_by, 'system-special-account')
-      WHERE LOWER(email) = 'jameskihumba@gmail.com';
-
       CREATE INDEX IF NOT EXISTS users_approval_status_idx
         ON users (role, approval_status);
 
