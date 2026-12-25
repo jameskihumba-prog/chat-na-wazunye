@@ -1,4 +1,4 @@
-const SPECIAL_OWNER_EMAIL = "jameskihumba@gmail.com";
+const SPECIAL_OWNER_EMAIL = String(process.env.SPECIAL_OWNER_EMAIL || "").trim().toLowerCase();
 
 // Account approval is no longer required for tutors or learners.
 function getInitialApprovalStatus() {
