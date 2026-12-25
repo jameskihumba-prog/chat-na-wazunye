@@ -1756,6 +1756,7 @@
       <p id="paypalStatus" role="status" aria-live="polite"></p>
       <div class="payment-celebration" id="paypalCelebration" hidden>🎉 PayPal payment confirmed! Your teaching package is active.</div>
       <div class="mpesa-actions">
+        <button type="button" id="paypalRetry" hidden>Try again</button>
         <button type="button" id="paypalCancel">Close</button>
       </div>
     </div>
@@ -1839,6 +1840,12 @@
       document.getElementById("paymentChoiceClose").addEventListener("click", closePaymentChoiceModal);
       document.getElementById("paypalClose").addEventListener("click", closePayPalModal);
       document.getElementById("paypalCancel").addEventListener("click", closePayPalModal);
+      document.getElementById("paypalRetry").addEventListener("click", function () {
+        if (checkoutInProgress || !selectedPackage) return;
+        document.getElementById("choosePayPal").disabled = false;
+        closePayPalModal();
+        startPayPalCheckout();
+      });
       document.getElementById("paymentChoiceModal").addEventListener("click", function (event) {
         if (event.target === this) closePaymentChoiceModal();
       });
@@ -2179,6 +2186,7 @@
         document.getElementById("paypalAmountCopyStatus").textContent = "";
         document.getElementById("copyPayPalAmount").textContent = "Copy PayPal amount";
         document.getElementById("paypalStatus").textContent = "";
+        document.getElementById("paypalRetry").hidden = true;
         document.getElementById("paypalCelebration").hidden = true;
         document.getElementById("paypalButtonsContainer").replaceChildren();
         activePaypalOrderId = null;
@@ -2238,6 +2246,7 @@
           },
           onCancel: async function (data) {
             checkoutInProgress = false;
+            document.getElementById("paypalRetry").hidden = false;
             const orderId = data && data.orderID ? data.orderID : activePaypalOrderId;
             if (orderId) {
               fetch("/api/membership/paypal/cancel", {
@@ -2252,8 +2261,10 @@
           },
           onError: function (error) {
             checkoutInProgress = false;
+            document.getElementById("choosePayPal").disabled = false;
+            document.getElementById("paypalRetry").hidden = false;
             document.getElementById("paypalStatus").textContent =
-              error && error.message ? error.message : "PayPal checkout could not be completed.";
+              error && error.message ? error.message : "PayPal checkout could not be completed. Select Try again to retry your payment.";
           }
         }).render("#paypalButtonsContainer");
       } catch (error) {
