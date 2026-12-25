@@ -1961,7 +1961,7 @@
 
     async function copySelectedPaymentLink() {
       const paymentLinks = {
-        Basic: "https://www.paypal.com/ncp/payment/2TW9Y7P2QWXTL",
+        Basic: "https://www.paypal.com/ncp/payment/2TCX2EB9JKEK8",
         Plus: "https://www.paypal.com/ncp/payment/32GCBE5289HBW",
         Premium: "https://www.paypal.com/ncp/payment/7B2DK9ARE58H4"
       };
@@ -2214,62 +2214,21 @@
     async function startPayPalCheckout() {
       if (checkoutInProgress || !selectedPackage) return;
       const button = document.getElementById("choosePayPal");
-      button.disabled = true;
-
-      // Basic and Plus use their individual PayPal-hosted payment links.
       const hostedPaymentLinks = {
-        Basic: "https://www.paypal.com/ncp/payment/2TW9Y7P2QWXTL",
-        Plus: "https://www.paypal.com/ncp/payment/32GCBE5289HBW"
+        Basic: "https://www.paypal.com/ncp/payment/2TCX2EB9JKEK8",
+        Plus: "https://www.paypal.com/ncp/payment/32GCBE5289HBW",
+        Premium: "https://www.paypal.com/ncp/payment/7B2DK9ARE58H4"
       };
-      if (hostedPaymentLinks[selectedPackage]) {
-        document.getElementById("paymentChoiceStatus").textContent =
-          "Opening secure PayPal checkout for your " + selectedPackage + " package…";
-        window.location.assign(hostedPaymentLinks[selectedPackage]);
-        return;
-      }
-
-      // Premium uses the PayPal Hosted Button supplied for Package 3.
-      if (selectedPackage !== "Premium") {
+      const paymentLink = hostedPaymentLinks[selectedPackage];
+      if (!paymentLink) {
         button.disabled = false;
         document.getElementById("paymentChoiceStatus").textContent =
           "Please select a valid package and try again.";
         return;
       }
-
-      try {
-        closePaymentChoiceModal();
-        document.getElementById("paypalPackageName").textContent = "Premium package";
-        document.getElementById("paypalAmount").textContent = "USD $" + packagePrices.Premium;
-        document.getElementById("paypalAmount").dataset.amount = packagePrices.Premium;
-        document.getElementById("paypalAmountCopyStatus").textContent = "";
-        document.getElementById("copyPayPalAmount").textContent = "Copy PayPal amount";
-        document.getElementById("paypalStatus").textContent =
-          "Loading secure PayPal Hosted Button…";
-        document.getElementById("paypalRetry").hidden = true;
-        document.getElementById("paypalCelebration").hidden = true;
-        document.getElementById("paypalButtonsContainer").replaceChildren();
-
-        const modal = document.getElementById("paypalModal");
-        modal.hidden = false;
-        modal.setAttribute("aria-hidden", "false");
-        document.body.classList.add("mpesa-modal-open");
-
-        // Public PayPal client ID supplied for the Hosted Buttons integration.
-        await loadPayPalSdk("BAA0IX7uBOrA8GnoHtHt8MrWap9uVM1vWQlmjI1yPeMPDMBP_Xto_BNE1SGbPDkMjiYWItCe4JcVY7pzNI");
-        if (!window.paypal || typeof window.paypal.HostedButtons !== "function") {
-          throw new Error("PayPal Hosted Buttons did not load. Please try again.");
-        }
-        await window.paypal.HostedButtons({
-          hostedButtonId: "7B2DK9ARE58H4"
-        }).render("#paypalButtonsContainer");
-        document.getElementById("paypalStatus").textContent =
-          "Complete your Premium payment in PayPal. Package confirmation and activation will be connected in a later update.";
-      } catch (error) {
-        button.disabled = false;
-        document.getElementById("paypalRetry").hidden = false;
-        document.getElementById("paypalStatus").textContent =
-          error.message || "Unable to load the Premium PayPal button. Please try again.";
-      }
+      document.getElementById("paymentChoiceStatus").textContent =
+        "Opening secure PayPal checkout for your " + selectedPackage + " package…";
+      window.location.assign(paymentLink);
     }
 
     function closePayPalModal() {
