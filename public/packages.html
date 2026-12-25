@@ -2056,6 +2056,7 @@
       document.getElementById("mpesaAmountKes").dataset.amount = "";
       button.disabled = true;
       button.textContent = "Preparing manual payment…";
+      button.dataset.awaitingApproval = "false";
       button.dataset.paymentId = "";
       button.dataset.proofMode = "false";
       const modal = document.getElementById("mpesaModal");
@@ -2080,11 +2081,16 @@
         document.getElementById("mpesaAmountKes").dataset.amount = String(kesAmount);
         setMpesaStatus("Your direct payment instructions are ready. Pay using M-Pesa Send Money, then submit your confirmation message below.", "success");
       } catch (error) {
-        setMpesaStatus(error.message || "Unable to send payment instructions.", "error");
-        button.textContent = "Try again";
+        const message = error.message || "Unable to send payment instructions.";
+        const awaitingApproval = /already been submitted|administrator approval|awaiting administrator review/i.test(message);
+        setMpesaStatus(awaitingApproval
+          ? message + " Please wait for the existing payment review."
+          : message + " No confirmation message has been submitted for approval, so you can try again immediately.", "error");
+        button.textContent = awaitingApproval ? "Awaiting approval" : "Try again";
+        button.dataset.awaitingApproval = awaitingApproval ? "true" : "false";
       } finally {
         checkoutInProgress = false;
-        button.disabled = false;
+        button.disabled = button.dataset.awaitingApproval === "true";
       }
     }
 
@@ -2313,7 +2319,7 @@
       if(checkoutInProgress||!selectedPackage)return;
       const button=document.getElementById("mpesaPay");
       if(button.dataset.proofMode!=="true"||!button.dataset.paymentId){
-        setMpesaStatus("Manual payment instructions are not ready. Please try again.","error");
+        await openMpesaCheckout();
         return;
       }
       checkoutInProgress=true;button.disabled=true;
@@ -2323,8 +2329,15 @@
         const r=await fetch("/api/membership/mpesa/submit-proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({paymentId:Number(button.dataset.paymentId),proofText})});
         const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to submit confirmation.");
         setMpesaStatus(d.message,"success");button.textContent="Confirmation submitted";document.getElementById("paymentCelebration").hidden=false;document.getElementById("paymentCelebration").textContent="✓ M-Pesa confirmation received. Your package is awaiting administrator verification.";
-      }catch(e){setMpesaStatus(e.message||"Unable to submit confirmation.","error");}
-      finally{checkoutInProgress=false;button.disabled=document.getElementById("paymentCelebration").hidden===false;}
+      }catch(e){
+        const message=e.message||"Unable to submit confirmation.";
+        const awaitingApproval=/already been submitted|administrator approval|awaiting administrator review/i.test(message);
+        setMpesaStatus(message,"error");
+        if(awaitingApproval){
+          document.getElementById("paymentCelebration").hidden=false;
+          document.getElementById("paymentCelebration").textContent="✓ Your confirmation is already submitted and awaiting administrator approval.";
+        }
+      }finally{checkoutInProgress=false;button.disabled=document.getElementById("paymentCelebration").hidden===false;}
     }
 
     function beginPaymentStatusChecks(checkoutRequestId) {
