@@ -1418,7 +1418,7 @@
     <section id="paymentHelpNotice" class="first-income-message" aria-live="polite">
       <h2>Payment Assistance Is Available</h2>
       <p>Need help with your package payment? Our support team can assist you.</p>
-      <p><strong>You can also pay directly now:</strong> choose PayPal or M-Pesa Send Money, follow the instructions and submit your payment confirmation. You do not need to wait for an agent.</p>
+      <p><strong>You can pay securely using the available payment methods shown at checkout.</p>
     </section>
 
     <section class="section-heading">
@@ -1670,7 +1670,7 @@
       <div class="payment-method-tabs" role="group" aria-label="Payment methods">
         <button type="button" id="chooseBinance">₿ Binance USDT</button>
         <button type="button" id="chooseDirectUsdt">↗ Direct USDT Wallet</button>
-        <button type="button" id="chooseMpesa">M-Pesa</button>
+        
         <button type="button" id="choosePayPal">PayPal</button>
         <button type="button" id="chooseOtherPayment" aria-expanded="false" aria-controls="otherPaymentPanel">Other</button>
       </div>
@@ -1799,7 +1799,7 @@
       document.getElementById("copyMpesaAmount").addEventListener("click", function () { copyMpesaValue(document.getElementById("mpesaAmountKes").dataset.amount || "", "Amount copied."); });
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
       document.getElementById("copySelectedPackageAmount").addEventListener("click", copySelectedPackageAmount);
-      document.getElementById("chooseMpesa").addEventListener("click", openMpesaCheckout);
+      // M-Pesa checkout is temporarily hidden and disabled.
       document.getElementById("chooseBinance").addEventListener("click", function () { openBinanceCheckout("binance"); });
       document.getElementById("chooseDirectUsdt").addEventListener("click", function () { openBinanceCheckout("wallet"); });
       document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
