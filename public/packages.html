@@ -1640,6 +1640,10 @@
             <button type="button" class="details-copy-button" id="copySelectedPackageAmount">Copy amount</button>
             <span class="details-copy-status" id="detailsCopyStatus" role="status" aria-live="polite"></span>
           </div>
+          <div class="details-copy-row">
+            <button type="button" class="details-copy-button" id="copySelectedPaymentLink">Copy PayPal payment link</button>
+            <span class="details-copy-status" id="paymentLinkCopyStatus" role="status" aria-live="polite"></span>
+          </div>
           <div class="details-period" id="detailsPeriod"></div>
         </div>
         <div class="details-match" id="detailsMatches"></div>
@@ -1801,6 +1805,7 @@
       document.getElementById("copyMpesaAmount").addEventListener("click", function () { copyMpesaValue(document.getElementById("mpesaAmountKes").dataset.amount || "", "Amount copied."); });
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
       document.getElementById("copySelectedPackageAmount").addEventListener("click", copySelectedPackageAmount);
+      document.getElementById("copySelectedPaymentLink").addEventListener("click", copySelectedPaymentLink);
       // M-Pesa checkout is temporarily hidden and disabled.
       document.getElementById("chooseBinance").addEventListener("click", function () { openBinanceCheckout("binance"); });
       document.getElementById("chooseDirectUsdt").addEventListener("click", function () { openBinanceCheckout("wallet"); });
@@ -1909,6 +1914,8 @@
       document.getElementById("detailsPrice").textContent = "USD $" + Number(packagePrices[packageName]).toFixed(2);
       document.getElementById("detailsCopyStatus").textContent = "";
       document.getElementById("copySelectedPackageAmount").textContent = "Copy amount";
+      document.getElementById("paymentLinkCopyStatus").textContent = "";
+      document.getElementById("copySelectedPaymentLink").textContent = "Copy PayPal payment link";
       document.getElementById("detailsPeriod").textContent = card.querySelector(".period").textContent.trim();
       const matchNumber = card.querySelector(".match-number").textContent.trim();
       const matchCaption = card.querySelector(".match-caption").textContent.trim();
@@ -1949,6 +1956,40 @@
         button.textContent = "Copied!";
       } catch (error) {
         status.textContent = "Copy unavailable. Select the amount above to copy it.";
+      }
+    }
+
+    async function copySelectedPaymentLink() {
+      const paymentLinks = {
+        Basic: "https://www.paypal.com/ncp/payment/2TW9Y7P2QWXTL",
+        Plus: "https://www.paypal.com/ncp/payment/32GCBE5289HBW",
+        Premium: "https://www.paypal.com/ncp/payment/7B2DK9ARE58H4"
+      };
+      const link = paymentLinks[selectedPackage];
+      const status = document.getElementById("paymentLinkCopyStatus");
+      const button = document.getElementById("copySelectedPaymentLink");
+      if (!link) {
+        status.textContent = "Payment link is unavailable for this package.";
+        return;
+      }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(link);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = link;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("Copy unavailable");
+        }
+        status.textContent = "PayPal link copied. Paste it into your browser or share it.";
+        button.textContent = "Link copied!";
+      } catch (error) {
+        status.textContent = "Copy unavailable. Please try again or copy the link manually.";
       }
     }
 
