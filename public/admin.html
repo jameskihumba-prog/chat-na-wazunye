@@ -401,12 +401,9 @@ async function setTeacherCode(teacher,button){
 async function viewManualMpesaProof(id){try{const d=await api("manual-mpesa/"+id+"/proof"),p=d.proof||{},w=window.open("","_blank");if(!w){alert("Allow pop-ups to view proof.");return;}w.document.write("<title>M-Pesa proof</title><h2>Submitted transaction: "+String(p.manual_receipt_number||"")+"</h2><pre></pre>");w.document.querySelector("pre").textContent=p.manual_proof_text||"No SMS text supplied.";if(p.manual_proof_image){const img=w.document.createElement("img");img.src=p.manual_proof_image;img.style.maxWidth="100%";w.document.body.append(img);}}catch(e){alert(e.message)}}
 async function verifyManualMpesa(row){
  const isBinance=row.payment_provider==="binance_pay_manual";
- if(!isBinance&&!String(row.manual_receipt_number||"").trim()){
-  alert("Cannot approve this M-PESA payment: no receipt number was found in the submitted confirmation message. Ask the teacher to resend the full official M-PESA message.");
-  return;
- }
- if(!confirm("I have checked the submitted "+(isBinance?"Binance Pay proof":"M-PESA confirmation")+
-  " against the official payment record. Approve "+row.package_name+" for "+row.tutor_name+"?"))return;
+ if(!confirm("I have personally checked this "+(isBinance?"Binance Pay":"M-PESA")+
+  " payment against the official payment record/Till statement. Approve "+row.package_name+
+  " for "+row.tutor_name+"? The submitted message is supporting evidence; no transaction code entry is required."))return;
  try{
   const d=await api("manual-mpesa/"+row.id+"/verify",{method:"POST",body:JSON.stringify({})});
   notice.textContent=d.message;notice.style.display="block";
