@@ -3968,13 +3968,14 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
 }
 app.get("/api/admin/manual-mpesa/:id/proof",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("SELECT manual_receipt_number,manual_proof_text,manual_proof_image FROM membership_payments WHERE id=$1 AND payment_provider IN ('mpesa_manual','binance_pay_manual')",[id]);if(!r.rows.length)return res.status(404).json({error:"Payment not found."});res.json({proof:r.rows[0]});}catch(e){res.status(500).json({error:"Unable to load payment proof."});}});
 app.post("/api/admin/manual-mpesa/:id/verify",adminRoutes.requireAdmin,async(req,res)=>{
- const id=validId(req.params.id),receipt=cleanText(req.body&&req.body.receiptNumber,40).toUpperCase();
+ const id=validId(req.params.id);
  if(!id)return res.status(400).json({error:"Invalid payment."});
  try{
   const r=await pool.query("SELECT checkout_request_id,manual_receipt_number,amount_kes,status,tutor_id,package_name,payment_provider FROM membership_payments WHERE id=$1 AND payment_provider IN ('mpesa_manual','binance_pay_manual')",[id]);
   const p=r.rows[0];if(!p||p.status!=="pending")return res.status(409).json({error:"Payment is no longer pending."});
-  if(p.payment_provider==="mpesa_manual"&&(!receipt||p.manual_receipt_number!==receipt))return res.status(400).json({error:"Code does not match the submitted receipt."});
-  const verifiedReceipt=p.payment_provider==="binance_pay_manual"?"BINANCE-PAY-"+id:receipt;
+  // The administrator checks the submitted full M-PESA message against the official Till notification or statement. No second code-entry prompt is needed.
+  if(p.payment_provider==="mpesa_manual"&&!String(p.manual_receipt_number||"").trim())return res.status(400).json({error:"The submitted M-PESA message has no readable receipt number. Ask the teacher to resend the full official confirmation."});
+  const verifiedReceipt=p.payment_provider==="binance_pay_manual"?"BINANCE-PAY-"+id:String(p.manual_receipt_number).trim().toUpperCase();
   await activateVerifiedPayment(p.checkout_request_id,verifiedReceipt,Number(p.amount_kes));
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[p.tutor_id,"Your "+(p.payment_provider==="binance_pay_manual"?"Binance Pay":"M-Pesa")+" payment is verified. Your "+p.package_name+" package is now active."]);
   return res.json({message:"Payment verified and package activated."});

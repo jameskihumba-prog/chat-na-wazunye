@@ -399,7 +399,20 @@ async function setTeacherCode(teacher,button){
   finally{button.disabled=false;button.textContent=oldText;}
 }
 async function viewManualMpesaProof(id){try{const d=await api("manual-mpesa/"+id+"/proof"),p=d.proof||{},w=window.open("","_blank");if(!w){alert("Allow pop-ups to view proof.");return;}w.document.write("<title>M-Pesa proof</title><h2>Submitted transaction: "+String(p.manual_receipt_number||"")+"</h2><pre></pre>");w.document.querySelector("pre").textContent=p.manual_proof_text||"No SMS text supplied.";if(p.manual_proof_image){const img=w.document.createElement("img");img.src=p.manual_proof_image;img.style.maxWidth="100%";w.document.body.append(img);}}catch(e){alert(e.message)}}
-async function verifyManualMpesa(row){const code=row.payment_provider==="binance_pay_manual"?null:prompt("Check your official Till notification or statement. Enter the received transaction code:");if(row.payment_provider!=="binance_pay_manual"&&!code)return;if(row.payment_provider!=="binance_pay_manual"&&code.trim().toUpperCase()!==String(row.manual_receipt_number||"").toUpperCase()){alert("Code does not match the submitted receipt.");return;}if(!confirm("Confirm "+(row.payment_provider==="binance_pay_manual"?"Binance Pay funds":"KES "+row.amount_kes+" reached your Till")+" and activate "+row.package_name+" for "+row.tutor_name+"?"))return;try{const d=await api("manual-mpesa/"+row.id+"/verify",{method:"POST",body:JSON.stringify({receiptNumber:code?code.trim().toUpperCase():null})});notice.textContent=d.message;notice.style.display="block";await loadView("payments");await loadOverview()}catch(e){notice.textContent=e.message;notice.style.display="block"}}
+async function verifyManualMpesa(row){
+ const isBinance=row.payment_provider==="binance_pay_manual";
+ if(!isBinance&&!String(row.manual_receipt_number||"").trim()){
+  alert("Cannot approve this M-PESA payment: no receipt number was found in the submitted confirmation message. Ask the teacher to resend the full official M-PESA message.");
+  return;
+ }
+ if(!confirm("I have checked the submitted "+(isBinance?"Binance Pay proof":"M-PESA confirmation")+
+  " against the official payment record. Approve "+row.package_name+" for "+row.tutor_name+"?"))return;
+ try{
+  const d=await api("manual-mpesa/"+row.id+"/verify",{method:"POST",body:JSON.stringify({})});
+  notice.textContent=d.message;notice.style.display="block";
+  await loadView("payments");await loadOverview();
+ }catch(e){notice.textContent=e.message;notice.style.display="block"}
+}
 async function rejectManualMpesa(row){if(!confirm("Reject this unverified "+(row.payment_provider==="binance_pay_manual"?"Binance Pay":"M-Pesa")+" payment submission?"))return;try{const d=await api("manual-mpesa/"+row.id+"/reject",{method:"POST",body:JSON.stringify({})});notice.textContent=d.message;notice.style.display="block";await loadView("payments")}catch(e){notice.textContent=e.message;notice.style.display="block"}}
 async function setLessonRequestStatus(request,status){const action=status==="accepted"?"approve":"decline";if(!confirm((status==="accepted"?"Approve":"Decline")+" this lesson request from "+request.learner_name+" for "+request.language+"?"))return;try{await api("lesson-requests/"+encodeURIComponent(request.id)+"/status",{method:"PATCH",body:JSON.stringify({status})});notice.textContent="Lesson request "+(status==="accepted"?"approved":"declined")+". The learner will be notified.";notice.style.display="block";await loadView("lesson-requests");await loadOverview()}catch(e){notice.textContent=e.message;notice.style.display="block"}}
 async function makeTeacherPayment(teacher,button){
