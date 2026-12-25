@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+process.env.SPECIAL_OWNER_EMAIL = "owner@example.test";
+
 const { getInitialApprovalStatus } = require("../account-approval");
 const { requireAdmin, requireOwner } = require("../admin");
 
@@ -15,8 +17,8 @@ test("new teacher and learner accounts are approved when auto-approval is ON", (
 });
 
 test("the special owner account is approved even when auto-approval is OFF", () => {
-  assert.equal(getInitialApprovalStatus("jameskihumba@gmail.com", false), "approved");
-  assert.equal(getInitialApprovalStatus("  JAMESKIHUMBA@GMAIL.COM  ", false), "approved");
+  assert.equal(getInitialApprovalStatus("owner@example.test", false), "approved");
+  assert.equal(getInitialApprovalStatus("  owner@example.test  ", false), "approved");
 });
 
 test("legacy auto-approval setting no longer restricts new accounts", () => {
@@ -90,7 +92,7 @@ function runOwnerGuard(session) {
 }
 
 test("owner guard allows the special owner email (case-insensitive)", () => {
-  const result = runOwnerGuard({ user: { email: " JAMESKIHUMBA@GMAIL.COM " } });
+  const result = runOwnerGuard({ user: { email: " owner@example.test " } });
   assert.equal(result.nextCalled, true);
   assert.equal(result.response.statusCode, 200);
 });
@@ -196,7 +198,7 @@ test("special owner teacher account is approved even when automatic approval is 
   const client = registrationClient({ autoApprove: false });
   const user = await createRegisteredAccount(
     client,
-    sampleAccount("tutor", " JAMESKIHUMBA@GMAIL.COM ")
+    sampleAccount("tutor", " owner@example.test ")
   );
   assert.equal(user.approval_status, "approved");
 });
