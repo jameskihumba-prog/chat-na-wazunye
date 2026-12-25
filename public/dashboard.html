@@ -2348,7 +2348,7 @@ if (adminReturnLink) {
 }
 function showTeacherDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
-  backToAdminLink.hidden = !(user?.admin_viewing === true || String(user?.email || "").trim().toLowerCase() === "jameskihumba@gmail.com");
+  backToAdminLink.hidden = !(user?.admin_viewing === true || user?.is_platform_owner === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
   document.getElementById("teacherAccountLink").hidden = false;
   document.getElementById("teacherMarketplaceLink").hidden = false;
