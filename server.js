@@ -53,6 +53,22 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Temporary payment pause: block new M-Pesa checkout/proof submissions.
+// Keep the Daraja callback live so any already-started payment can still reconcile.
+app.use((req, res, next) => {
+  const requestPath = String(req.path || "").toLowerCase();
+  const isMpesaCheckout = req.method === "POST" && (
+    requestPath === "/api/membership/checkout" ||
+    requestPath === "/api/membership/mpesa/submit-proof" ||
+    (requestPath.startsWith("/api/mpesa/") && requestPath !== "/api/mpesa/callback")
+  );
+  if (!isMpesaCheckout) return next();
+  res.set("Cache-Control", "no-store");
+  return res.status(503).json({
+    error: "M-Pesa payments are temporarily suspended. Please use PayPal or another available payment method."
+  });
+});
+
 // Keep the original Teach & Earn hostname serving the public website.
 // Do not redirect it to the admin hostname; doing so would create a redirect loop.
 app.use(session({
