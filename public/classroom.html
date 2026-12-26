@@ -450,6 +450,18 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   .class-timer strong{font-size:12px}
 }
 
+
+/* Swipe-right reply interaction */
+.message{touch-action:pan-y}
+.message.reply-swipe-ready{transition:transform .16s ease}
+.message.reply-selected{outline:2px solid rgba(8,123,80,.35)}
+.reply-preview{display:none;align-items:center;gap:10px;padding:9px 12px;margin:0 0 8px;border-left:4px solid #087b50;border-radius:8px;background:#eaf6ef;color:#174b35;font-size:12px}
+.reply-preview.visible{display:flex}
+.reply-preview-copy{min-width:0;flex:1}
+.reply-preview-copy strong,.reply-preview-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reply-preview-copy span{color:#63786b;margin-top:2px}
+.reply-preview button{border:0;border-radius:50%;width:28px;height:28px;background:#d8eade;color:#174b35;font-size:17px}
+
 </style>
 </head>
 <body>
@@ -880,6 +892,18 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       sender.textContent=isMine?"You":(message.sender_name||"Teacher / Learner");
       head.append(avatar,sender);
       const body=document.createElement("div");body.className="message-text";body.textContent=message.message||"";
+      let swipeStartX=0,swipeStartY=0;
+      bubble.classList.add("reply-swipe-ready");
+      bubble.addEventListener("touchstart",event=>{
+        const touch=event.changedTouches&&event.changedTouches[0];if(!touch)return;
+        swipeStartX=touch.clientX;swipeStartY=touch.clientY;
+      },{passive:true});
+      bubble.addEventListener("touchend",event=>{
+        const touch=event.changedTouches&&event.changedTouches[0];if(!touch)return;
+        const dx=touch.clientX-swipeStartX,dy=touch.clientY-swipeStartY;
+        if(dx>65&&Math.abs(dy)<55){selectMessageReply(message,bubble);}
+      },{passive:true});
+
       const time=document.createElement("div");time.className="time";
       time.textContent=formatTime(message.created_at)+(message.edited_at?" · Edited":"");
       bubble.append(head,body);
@@ -1079,6 +1103,26 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     }catch(error){showError(error.message||"Unable to start class.");button.disabled=false;button.textContent="Start Class";}
   });
   // Quick reactions, auto-growing composer and Enter-to-send.
+  let selectedReply=null;
+  const replyPreview=document.createElement("div");
+  replyPreview.className="reply-preview";
+  replyPreview.innerHTML='<div class="reply-preview-copy"><strong></strong><span></span></div><button type="button" aria-label="Cancel reply">×</button>';
+  replyPreview.querySelector("button").addEventListener("click",clearMessageReply);
+  const messageFormElement=document.getElementById("messageForm");
+  messageFormElement.parentNode.insertBefore(replyPreview,messageFormElement);
+  function selectMessageReply(message,bubble){
+    selectedReply={id:message.id,name:Number(message.sender_id)===Number(currentUserId)?"You":(message.sender_name||"Participant"),text:String(message.message||"").slice(0,500)};
+    replyPreview.querySelector("strong").textContent="Replying to "+selectedReply.name;
+    replyPreview.querySelector("span").textContent=selectedReply.text;
+    replyPreview.classList.add("visible");
+    messagesRoot.querySelectorAll(".message.reply-selected").forEach(node=>node.classList.remove("reply-selected"));
+    bubble.classList.add("reply-selected");
+    input.focus();
+  }
+  function clearMessageReply(){
+    selectedReply=null;replyPreview.classList.remove("visible");
+    messagesRoot.querySelectorAll(".message.reply-selected").forEach(node=>node.classList.remove("reply-selected"));
+  }
   const chatForm=document.getElementById("messageForm");
   const chatComposer=chatForm&&chatForm.querySelector("textarea");
   if(chatForm&&chatComposer){
@@ -1125,6 +1169,8 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   document.getElementById("messageForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const message=input.value.trim();
+    const replyContext=selectedReply?("↪ Reply to "+selectedReply.name+": "+selectedReply.text+"\\n\\n"):"";
+    const messageToSend=replyContext+message;
     const translation=translationInput&&currentUserRole==="tutor"?translationInput.value.trim():"";
     if(!message)return;
     if(currentUserRole==="tutor"&&activeIntroPrompt&&!translation){showError("Please translate the English message into Kiswahili before sending both.");translationInput.focus();return;}
@@ -1132,11 +1178,11 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     try{
       const sendOne=async text=>{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:text})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to send message.");};
       if(currentUserRole==="tutor"&&activeIntroPrompt&&translationInput){
-        await sendOne("🇬🇧 English: "+message);
+        await sendOne("🇬🇧 English: "+messageToSend);
         await sendOne("🇰🇪 Kiswahili: "+translation);
         if(introIndex<introLessons.length){introIndex++;localStorage.setItem("teachEarnIntroStep:"+requestId,String(introIndex));}
-        activeIntroPrompt=false;input.value="";translationInput.value="";renderIntroPrompt();
-      } else {await sendOne(message);input.value="";}
+        activeIntroPrompt=false;input.value="";translationInput.value="";renderIntroPrompt();clearMessageReply();
+      } else {await sendOne(messageToSend);input.value="";clearMessageReply();}
       await loadRoom();
     }catch(error){showError(error.message||"Unable to send message. If only one language appeared, send the missing translation separately.");}
     finally{sendButton.textContent=currentUserRole==="tutor"?"Send Both":"Send";if(!input.disabled)sendButton.disabled=false;if(!input.disabled)input.focus();}
