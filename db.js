@@ -609,7 +609,7 @@ async function initDb() {
         DROP CONSTRAINT IF EXISTS withdrawal_requests_status_check;
       ALTER TABLE withdrawal_requests
         ADD CONSTRAINT withdrawal_requests_status_check
-        CHECK (status IN ('pending','approved','paid','rejected','cancelled','insufficient_funds'));
+        CHECK (status IN ('pending','approved','paid','complete','rejected','cancelled','insufficient_funds'));
 
       CREATE INDEX IF NOT EXISTS withdrawal_requests_tutor_idx
         ON withdrawal_requests (tutor_id, created_at DESC);
