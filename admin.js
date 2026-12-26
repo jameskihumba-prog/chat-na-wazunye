@@ -928,11 +928,54 @@ router.get("/memberships", async (req, res) => {
   } catch (error) { console.error("Admin memberships:", error.message); res.status(500).json({ error: "Unable to load memberships." }); }
 });
 
+async function ensureWithdrawalAdminSchema() {
+  await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS balance_at_attempt NUMERIC(12,2), ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS reviewed_by TEXT");
+  await pool.query("ALTER TABLE withdrawal_requests DROP CONSTRAINT IF EXISTS withdrawal_requests_status_check");
+  await pool.query("ALTER TABLE withdrawal_requests ADD CONSTRAINT withdrawal_requests_status_check CHECK (status IN ('pending','approved','paid','rejected','cancelled','insufficient_funds'))");
+}
 router.get("/withdrawals", async (req, res) => {
   try {
-    const result = await pool.query("SELECT w.id,w.amount,w.currency,w.method,w.status,w.reference,w.admin_note,w.created_at,w.updated_at,u.full_name AS tutor_name,u.email AS tutor_email FROM withdrawal_requests w LEFT JOIN users u ON u.id=w.tutor_id ORDER BY w.created_at DESC LIMIT 300");
+    await ensureWithdrawalAdminSchema();
+    const result = await pool.query("SELECT w.id,w.tutor_id,w.amount,w.currency,w.method,w.account_details,w.balance_at_attempt,w.status,w.reference,w.admin_note,w.created_at,w.updated_at,w.reviewed_at,w.reviewed_by,u.full_name AS tutor_name,u.email AS tutor_email FROM withdrawal_requests w LEFT JOIN users u ON u.id=w.tutor_id ORDER BY w.created_at DESC LIMIT 500");
+    res.set("Cache-Control","no-store");
     res.json({ withdrawals: result.rows });
   } catch (error) { console.error("Admin withdrawals:", error.message); res.status(500).json({ error: "Unable to load withdrawals." }); }
+});
+router.patch("/withdrawals/:id/review", async (req,res) => {
+  const id=Number(req.params.id), action=String(req.body?.action||"").toLowerCase();
+  if(!Number.isSafeInteger(id)||id<1||!["approve","decline"].includes(action)) return res.status(400).json({error:"Choose approve or decline."});
+  const client=await pool.connect();
+  try{
+    await ensureWithdrawalAdminSchema();
+    await client.query("BEGIN");
+    const found=await client.query("SELECT * FROM withdrawal_requests WHERE id=$1 FOR UPDATE",[id]);
+    if(!found.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Withdrawal record not found."});}
+    const item=found.rows[0];
+    if(item.status!=="pending" && !(item.status==="insufficient_funds"&&action==="decline")){
+      await client.query("ROLLBACK");return res.status(409).json({error:"This withdrawal has already been reviewed."});
+    }
+    if(action==="approve" && item.status!=="pending"){
+      await client.query("ROLLBACK");return res.status(409).json({error:"An insufficient-funds attempt cannot be approved. The teacher must submit a new request when funds are available."});
+    }
+    const note=String(req.body?.note||"").trim().slice(0,500);
+    if(action==="decline" && item.status==="pending"){
+      const reversalReference=String(item.reference)+"-REVERSAL";
+      await client.query("INSERT INTO wallet_transactions (tutor_id,transaction_type,amount,currency,status,reference,description) VALUES ($1,'withdrawal_reversal',$2,$3,'available',$4,$5) ON CONFLICT (reference) DO NOTHING",
+        [item.tutor_id,item.amount,item.currency,reversalReference,"Reserved funds released after withdrawal request was declined."]);
+    }
+    const status=action==="approve"?"paid":"rejected";
+    await client.query("UPDATE withdrawal_requests SET status=$2,admin_note=$3,reviewed_at=NOW(),reviewed_by=$4,updated_at=NOW() WHERE id=$1",
+      [id,note|| (action==="approve"?"Approved by administrator; payout confirmed.":"Declined by administrator."),String(req.session.user.email||"")]);
+    if(action==="approve"){
+      await client.query("UPDATE wallet_transactions SET description='Withdrawn — payout confirmed by administrator.' WHERE reference=$1 AND transaction_type='withdrawal_reservation'",[item.reference]);
+    }
+    await client.query("INSERT INTO admin_audit_logs(admin_email,action,target_user_id,target_snapshot) VALUES($1,$2,$3,$4::jsonb)",
+      [String(req.session.user.email||""),"withdrawal_"+status,item.tutor_id,JSON.stringify({withdrawal_id:id,amount:item.amount,currency:item.currency,reference:item.reference})]);
+    await client.query("COMMIT");
+    res.set("Cache-Control","no-store");
+    return res.json({message:action==="approve"?"Withdrawal marked as Withdrawn. Confirm that the payout has actually been sent.":"Withdrawal declined; any reserved funds have been returned.",status});
+  }catch(error){try{await client.query("ROLLBACK")}catch(_){}console.error("Review withdrawal:",error.message);return res.status(500).json({error:"Unable to review this withdrawal."});}
+  finally{client.release();}
 });
 
 module.exports = router;
