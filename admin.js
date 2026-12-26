@@ -921,7 +921,8 @@ router.get("/payments", async (req, res) => {
 
 router.get("/memberships", async (req, res) => {
   try {
-    const result = await pool.query("SELECT m.id,m.package_name,m.amount,m.daily_limit,m.status,m.starts_at,m.expires_at,m.created_at,u.full_name AS tutor_name,u.email AS tutor_email FROM tutor_memberships m LEFT JOIN users u ON u.id=m.tutor_id ORDER BY m.created_at DESC LIMIT 500");
+    await ensureAccountPaymentFreezeSchema();
+    const result = await pool.query("SELECT m.id,m.tutor_id,m.package_name,m.amount,m.daily_limit,m.status,m.starts_at,m.expires_at,m.created_at,u.full_name AS tutor_name,u.email AS tutor_email,COALESCE(u.package_payments_frozen,FALSE) AS package_payments_frozen FROM tutor_memberships m LEFT JOIN users u ON u.id=m.tutor_id ORDER BY m.created_at DESC LIMIT 500");
     res.json({ memberships: result.rows });
   } catch (error) { console.error("Admin memberships:", error.message); res.status(500).json({ error: "Unable to load memberships." }); }
 });
