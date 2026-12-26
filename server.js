@@ -1719,6 +1719,49 @@ app.get("/api/tutor/accepted-lesson-requests", requireTutor, async (req, res) =>
   }
 });
 
+// Teacher may cancel an accepted learner request from the dashboard before a class begins.
+app.patch("/api/tutor/lesson-requests/:id/cancel", requireTutor, requireApprovedAccount, async (req, res) => {
+  const requestId = validId(req.params.id);
+  if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const update = await client.query(
+      `UPDATE tutor_lesson_requests r
+       SET status = 'cancelled', updated_at = NOW()
+       WHERE r.id = $1 AND r.tutor_id = $2
+         AND r.status = 'accepted'
+         AND r.class_started_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM lesson_class_sessions s
+           WHERE s.lesson_request_id = r.id AND s.status = 'started'
+         )
+       RETURNING r.id, r.learner_id, r.language`,
+      [requestId, req.session.user.id]
+    );
+    if (!update.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This accepted request cannot be cancelled because it is no longer active or a class has already started." });
+    }
+    const request = update.rows[0];
+    await client.query(
+      `INSERT INTO notifications (user_id, title, message, notification_type, related_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [request.learner_id, "Teacher cancelled the accepted request",
+       "Your accepted request to learn " + request.language + " has been cancelled by the teacher. You can choose another teacher.",
+       "lesson_request_response", request.id]
+    );
+    await client.query("COMMIT");
+    return res.json({ message: "Accepted learner request cancelled." });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Cancel accepted learner request:", error.message);
+    return res.status(500).json({ error: "Unable to cancel this learner request. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
 // Teacher sends a follow-up question to a learner after accepting their request.
 app.post("/api/tutor/accepted-lesson-requests/:id/follow-up", requireTutor, requireApprovedAccount, async (req, res) => {
   const requestId = validId(req.params.id);
