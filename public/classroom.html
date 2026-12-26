@@ -453,7 +453,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 
 /* Visible per-message reply control */
 .reply-actions{justify-content:flex-start;margin-top:6px}
-.reply-message-button{min-height:25px;padding:4px 9px;border-radius:8px;background:#e1f1e7!important;color:#087b50!important;border:1px solid #b9ddc6;font-size:10px;font-weight:800;box-shadow:none!important}
+.reply-message-button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e1f1e7!important;color:#087b50!important;border:1px solid #b9ddc6;font-size:19px;font-weight:800;line-height:1;box-shadow:none!important}
 .reply-message-button:active{transform:scale(.97)}
 /* Swipe-right reply interaction */
 .message{touch-action:pan-y}
@@ -945,7 +945,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
         actions.append(edit,remove);bubble.appendChild(actions);
       }
       const replyActions=document.createElement("div");replyActions.className="message-actions reply-actions";
-      const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="reply-message-button";replyButton.textContent="↩ Reply";replyButton.title="Reply to this specific message";
+      const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="reply-message-button";replyButton.textContent="↩";replyButton.setAttribute("aria-label","Reply to this specific message");replyButton.title="Reply to this specific message";
       replyButton.addEventListener("click",()=>selectMessageReply(message,bubble));
       replyActions.appendChild(replyButton);bubble.appendChild(replyActions);
       bubble.appendChild(time);messagesRoot.appendChild(bubble);
