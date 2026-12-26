@@ -3465,11 +3465,18 @@ app.get("/api/tutor/wallet", requireTutor, async (req, res) => {
     const reward = await getReward(tutorId);
 
     const transactions = await pool.query(
-      `SELECT id, transaction_type, amount, currency,
-              status, reference, description, created_at
-       FROM wallet_transactions
-       WHERE tutor_id = $1
-       ORDER BY created_at DESC
+      `SELECT wt.id, wt.transaction_type, wt.amount, wt.currency,
+              CASE
+                WHEN wr.status IN ('complete','paid') THEN 'Complete'
+                WHEN wr.status IN ('rejected','declined') THEN 'Pending'
+                WHEN wr.status = 'pending' THEN 'Processing'
+                ELSE wt.status
+              END AS status,
+              wt.reference, wt.description, wt.created_at
+       FROM wallet_transactions wt
+       LEFT JOIN withdrawal_requests wr ON wr.reference = wt.reference
+       WHERE wt.tutor_id = $1
+       ORDER BY wt.created_at DESC
        LIMIT 100`,
       [tutorId]
     );
@@ -3503,11 +3510,18 @@ app.get("/api/tutor/dashboard", requireTutor, async (req, res) => {
     const reward = await getReward(tutorId);
 
     const history = await pool.query(
-      `SELECT id, transaction_type, amount, currency,
-              status, reference, description, created_at
-       FROM wallet_transactions
-       WHERE tutor_id = $1
-       ORDER BY created_at DESC
+      `SELECT wt.id, wt.transaction_type, wt.amount, wt.currency,
+              CASE
+                WHEN wr.status IN ('complete','paid') THEN 'Complete'
+                WHEN wr.status IN ('rejected','declined') THEN 'Pending'
+                WHEN wr.status = 'pending' THEN 'Processing'
+                ELSE wt.status
+              END AS status,
+              wt.reference, wt.description, wt.created_at
+       FROM wallet_transactions wt
+       LEFT JOIN withdrawal_requests wr ON wr.reference = wt.reference
+       WHERE wt.tutor_id = $1
+       ORDER BY wt.created_at DESC
        LIMIT 50`,
       [tutorId]
     );
