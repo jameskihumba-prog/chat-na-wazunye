@@ -1946,20 +1946,9 @@ app.post("/api/tutor/lesson-requests/:id/start-class", requireTutor, requireAppr
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const preparation = await client.query(
-      `SELECT confirmed_start_at
-       FROM lesson_preparation WHERE lesson_request_id = $1`,
-      [requestId]
-    );
-    const agreedStart = preparation.rows[0] && preparation.rows[0].confirmed_start_at;
-    if (!agreedStart) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({ error: "The learner must choose a future class date and time first." });
-    }
-    if (new Date(agreedStart).getTime() > Date.now()) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({ error: "The agreed class start time has not arrived yet." });
-    }
+    // Starting an accepted lesson no longer depends on a scheduled date/time.
+    // The teacher may start immediately; the first classroom message also
+    // starts the class automatically when class_started_at is still null.
     const started = await client.query(
       `UPDATE tutor_lesson_requests SET class_started_at = NOW(), updated_at = NOW()
        WHERE id = $1 AND tutor_id = $2 AND status = 'accepted' AND class_started_at IS NULL
