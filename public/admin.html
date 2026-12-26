@@ -165,7 +165,7 @@ function renderTable(view,data){
       const finalApproved=row.status==="paid"||row.status==="complete";
       const finalDeclined=row.status==="rejected"||row.status==="declined";
       status.className="teacher-request-status "+(row.status==="pending"?"is-pending":finalApproved?"is-approved":finalDeclined?"is-declined":"");
-      status.textContent=finalApproved?"APPROVED · COMPLETE":finalDeclined?"DECLINED":row.status==="insufficient_funds"?"INSUFFICIENT FUNDS":String(row.status||"").replaceAll("_"," ").toUpperCase();
+      status.textContent=finalApproved?"APPROVED":finalDeclined?"DECLINED":row.status==="insufficient_funds"?"INSUFFICIENT FUNDS":String(row.status||"").replaceAll("_"," ").toUpperCase();
       heading.append(title,status);card.append(heading);
       const details=document.createElement("div");details.className="teacher-request-details";
       const payout=row.account_details&&typeof row.account_details==="object"?Object.entries(row.account_details).map(([k,v])=>k+": "+v).join(" · "):"—";
@@ -181,7 +181,7 @@ function renderTable(view,data){
       }else{
         const done=document.createElement("strong");
         done.className="withdrawal-final-status "+(finalApproved?"is-approved":finalDeclined?"is-declined":"");
-        done.textContent=finalApproved?"✓ APPROVED — COMPLETE":finalDeclined?"✕ DECLINED":"✓ CLOSED";
+        done.textContent=finalApproved?"✓ APPROVED":finalDeclined?"✕ DECLINED":"✓ CLOSED";
         actions.append(done);
         const reviewer=document.createElement("span");reviewer.className="muted";reviewer.textContent="Reviewed by "+safe(row.reviewed_by||"administrator");actions.append(reviewer);
       }
