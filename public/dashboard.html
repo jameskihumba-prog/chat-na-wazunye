@@ -2084,7 +2084,13 @@ function renderAccount(user, role) {
   // Keep the avatar's image and initials elements intact. Setting textContent
   // on the container removes its child image, which caused the photo to disappear.
   renderAccountProfilePhoto(user.profile_photo || "", name);
-  setText("accountStatus", "ACCOUNT ACTIVE");
+  const accountStatus = document.getElementById("accountStatus");
+  const accountStatusPill = accountStatus.closest(".account-status");
+  const frozenAccount = role === "tutor" && user.account_frozen === true;
+  setText("accountStatus", frozenAccount ? "PENDING..." : "ACCOUNT ACTIVE");
+  accountStatusPill.classList.toggle("account-status-pending", frozenAccount);
+  accountStatusPill.classList.toggle("account-status-rejected", false);
+  accountStatusPill.firstChild.textContent = frozenAccount ? "⏳ " : "✓ ";
 
   document.getElementById("accountCard").hidden = false;
 }
@@ -2360,7 +2366,7 @@ function showTeacherDashboard(user) {
   document.getElementById("teacherMarketplaceLink").hidden = frozen;
   document.getElementById("teacherLearningHubLink").hidden = frozen;
   document.getElementById("learnerDashboard").hidden = true;
-  document.getElementById("teacherPendingApproval").hidden = !frozen;
+  document.getElementById("teacherPendingApproval").hidden = true;
   document.getElementById("teacherDashboard").hidden = frozen;
   document.getElementById("profilePaymentSettings").hidden = true;
   document.getElementById("togglePaymentSettings").hidden = false;
