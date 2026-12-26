@@ -567,6 +567,39 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
  body>#learnerAfterClass{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,980px)!important;padding:16px 22px calc(16px + env(safe-area-inset-bottom))!important}
  body>#learnerAfterClass .after-class-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+/* Final placement: learner tabs are the last item inside the chat message scroller. */
+#messages>#learnerAfterClass{
+  display:block!important;position:static!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  transform:none!important;z-index:auto!important;width:100%!important;max-width:none!important;
+  max-height:none!important;overflow:visible!important;flex:0 0 auto!important;
+  margin:12px 0 4px!important;padding:14px!important;
+  border:1px solid #cfe4d9!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#fff,#f1faf5)!important;
+  box-shadow:0 4px 14px rgba(20,70,60,.08)!important;
+}
+#messages>#learnerAfterClass[hidden]{display:none!important}
+#messages>#learnerAfterClass #endClassAction[hidden],
+#messages>#learnerAfterClass #afterClassFinalActions[hidden]{display:none!important}
+#messages>#learnerAfterClass .after-class-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+#messages>#learnerAfterClass .after-class-actions button,
+#messages>#learnerAfterClass #endClassDockButton{
+  display:block!important;width:100%!important;min-width:0!important;min-height:46px!important;
+  padding:9px 8px!important;border-radius:11px!important;font-size:12px!important;font-weight:800!important;
+  white-space:normal!important;line-height:1.25!important;
+}
+#messages>#learnerAfterClass #learnerRatingPanel{display:block!important;position:static!important;max-width:none!important;margin:12px 0 0!important}
+#messages>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
+@media(max-width:600px){
+ #messages>#learnerAfterClass{padding:10px!important;margin:10px 0 3px!important}
+ #messages>#learnerAfterClass .after-class-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ #messages>#learnerAfterClass .after-class-actions button,
+ #messages>#learnerAfterClass #endClassDockButton{min-height:48px!important;padding:8px 5px!important;font-size:11px!important}
+}
+@media(max-width:360px){
+ #messages>#learnerAfterClass .after-class-actions{grid-template-columns:1fr!important}
+}
+
 </style>
 </head>
 <body>
@@ -754,7 +787,9 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
   let selectedTeacherRating=0;
   const ratingPanel=document.getElementById("learnerRatingPanel");
   const afterClassPanel=document.getElementById("learnerAfterClass");
-  if(afterClassPanel)document.body.appendChild(afterClassPanel);
+  const afterClassFinalActions=document.getElementById("afterClassFinalActions");
+  if(ratingPanel&&afterClassFinalActions)afterClassFinalActions.appendChild(ratingPanel);
+  // The action tabs are placed at the end of the scrollable chat messages.
   const originalEndClassButton=document.getElementById("confirmCompletionButton");
   const endClassDockButton=document.getElementById("endClassDockButton");
   if(originalEndClassButton&&endClassDockButton){
@@ -1060,6 +1095,7 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
       empty.className="empty";
       empty.textContent="Your classroom is ready. Send the first message to begin learning together.";
       messagesRoot.appendChild(empty);
+      if(afterClassPanel)messagesRoot.appendChild(afterClassPanel);
       return;
     }
     messages.forEach(message=>{
@@ -1129,6 +1165,7 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
       replyActions.appendChild(replyButton);bubble.appendChild(replyActions);
       bubble.appendChild(time);messagesRoot.appendChild(bubble);
     });
+    if(afterClassPanel)messagesRoot.appendChild(afterClassPanel);
     if(wasNearBottom)messagesRoot.scrollTop=messagesRoot.scrollHeight;
   }
   function renderRecurringScheduling(room,sessions,schedulingAccess){
@@ -1251,8 +1288,14 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
       if(afterClassPanel)afterClassPanel.hidden=currentUserRole!=="learner"||!room.class_started_at;
       const endClassAction=document.getElementById("endClassAction");
       const afterClassFinalActions=document.getElementById("afterClassFinalActions");
-      if(endClassAction)endClassAction.hidden=learnerDone||!!room.class_completed_at;
-      if(afterClassFinalActions)afterClassFinalActions.hidden=!learnerDone;
+      if(endClassAction)endClassAction.hidden=false;
+      if(afterClassFinalActions)afterClassFinalActions.hidden=false;
+      const endClassDock=document.getElementById("endClassDockButton");
+      if(endClassDock){endClassDock.disabled=learnerDone||!!room.class_completed_at;endClassDock.textContent=learnerDone||room.class_completed_at?"Class Ended":"End Class";}
+      const rateTeacherTab=document.getElementById("rateTeacherButton");
+      const confirmClassTab=document.getElementById("confirmClassWellButton");
+      if(rateTeacherTab)rateTeacherTab.disabled=!learnerDone;
+      if(confirmClassTab)confirmClassTab.disabled=!learnerDone||!!room.learner_well_confirmed_at;
       if(ratingPanel)ratingPanel.hidden=currentUserRole!=="learner"||!learnerDone;
       const endClassButton=document.getElementById("confirmCompletionButton");
       if(endClassButton&&currentUserRole==="learner"){
