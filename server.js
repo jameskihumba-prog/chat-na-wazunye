@@ -2276,6 +2276,27 @@ app.patch("/api/classrooms/:requestId/course-outline", requireLogin, async (req,
 });
 
 
+app.post("/api/classrooms/:requestId/confirm-well", requireLogin, async (req, res) => {
+  const requestId=validId(req.params.requestId);
+  const userId=Number(req.session.user.id);
+  const role=String(req.session.user.role||"").toLowerCase();
+  if(!requestId||role!=="learner")return res.status(403).json({error:"Only the learner can confirm the class."});
+  try{
+    const result=await pool.query(
+      "SELECT id,tutor_id,learner_id,learner_completed_at FROM tutor_lesson_requests WHERE id=$1 AND learner_id=$2 AND status='accepted'",
+      [requestId,userId]
+    );
+    if(!result.rows.length)return res.status(404).json({error:"Completed classroom not found."});
+    const room=result.rows[0];
+    if(!room.learner_completed_at)return res.status(409).json({error:"End the class before confirming that it went well."});
+    await pool.query(
+      "INSERT INTO notifications(user_id,title,message,notification_type,related_id) SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE user_id=$1 AND notification_type=$4 AND related_id=$5)",
+      [room.tutor_id,"Learner confirmed class went well","The learner confirmed that the class went well. Please proceed with the payment process.","lesson_well_confirmed",requestId]
+    );
+    return res.json({confirmed:true,message:"Thank you. Your teacher has been notified that the class went well."});
+  }catch(error){console.error("Confirm class went well error:",error.message);return res.status(500).json({error:"Unable to confirm this class right now."});}
+});
+
 app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
   const userId = Number(req.session.user.id);
