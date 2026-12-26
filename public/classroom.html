@@ -475,10 +475,25 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 @media(max-width:600px){.rating-panel{margin:9px 10px;padding:13px}.rating-panel h2{font-size:16px}.rating-stars{gap:6px}.rating-stars button{flex:1;min-width:0;min-height:44px;font-size:24px}.rating-panel textarea{font-size:16px;min-height:72px}}
 @media(min-width:900px){.rating-panel{max-width:680px;margin:16px auto;padding:20px}.rating-panel textarea{min-height:90px}}
 
+
+.learner-action-bar{position:sticky;top:0;z-index:1000;display:flex;gap:10px;align-items:center;justify-content:center;padding:9px 12px;background:rgba(255,255,255,.97);border-bottom:1px solid #d8e8e1;box-shadow:0 4px 14px rgba(0,0,0,.09);backdrop-filter:blur(8px)}
+.learner-action-bar[hidden]{display:none!important}
+.learner-action-bar button{flex:1;max-width:360px;min-height:46px;padding:10px 14px;border:0;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.learner-end-button{background:#087b50;color:#fff;box-shadow:0 3px 9px rgba(8,123,80,.2)}
+.learner-well-button{background:#fff3d4;color:#624500;border:1px solid #e7b64b!important}
+.learner-action-bar button:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
+@media(max-width:600px){.learner-action-bar{gap:7px;padding:7px 8px}.learner-action-bar button{min-width:0;min-height:44px;padding:8px 7px;font-size:11px;line-height:1.2;border-radius:10px}}
+@media(min-width:900px){.learner-action-bar{padding:12px 18px}.learner-action-bar button{min-height:48px;font-size:15px}}
+
 </style>
 </head>
 <body>
 <header><div class="brand">Teach <span>&amp;</span> Earn</div><div class="classroom-top"><div id="classTimer" class="class-timer" role="timer" aria-live="off"><span class="timer-label">CLASS TIME</span><strong id="classTimerValue">60:00</strong></div><button type="button" id="pauseClassButton" class="pause-class" hidden>Pause Class</button><a href="/dashboard.html">Back to Dashboard</a></div></header>
+<nav id="learnerActionBar" class="learner-action-bar" hidden aria-label="Learner class actions">
+  <button type="button" id="learnerEndClassButton" class="learner-end-button">End Class</button>
+  <button type="button" id="learnerConfirmWellButton" class="learner-well-button" disabled>Confirm Class Went Well</button>
+</nav>
+
 <main>
 <section class="panel" aria-label="Private classroom">
   <div class="room-head">
@@ -661,6 +676,17 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
     }catch(error){status.textContent=error.message;button.disabled=false;button.textContent="Submit Rating";}
   });
 
+  document.getElementById("learnerEndClassButton").addEventListener("click",()=>{
+    const original=document.getElementById("confirmCompletionButton");
+    if(original&&!original.disabled)original.click();
+  });
+  document.getElementById("learnerConfirmWellButton").addEventListener("click",()=>{
+    const panel=document.getElementById("learnerRatingPanel");
+    if(!panel)return;
+    panel.hidden=false;
+    panel.scrollIntoView({behavior:"smooth",block:"center"});
+    document.getElementById("ratingStars").focus?.();
+  });
   document.getElementById("confirmCompletionButton").addEventListener("click",async()=>{
     const button=document.getElementById("confirmCompletionButton");button.disabled=true;
     try{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/confirm-completion",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"}});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to confirm completion.");showError(data.message);await loadRoom();}
@@ -1108,6 +1134,11 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       if(runningSession)startClassTimer(runningSession.started_at,true);
       else if(room.class_started_at)startClassTimer(room.class_started_at);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
+      const learnerEndClassButton=document.getElementById("learnerEndClassButton");
+      const learnerConfirmWellButton=document.getElementById("learnerConfirmWellButton");
+      if(learnerEndClassButton){learnerEndClassButton.disabled=!room.class_started_at||learnerDone||!!room.class_completed_at;learnerEndClassButton.textContent=learnerDone||room.class_completed_at?"Class Ended":"End Class";}
+      if(learnerConfirmWellButton){learnerConfirmWellButton.disabled=!learnerDone;learnerConfirmWellButton.textContent=room.learner_rating?"Rating Submitted":"Confirm Class Went Well";}
+
       if(ratingPanel){
         const hasRated=!!room.learner_rating;
         ratingPanel.hidden=currentUserRole!=="learner"||!learnerDone;
@@ -1124,7 +1155,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 
       if(completionPanel){completionPanel.hidden=!room.class_started_at;completionText.textContent=room.class_completed_at?"You marked the first lesson complete. Subsequent lesson scheduling is now unlocked.":(currentUserRole==="tutor"?(teacherDone?"You confirmed. Waiting for the learner to mark the lesson complete.":(learnerDone?"The learner marked the lesson complete.":"After 60 minutes, the learner can mark the lesson as completed.")):(learnerDone?(room.learner_payment_confirmed_at?"You ended the class and confirmed payment. You can now schedule the next lesson.":"You ended the class. Payment confirmation is saved."):(teacherDone?"Your teacher confirmed. After 60 minutes, select End Class & Confirm Payment to finish the lesson.":"After 60 minutes, select End Class & Confirm Payment to finish the lesson and confirm that you have paid your teacher.")));}
       if(completionPanel)completionPanel.hidden=!room.class_started_at||(currentUserRole==="tutor"&&learnerDone);
-       if(confirmCompletionButton){const alreadyConfirmed=currentUserRole==="tutor"?teacherDone:learnerDone;confirmCompletionButton.disabled=alreadyConfirmed||!!room.class_completed_at||(Date.now()-Date.parse(room.class_started_at||"")<60*60*1000);confirmCompletionButton.textContent=room.class_completed_at?"Class Ended":(currentUserRole==="learner"?"End Class & Confirm Payment":(alreadyConfirmed?"Confirmation Saved":"Confirm Completion"));confirmCompletionButton.dataset.confirmed=alreadyConfirmed||!!room.class_completed_at?"true":"";}
+       if(confirmCompletionButton){const alreadyConfirmed=currentUserRole==="tutor"?teacherDone:learnerDone;confirmCompletionButton.disabled=alreadyConfirmed||!!room.class_completed_at;confirmCompletionButton.textContent=room.class_completed_at?"Class Ended":(currentUserRole==="learner"?"End Class & Confirm Payment":(alreadyConfirmed?"Confirmation Saved":"Confirm Completion"));confirmCompletionButton.dataset.confirmed=alreadyConfirmed||!!room.class_completed_at?"true":"";}
        renderRecurringScheduling(room,data.sessions,data.scheduling_access);
       startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
       document.getElementById("roomNote").textContent=room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.";
@@ -1256,6 +1287,9 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       if(!meResponse.ok||!me.loggedIn){window.location.href="/login.html";return;}
       currentUserId=me.user&&me.user.id;
       currentUserRole=String(me.user&&me.user.role||"").toLowerCase();
+      const learnerActionBar=document.getElementById("learnerActionBar");
+      if(learnerActionBar)learnerActionBar.hidden=currentUserRole!=="learner";
+
       if(currentUserRole==="tutor"){
         const savedStep=Number(localStorage.getItem("teachEarnIntroStep:"+requestId));
         if(Number.isInteger(savedStep)&&savedStep>=0&&savedStep<=introLessons.length)introIndex=savedStep;
