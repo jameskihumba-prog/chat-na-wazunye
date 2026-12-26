@@ -4137,7 +4137,47 @@ app.post("/api/admin/manual-mpesa/:id/verify",adminRoutes.requireAdmin,async(req
   return res.json({message:"Payment verified and package activated."});
  }catch(e){res.status(400).json({error:e.message||"Unable to verify payment."});}
 });
-app.post("/api/admin/manual-mpesa/:id/reject",adminRoutes.requireAdmin,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Invalid payment."});try{const r=await pool.query("UPDATE membership_payments SET status='failed' WHERE id=$1 AND payment_provider IN ('mpesa_manual','binance_pay_manual') AND status='pending' RETURNING tutor_id,package_name,payment_provider");if(!r.rows.length)return res.status(409).json({error:"Payment is no longer pending."});await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[r.rows[0].tutor_id,"We could not verify your "+(r.rows[0].payment_provider==="binance_pay_manual"?"Binance Pay":"M-PESA")+" payment for "+r.rows[0].package_name+". Please contact support. No package has been activated."]);return res.json({message:"Payment marked not verified; teacher notified."});}catch(e){res.status(500).json({error:"Unable to reject payment."});}});
+app.post("/api/admin/manual-mpesa/:id/reject",adminRoutes.requireAdmin,async(req,res)=>{
+ const id=validId(req.params.id);
+ if(!id)return res.status(400).json({error:"Invalid payment."});
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  const result=await client.query(
+   "SELECT tutor_id,package_name,payment_provider,status FROM membership_payments WHERE id=$1 AND payment_provider IN ('mpesa_manual','binance_pay_manual') FOR UPDATE",
+   [id]
+  );
+  const payment=result.rows[0];
+  if(!payment||payment.status!=="pending"){
+   await client.query("ROLLBACK");
+   return res.status(409).json({error:"Payment is no longer pending."});
+  }
+  await client.query(
+   "UPDATE membership_payments SET status='failed' WHERE id=$1 AND status='pending'",
+   [id]
+  );
+  const deactivated=await client.query(
+   "UPDATE tutor_memberships SET status='expired' WHERE tutor_id=$1 AND status='active' AND expires_at>NOW() RETURNING id",
+   [payment.tutor_id]
+  );
+  const provider=payment.payment_provider==="binance_pay_manual"?"Binance Pay":"M-PESA";
+  const message="Your "+provider+" payment for "+payment.package_name+" was declined by the administrator. Your active package has been deactivated. Contact support if you believe this is an error.";
+  await client.query(
+   "INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",
+   [payment.tutor_id,message]
+  );
+  await client.query(
+   "INSERT INTO notifications (user_id,title,message,notification_type,related_id) VALUES ($1,$2,$3,$4,$5)",
+   [payment.tutor_id,"Package deactivated",message,"membership_deactivated",id]
+  );
+  await client.query("COMMIT");
+  return res.json({message:"Payment declined. Teacher package deactivated; teacher notified.",deactivated:Boolean(deactivated.rows.length)});
+ }catch(e){
+  await client.query("ROLLBACK");
+  console.error("Manual payment decline error:",e.message);
+  return res.status(500).json({error:"Unable to decline payment and deactivate package."});
+ }finally{client.release();}
+});
 // =====================================================
 // CALLBACK PROCESSING + AUTOMATIC RETRIES
 // =====================================================
