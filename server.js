@@ -2439,6 +2439,28 @@ app.patch("/api/tutor/class-sessions/:sessionId", requireTutor, requireApprovedA
   finally{client.release();}
 });
 
+app.post("/api/classrooms/:requestId/rating", requireLogin, async (req, res) => {
+  const requestId=validId(req.params.requestId), learnerId=Number(req.session.user.id);
+  const role=String(req.session.user.role||"").toLowerCase(), rating=Number(req.body&&req.body.rating);
+  const comment=cleanText(req.body&&req.body.comment,600);
+  if(!requestId||role!=="learner")return res.status(403).json({error:"Only the learner can rate this lesson."});
+  if(!Number.isInteger(rating)||rating<1||rating>5)return res.status(400).json({error:"Choose a rating from 1 to 5 stars."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const lesson=await client.query("SELECT id,tutor_id,learner_id,learner_completed_at,class_completed_at FROM tutor_lesson_requests WHERE id=$1 AND learner_id=$2 AND status='accepted' FOR UPDATE",[requestId,learnerId]);
+    if(!lesson.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Completed lesson not found."});}
+    const room=lesson.rows[0];
+    if(!room.learner_completed_at&&!room.class_completed_at){await client.query("ROLLBACK");return res.status(409).json({error:"You can rate your teacher after confirming the lesson is complete."});}
+    const saved=await client.query("INSERT INTO lesson_ratings (lesson_request_id,learner_id,tutor_id,rating,comment) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (lesson_request_id) DO NOTHING RETURNING id,rating,comment,created_at",[requestId,learnerId,room.tutor_id,rating,comment]);
+    if(!saved.rows.length){await client.query("ROLLBACK");return res.status(409).json({error:"You have already rated this lesson."});}
+    await client.query("INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)",[room.tutor_id,"New learner rating","A learner rated your completed lesson "+rating+"/5 stars.","lesson_rating",requestId]);
+    await client.query("COMMIT");
+    return res.status(201).json({rating:saved.rows[0],message:"Thank you! Your rating has been received."});
+  }catch(error){try{await client.query("ROLLBACK");}catch(_){}console.error("Submit lesson rating error:",error.message);return res.status(500).json({error:"Unable to save your rating. Please try again."});}
+  finally{client.release();}
+});
+
 app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
   const userId = Number(req.session.user.id);
@@ -2486,6 +2508,10 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const packageName = String(teacherMembership && teacherMembership.package_name || "").trim().toLowerCase();
     const teacherPlusActive = packageName === "plus" || packageName === "premium";
     const classroom = { ...roomResult.rows[0] };
+    if (String(req.session.user.role || "").toLowerCase() === "learner") {
+      const ratingResult = await pool.query("SELECT rating,comment,created_at FROM lesson_ratings WHERE lesson_request_id=$1 AND learner_id=$2",[requestId,userId]);
+      classroom.learner_rating = ratingResult.rows[0] || null;
+    }
     const viewerRole = String(req.session.user.role || "").toLowerCase();
     const sessionsResult = viewerRole === "learner" || teacherPlusActive
       ? await pool.query(`SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,created_at FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,[requestId])
@@ -4924,6 +4950,17 @@ async function ensureSupportTables() {
     CREATE INDEX IF NOT EXISTS support_messages_unread_idx
       ON support_messages (sender_role, read_at, created_at)
       WHERE read_at IS NULL;
+    CREATE TABLE IF NOT EXISTS lesson_ratings (
+      id BIGSERIAL PRIMARY KEY,
+      lesson_request_id INTEGER NOT NULL UNIQUE REFERENCES tutor_lesson_requests(id) ON DELETE CASCADE,
+      learner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tutor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      comment VARCHAR(600) NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS lesson_ratings_tutor_idx ON lesson_ratings (tutor_id, created_at DESC);
+
   `);
 }
 
