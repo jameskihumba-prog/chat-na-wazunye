@@ -161,7 +161,7 @@ function renderTable(view,data){
       const card=document.createElement("article");card.className="teacher-request-card";
       const heading=document.createElement("div");heading.className="teacher-request-heading";
       const title=document.createElement("strong");title.textContent=safe(row.tutor_name)+" · "+safe(row.amount)+" "+safe(row.currency);
-      const status=document.createElement("span");status.className="teacher-request-status "+(row.status==="pending"?"is-pending":"");status.textContent=row.status==="paid"?"Withdrawn":String(row.status||"").replaceAll("_"," ").toUpperCase();
+      const status=document.createElement("span");status.className="teacher-request-status "+(row.status==="pending"?"is-pending":"");status.textContent=(row.status==="paid"||row.status==="complete")?"Complete":String(row.status||"").replaceAll("_"," ").toUpperCase();
       heading.append(title,status);card.append(heading);
       const details=document.createElement("div");details.className="teacher-request-details";
       const payout=row.account_details&&typeof row.account_details==="object"?Object.entries(row.account_details).map(([k,v])=>k+": "+v).join(" · "):"—";
