@@ -239,7 +239,7 @@ function renderTable(view,data){
       const decline=document.createElement("button");
       decline.type="button";
       decline.className="danger";
-      decline.textContent="Decline payment";
+      decline.textContent="Decline & Deactivate Package";
       decline.addEventListener("click",()=>rejectManualMpesa(row));
       actions.append(proof,approve,decline);
       card.append(actions);
@@ -472,7 +472,7 @@ async function verifyManualMpesa(row){
   await loadView("payments");await loadOverview();
  }catch(e){notice.textContent=e.message;notice.style.display="block"}
 }
-async function rejectManualMpesa(row){if(!confirm("Reject this unverified "+(row.payment_provider==="binance_pay_manual"?"Binance Pay":"M-Pesa")+" payment submission?"))return;try{const d=await api("manual-mpesa/"+row.id+"/reject",{method:"POST",body:JSON.stringify({})});notice.textContent=d.message;notice.style.display="block";await loadView("payments")}catch(e){notice.textContent=e.message;notice.style.display="block"}}
+async function rejectManualMpesa(row){if(!confirm("Decline this "+(row.payment_provider==="binance_pay_manual"?"Binance Pay":"M-Pesa")+" payment and deactivate the teacher’s currently active package? This action will immediately remove package access."))return;try{const d=await api("manual-mpesa/"+row.id+"/reject",{method:"POST",body:JSON.stringify({})});notice.textContent=d.message;notice.style.display="block";await loadView("payments");await loadOverview()}catch(e){notice.textContent=e.message;notice.style.display="block"}}
 async function setLessonRequestStatus(request,status){const action=status==="accepted"?"approve":"decline";if(!confirm((status==="accepted"?"Approve":"Decline")+" this lesson request from "+request.learner_name+" for "+request.language+"?"))return;try{await api("lesson-requests/"+encodeURIComponent(request.id)+"/status",{method:"PATCH",body:JSON.stringify({status})});notice.textContent="Lesson request "+(status==="accepted"?"approved":"declined")+". The learner will be notified.";notice.style.display="block";await loadView("lesson-requests");await loadOverview()}catch(e){notice.textContent=e.message;notice.style.display="block"}}
 async function makeTeacherPayment(teacher,button){
   const amount=prompt("Enter the amount in USD to add to "+teacher.full_name+"'s teacher account:");
