@@ -2519,59 +2519,93 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
 app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
   const userId = Number(req.session.user.id);
+  const role = String(req.session.user.role || "").toLowerCase();
   const message = cleanText(req.body && req.body.message, 3000);
   if (!requestId) return res.status(400).json({ error: "Invalid lesson request." });
   if (!message) return res.status(400).json({ error: "Write a message before sending." });
-  if (!["tutor", "learner"].includes(String(req.session.user.role || "").toLowerCase())) {
+  if (!["tutor", "learner"].includes(role)) {
     return res.status(403).json({ error: "Only the assigned teacher and learner can send classroom messages." });
   }
 
+  const client = await pool.connect();
   try {
-    const packageCheck = await pool.query(
-      `SELECT r.tutor_id,
+    await client.query("BEGIN");
+    const roomResult = await client.query(
+      `SELECT r.id, r.tutor_id, r.learner_id, r.class_started_at, r.language,
               EXISTS (SELECT 1 FROM tutor_memberships m
                       WHERE m.tutor_id = r.tutor_id AND m.status = 'active'
                         AND m.expires_at > NOW()) AS package_active
        FROM tutor_lesson_requests r
        WHERE r.id = $1 AND r.status = 'accepted'
-         AND ($2 = r.tutor_id OR $2 = r.learner_id)`,
+         AND ($2 = r.tutor_id OR $2 = r.learner_id)
+       FOR UPDATE`,
       [requestId, userId]
     );
-    if (packageCheck.rows.length && !packageCheck.rows[0].package_active) {
-      return res.status(403).json({ error: "The classroom is locked. The teacher must select and activate a package before the class and chat can begin.", membershipActive: false, redirectTo: Number(packageCheck.rows[0].tutor_id) === userId ? "/packages.html" : null });
+    if (!roomResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "This classroom is unavailable or you are not a participant." });
     }
-    const result = await pool.query(
+    const room = roomResult.rows[0];
+    if (!room.package_active) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({
+        error: "The classroom is locked. The teacher must have an approved active package before the class and chat can begin.",
+        membershipActive: false,
+        redirectTo: Number(room.tutor_id) === userId ? "/packages.html" : null
+      });
+    }
+
+    let classStartedNow = false;
+    if (role === "tutor" && !room.class_started_at) {
+      const started = await client.query(
+        `UPDATE tutor_lesson_requests
+         SET class_started_at = NOW(), updated_at = NOW()
+         WHERE id = $1 AND tutor_id = $2 AND status = 'accepted'
+           AND class_started_at IS NULL
+         RETURNING class_started_at`,
+        [requestId, userId]
+      );
+      if (started.rows.length) {
+        classStartedNow = true;
+        await client.query(
+          `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
+           VALUES ($1,$2,$3,$4,$5)`,
+          [room.learner_id, "Your class has started",
+           "Your teacher has started the " + room.language + " class by sending the first classroom message. You can now reply.",
+           "lesson_class_started", requestId]
+        );
+      }
+    }
+    const result = await client.query(
       `INSERT INTO lesson_chat_messages (lesson_request_id, sender_id, message)
        SELECT r.id, $2, $3
        FROM tutor_lesson_requests r
        WHERE r.id = $1 AND r.status = 'accepted'
-         AND ($2 = r.tutor_id OR $2 = r.learner_id)
+         AND (r.tutor_id = $2 OR r.learner_id = $2)
          AND r.class_started_at IS NOT NULL
        RETURNING id, sender_id, message, created_at`,
       [requestId, userId, message]
     );
     if (!result.rows.length) {
-      const room = await pool.query(
-        `SELECT id, class_started_at FROM tutor_lesson_requests
-         WHERE id=$1 AND status='accepted' AND ($2=tutor_id OR $2=learner_id)`,
-        [requestId, userId]
-      );
-      if (room.rows.length && !room.rows[0].class_started_at) {
-        return res.status(403).json({ error: "Classroom chat is locked until the teacher starts the class." });
-      }
-      return res.status(404).json({ error: "This classroom is unavailable or you are not a participant." });
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "The teacher must send the first message to start this class." });
     }
+    await client.query("COMMIT");
     res.set("Cache-Control", "no-store");
     return res.status(201).json({
       message: {
         ...result.rows[0],
         sender_name: req.session.user.full_name || "You",
         sender_role: req.session.user.role
-      }
+      },
+      classStartedNow
     });
   } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (rollbackError) {}
     console.error("Send private classroom message error:", error.message);
     return res.status(500).json({ error: "Unable to send your message. Please try again." });
+  } finally {
+    client.release();
   }
 });
 
