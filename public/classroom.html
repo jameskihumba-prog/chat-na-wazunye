@@ -545,6 +545,28 @@ body>#learnerAfterClass #learnerRatingPanel{max-width:none!important;margin:12px
  body>#learnerAfterClass .after-class-actions button{width:100%!important;min-height:46px!important;font-size:14px!important}
 }
 
+
+/* Final robust phone/desktop dock: visible while class runs, switches after learner ends. */
+body>#learnerAfterClass{
+ position:fixed!important;display:block!important;left:0!important;right:0!important;bottom:0!important;
+ transform:none!important;width:100%!important;max-width:980px!important;margin:0 auto!important;
+ z-index:2147483000!important;max-height:58dvh!important;overflow-y:auto!important;
+ padding:12px 14px calc(12px + env(safe-area-inset-bottom))!important;
+ background:#fff!important;border:1px solid #cfe4d9!important;border-bottom:0!important;
+ border-radius:18px 18px 0 0!important;box-shadow:0 -8px 28px rgba(0,0,0,.2)!important;
+}
+body>#learnerAfterClass[hidden]{display:none!important}
+body>#learnerAfterClass #endClassAction[hidden],
+body>#learnerAfterClass #afterClassFinalActions[hidden]{display:none!important}
+body>#learnerAfterClass #endClassDockButton{display:block!important;width:100%!important;min-height:50px!important;font-weight:800!important}
+body>#learnerAfterClass .after-class-actions{display:grid!important;grid-template-columns:1fr!important;gap:8px!important}
+body>#learnerAfterClass .after-class-actions button{width:100%!important;min-height:48px!important;font-size:14px!important}
+body>#learnerAfterClass #learnerRatingPanel{display:block!important;max-width:none!important;margin:12px 0 0!important}
+body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
+@media(min-width:700px){
+ body>#learnerAfterClass{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,980px)!important;padding:16px 22px calc(16px + env(safe-area-inset-bottom))!important}
+ body>#learnerAfterClass .after-class-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
 </style>
 </head>
 <body>
@@ -610,14 +632,20 @@ body>#learnerAfterClass #learnerRatingPanel{max-width:none!important;margin:12px
   </form>
   <div class="feedback" id="feedback" role="status"></div>
 
-<section id="learnerAfterClass" class="learner-after-class" hidden aria-label="After class actions">
-  <div class="after-class-heading">Class ended — complete these final steps</div>
-  <div class="after-class-actions">
-    <button type="button" id="rateTeacherButton" class="after-rate">⭐ Rate Teacher</button>
-    <button type="button" id="confirmClassWellButton" class="after-confirm">✓ Confirm Class Went Well</button>
-    <button type="button" id="closeClassButton" class="after-close">Close Class</button>
+<section id="learnerAfterClass" class="learner-after-class" hidden aria-label="Class completion actions">
+  <div id="endClassAction" class="end-class-action">
+    <div class="after-class-heading">When you are ready, end your class</div>
+    <button type="button" id="endClassDockButton" class="after-confirm">End Class</button>
   </div>
-  <div id="classWellStatus" role="status" aria-live="polite" class="after-class-status"></div>
+  <div id="afterClassFinalActions" hidden>
+    <div class="after-class-heading">Class ended — complete these final steps</div>
+    <div class="after-class-actions">
+      <button type="button" id="rateTeacherButton" class="after-rate">⭐ Rate Teacher</button>
+      <button type="button" id="confirmClassWellButton" class="after-confirm">✓ Confirm Class Went Well</button>
+      <button type="button" id="closeClassButton" class="after-close">Close Class</button>
+    </div>
+    <div id="classWellStatus" role="status" aria-live="polite" class="after-class-status"></div>
+  </div>
 </section>
 </section>
 </main>
@@ -727,6 +755,12 @@ body>#learnerAfterClass #learnerRatingPanel{max-width:none!important;margin:12px
   const ratingPanel=document.getElementById("learnerRatingPanel");
   const afterClassPanel=document.getElementById("learnerAfterClass");
   if(afterClassPanel)document.body.appendChild(afterClassPanel);
+  const originalEndClassButton=document.getElementById("confirmCompletionButton");
+  const endClassDockButton=document.getElementById("endClassDockButton");
+  if(originalEndClassButton&&endClassDockButton){
+    endClassDockButton.addEventListener("click",()=>originalEndClassButton.click());
+    originalEndClassButton.hidden=true;
+  }
   document.querySelectorAll("#ratingStars [data-rating]").forEach(star=>star.addEventListener("click",()=>{
     selectedTeacherRating=Number(star.dataset.rating);
     document.querySelectorAll("#ratingStars [data-rating]").forEach(item=>item.setAttribute("aria-pressed",Number(item.dataset.rating)<=selectedTeacherRating?"true":"false"));
@@ -1214,7 +1248,11 @@ body>#learnerAfterClass #learnerRatingPanel{max-width:none!important;margin:12px
       if(runningSession)startClassTimer(runningSession.started_at,true);
       else if(room.class_started_at)startClassTimer(room.class_started_at);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
-      if(afterClassPanel)afterClassPanel.hidden=currentUserRole!=="learner"||!learnerDone;
+      if(afterClassPanel)afterClassPanel.hidden=currentUserRole!=="learner"||!room.class_started_at;
+      const endClassAction=document.getElementById("endClassAction");
+      const afterClassFinalActions=document.getElementById("afterClassFinalActions");
+      if(endClassAction)endClassAction.hidden=learnerDone||!!room.class_completed_at;
+      if(afterClassFinalActions)afterClassFinalActions.hidden=!learnerDone;
       if(ratingPanel)ratingPanel.hidden=currentUserRole!=="learner"||!learnerDone;
       const endClassButton=document.getElementById("confirmCompletionButton");
       if(endClassButton&&currentUserRole==="learner"){
