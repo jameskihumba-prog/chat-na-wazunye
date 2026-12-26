@@ -2362,12 +2362,14 @@ function showTeacherDashboard(user) {
   backToAdminLink.hidden = !(user?.admin_viewing === true || user?.is_platform_owner === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
   const frozen = user?.account_frozen === true;
-  document.getElementById("teacherAccountLink").hidden = frozen;
-  document.getElementById("teacherMarketplaceLink").hidden = frozen;
+  // A freeze suspends package-paid features only. Keep the normal teacher
+  // dashboard, profile, wallet, marketplace browsing and account pages available.
+  document.getElementById("teacherAccountLink").hidden = false;
+  document.getElementById("teacherMarketplaceLink").hidden = false;
   document.getElementById("teacherLearningHubLink").hidden = frozen;
   document.getElementById("learnerDashboard").hidden = true;
   document.getElementById("teacherPendingApproval").hidden = true;
-  document.getElementById("teacherDashboard").hidden = frozen;
+  document.getElementById("teacherDashboard").hidden = false;
   document.getElementById("profilePaymentSettings").hidden = true;
   document.getElementById("togglePaymentSettings").hidden = false;
 
@@ -2539,8 +2541,11 @@ function renderTeacherData(data, loggedInUser) {
   data = data || {};
 
   const user = data.user || loggedInUser || {};
+  // /api/tutor/dashboard returns the session user; preserve the live freeze
+  // flag obtained from /api/me so this render cannot overwrite PENDING...
+  const accountUser = { ...user, account_frozen: loggedInUser?.account_frozen === true || user.account_frozen === true };
 
-  renderAccount(user, "tutor");
+  renderAccount(accountUser, "tutor");
 
   const membership = data.membership;
   const active = Boolean(data.membershipActive && membership);
@@ -2575,7 +2580,11 @@ function renderTeacherData(data, loggedInUser) {
   const membershipNotice =
     document.getElementById("membershipNotice");
 
-  if (active) {
+  if (accountUser.account_frozen) {
+    membershipNotice.className = "notice warning";
+    membershipNotice.textContent =
+      "PENDING... Package-paid features are temporarily unavailable while this account is frozen. Your profile, wallet and other account pages remain accessible.";
+  } else if (active) {
     membershipNotice.className = "notice success";
     membershipNotice.textContent =
       "Your membership is active. You can use paid marketplace features.";
