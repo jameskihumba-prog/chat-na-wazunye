@@ -152,6 +152,36 @@ function renderTable(view,data){
   tableTitle.textContent=labels[view];
   if(addLearnerButton) addLearnerButton.hidden = view !== "learners";
   tableArea.replaceChildren();
+  if(view==="memberships"){
+    const control=document.createElement("section");
+    control.className="panel";
+    control.style.cssText="margin:0 0 14px;border:1px solid #d8e7dc;background:#fff";
+    const heading=document.createElement("h2");heading.textContent="Package payment control";
+    const help=document.createElement("p");help.className="muted";help.textContent="Freeze stops new package payment attempts through the available payment methods. Existing active packages and payments already started are not cancelled.";
+    const status=document.createElement("p");status.style.cssText="font-weight:800;margin:10px 0";
+    const toggle=document.createElement("button");toggle.type="button";toggle.style.cssText="min-height:48px;min-width:190px;font-weight:900";
+    toggle.disabled=true;toggle.textContent="LOADING STATUS…";
+    async function refreshPaymentControl(){
+      const state=await api("package-payments/status");
+      status.textContent=state.frozen?"STATUS: FROZEN — new package payments are blocked.":"STATUS: ACTIVE — package payments are enabled.";
+      status.style.color=state.frozen?"#b42318":"#087b50";
+      toggle.textContent=state.frozen?"UNFREEZE PACKAGE PAYMENTS":"FREEZE PACKAGE PAYMENTS";
+      toggle.className=state.frozen?"":"danger";
+      toggle.disabled=false;
+      toggle.dataset.frozen=String(state.frozen);
+    }
+    toggle.onclick=async()=>{
+      if(toggle.disabled)return;
+      const nextFrozen=toggle.dataset.frozen!=="true";
+      const promptText=nextFrozen?"Freeze new package payments for all teachers? Existing active packages and already-started payments will remain unchanged.":"Unfreeze package payments and allow new package payment attempts?";
+      if(!confirm(promptText))return;
+      toggle.disabled=true;toggle.textContent="SAVING…";
+      try{const result=await api("package-payments/status",{method:"PATCH",body:JSON.stringify({frozen:nextFrozen})});status.textContent=result.message;await refreshPaymentControl();}
+      catch(error){status.textContent=error.message;toggle.disabled=false;await refreshPaymentControl().catch(()=>{});}
+    };
+    control.append(heading,help,status,toggle);tableArea.append(control);
+    refreshPaymentControl().catch(error=>{status.textContent=error.message;toggle.textContent="RETRY STATUS";toggle.disabled=false;toggle.onclick=()=>refreshPaymentControl().catch(e=>status.textContent=e.message)});
+  }
   let rows=view==="payments"?[...(data.lessonPayments||[]).map(x=>({...x,record_type:"Lesson payment"})),...(data.membershipPayments||[]).filter(x=>["mpesa_manual","binance_pay_manual"].includes(x.payment_provider)&&x.status==="pending"&&x.manual_submitted_at).map(x=>({...x,record_type:"Package payment"}))]:view==="pending-package-payments"?(data.membershipPayments||[]).filter(x=>["mpesa_manual","binance_pay_manual"].includes(x.payment_provider)&&x.status==="pending"&&x.manual_submitted_at).map(x=>({...x,record_type:"Package payment"})):(data[view==="lesson-requests"||view==="learner-requests"?"requests":(["teachers","learners"].includes(view)?"users":view==="active-packages"?"memberships":view)]||[]);
   if(!rows.length){tableArea.textContent="No records found.";return}
   if(view==="pending-package-payments"){
