@@ -152,36 +152,6 @@ function renderTable(view,data){
   tableTitle.textContent=labels[view];
   if(addLearnerButton) addLearnerButton.hidden = view !== "learners";
   tableArea.replaceChildren();
-  if(view==="memberships"){
-    const control=document.createElement("section");
-    control.className="panel";
-    control.style.cssText="margin:0 0 14px;border:1px solid #d8e7dc;background:#fff";
-    const heading=document.createElement("h2");heading.textContent="Package payment control";
-    const help=document.createElement("p");help.className="muted";help.textContent="Freeze stops new package payment attempts through the available payment methods. Existing active packages and payments already started are not cancelled.";
-    const status=document.createElement("p");status.style.cssText="font-weight:800;margin:10px 0";
-    const toggle=document.createElement("button");toggle.type="button";toggle.style.cssText="min-height:48px;min-width:190px;font-weight:900";
-    toggle.disabled=true;toggle.textContent="LOADING STATUS…";
-    async function refreshPaymentControl(){
-      const state=await api("package-payments/status");
-      status.textContent=state.frozen?"STATUS: FROZEN — new package payments are blocked.":"STATUS: ACTIVE — package payments are enabled.";
-      status.style.color=state.frozen?"#b42318":"#087b50";
-      toggle.textContent=state.frozen?"UNFREEZE PACKAGE PAYMENTS":"FREEZE PACKAGE PAYMENTS";
-      toggle.className=state.frozen?"":"danger";
-      toggle.disabled=false;
-      toggle.dataset.frozen=String(state.frozen);
-    }
-    toggle.onclick=async()=>{
-      if(toggle.disabled)return;
-      const nextFrozen=toggle.dataset.frozen!=="true";
-      const promptText=nextFrozen?"Freeze new package payments for all teachers? Existing active packages and already-started payments will remain unchanged.":"Unfreeze package payments and allow new package payment attempts?";
-      if(!confirm(promptText))return;
-      toggle.disabled=true;toggle.textContent="SAVING…";
-      try{const result=await api("package-payments/status",{method:"PATCH",body:JSON.stringify({frozen:nextFrozen})});status.textContent=result.message;await refreshPaymentControl();}
-      catch(error){status.textContent=error.message;toggle.disabled=false;await refreshPaymentControl().catch(()=>{});}
-    };
-    control.append(heading,help,status,toggle);tableArea.append(control);
-    refreshPaymentControl().catch(error=>{status.textContent=error.message;toggle.textContent="RETRY STATUS";toggle.disabled=false;toggle.onclick=()=>refreshPaymentControl().catch(e=>status.textContent=e.message)});
-  }
   let rows=view==="payments"?[...(data.lessonPayments||[]).map(x=>({...x,record_type:"Lesson payment"})),...(data.membershipPayments||[]).filter(x=>["mpesa_manual","binance_pay_manual"].includes(x.payment_provider)&&x.status==="pending"&&x.manual_submitted_at).map(x=>({...x,record_type:"Package payment"}))]:view==="pending-package-payments"?(data.membershipPayments||[]).filter(x=>["mpesa_manual","binance_pay_manual"].includes(x.payment_provider)&&x.status==="pending"&&x.manual_submitted_at).map(x=>({...x,record_type:"Package payment"})):(data[view==="lesson-requests"||view==="learner-requests"?"requests":(["teachers","learners"].includes(view)?"users":view==="active-packages"?"memberships":view)]||[]);
   if(!rows.length){tableArea.textContent="No records found.";return}
   if(view==="pending-package-payments"){
@@ -298,7 +268,7 @@ function renderTable(view,data){
   }
   const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
   columns[view].forEach(k=>{const th=document.createElement("th");th.textContent=k.replace(/_/g," ");hr.appendChild(th)});
-  if(["users","teachers","learners","payments","pending-package-payments"].includes(view)){const th=document.createElement("th");th.textContent="Actions";hr.appendChild(th)}
+  if(["users","teachers","learners","payments","pending-package-payments","memberships"].includes(view)){const th=document.createElement("th");th.textContent="Actions";hr.appendChild(th)}
   thead.appendChild(hr);table.append(thead);
   const body=document.createElement("tbody");
   rows.forEach(row=>{
@@ -306,6 +276,23 @@ function renderTable(view,data){
     columns[view].forEach(k=>{if(k==="manual_proof_text"){const td=document.createElement("td"),pre=document.createElement("pre");pre.className="mpesa-message-cell";pre.textContent=row.manual_proof_text||"No M-Pesa SMS/message was supplied.";td.append(pre);if(row.manual_proof_image){const imageButton=document.createElement("button");imageButton.type="button";imageButton.textContent="Open attached image";imageButton.addEventListener("click",()=>viewManualMpesaProof(row.id));td.append(imageButton)}tr.append(td)}else if(k==="available_balance"){const td=document.createElement("td");td.textContent=row.role==="tutor"?"$"+Number(row.available_balance||0).toFixed(2):"—";td.style.fontWeight="800";td.style.color="#087b50";tr.append(td)}else addCell(tr,row[k])});
     if(["payments","pending-package-payments"].includes(view) && row.payment_provider==="mpesa_manual" && row.status==="pending" && true){
       const td=document.createElement("td");const v=document.createElement("button");v.textContent="View proof";v.addEventListener("click",()=>viewManualMpesaProof(row.id));const a=document.createElement("button");a.type="button";a.textContent="Approve Teacher & Activate Package";a.title="After matching the SMS receipt and amount against your official Till records, approve the teacher and activate the selected package.";a.addEventListener("click",()=>verifyManualMpesa(row));const x=document.createElement("button");x.textContent="Reject";x.className="danger";x.addEventListener("click",()=>rejectManualMpesa(row));td.append(v,a,x);tr.append(td);
+    }
+    if(view==="memberships"){
+      const td=document.createElement("td");
+      const freeze=document.createElement("button");freeze.type="button";freeze.textContent="Freeze";freeze.style.cssText="margin:0 6px 6px 0;background:#b42318;color:#fff";
+      const unfreeze=document.createElement("button");unfreeze.type="button";unfreeze.textContent="Unfreeze";unfreeze.style.cssText="margin:0 6px 6px 0;background:#087b50;color:#fff";
+      const setButtons=()=>{const frozen=Boolean(row.package_payments_frozen);freeze.disabled=frozen;unfreeze.disabled=!frozen;};
+      setButtons();
+      async function setTeacherPackageFreeze(next){
+        if(!row.tutor_id)return alert("Teacher account ID is missing for this package.");
+        if(!confirm((next?"Freeze":"Unfreeze")+" new package payments for "+safe(row.tutor_name)+"? This affects only this teacher."))return;
+        freeze.disabled=true;unfreeze.disabled=true;
+        try{await api("users/"+encodeURIComponent(row.tutor_id)+"/package-payments",{method:"PATCH",body:JSON.stringify({frozen:next})});row.package_payments_frozen=next;setButtons();}
+        catch(error){alert(error.message);setButtons();}
+      }
+      freeze.addEventListener("click",()=>setTeacherPackageFreeze(true));
+      unfreeze.addEventListener("click",()=>setTeacherPackageFreeze(false));
+      td.append(freeze,unfreeze);tr.append(td);
     }
     if(["users","teachers","learners"].includes(view)){
       const td=document.createElement("td");
