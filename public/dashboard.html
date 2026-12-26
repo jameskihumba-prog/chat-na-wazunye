@@ -2832,6 +2832,12 @@ function openLearnerRequestModal(request){
   }
 
   if(request.status==="pending"){
+    if(loggedInUser?.account_frozen === true){
+      const waiting=document.createElement("span");
+      waiting.className="request-status pending";
+      waiting.textContent="WAITING...";
+      actions.appendChild(waiting);
+    } else {
     const accept=document.createElement("button");
     accept.type="button";accept.className="button";
     accept.textContent="Accept Request";
@@ -2869,6 +2875,7 @@ function openLearnerRequestModal(request){
       }catch(error){decline.disabled=false;showMessage(error.message,"warning");}
     });
     actions.appendChild(decline);
+    }
   }
   document.getElementById("learnerRequestModal").hidden=false;
 }
