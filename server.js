@@ -773,6 +773,40 @@ async function getReward(tutorId) {
 // REGISTRATION
 // =====================================================
 
+// Owner-controlled global pause for NEW package payment attempts.
+// Existing memberships and already-created PayPal orders can still complete.
+let packagePaymentSettingsReady;
+async function isPackagePaymentFrozen() {
+  if (!packagePaymentSettingsReady) {
+    packagePaymentSettingsReady = pool.query(`CREATE TABLE IF NOT EXISTS platform_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_value TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`).catch(error => { packagePaymentSettingsReady = null; throw error; });
+  }
+  await packagePaymentSettingsReady;
+  const result = await pool.query("SELECT setting_value FROM platform_settings WHERE setting_key='package_payments_frozen'");
+  return result.rows[0]?.setting_value === "true";
+}
+app.use(async (req,res,next) => {
+  const pathName = String(req.path || "").toLowerCase();
+  const startsNewPackagePayment = req.method === "POST" && [
+    "/api/membership/checkout",
+    "/api/membership/binance/checkout",
+    "/api/membership/binance/submit-proof",
+    "/api/membership/paypal/create-order"
+  ].includes(pathName);
+  if (!startsNewPackagePayment) return next();
+  try {
+    if (!(await isPackagePaymentFrozen())) return next();
+    res.set("Cache-Control","no-store");
+    return res.status(503).json({error:"Teach & Earn package payments are temporarily paused by the administrator. Please try again later."});
+  } catch(error) {
+    console.error("Package payment pause check:",error.message);
+    return res.status(503).json({error:"Package payment availability could not be checked. Please try again shortly."});
+  }
+});
+
 app.post("/api/register", async (req, res) => {
   const {
     fullName,
