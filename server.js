@@ -349,6 +349,11 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
   }
 
   try {
+    await ensureAccountFreezeSchema();
+    const freezeStatus = await pool.query("SELECT COALESCE(package_payments_frozen,FALSE) AS frozen FROM users WHERE id=$1 AND role='tutor'", [req.session.user.id]);
+    if (freezeStatus.rows[0]?.frozen) {
+      return res.status(403).send("PENDING... Your account is awaiting administrator approval. Paid services are temporarily unavailable.");
+    }
     const membership = await getMembership(req.session.user.id);
     if (!membership) {
       return res.redirect("/packages.html?required=teacher-learning-hub");
@@ -372,6 +377,9 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
     return res.status(403).send("Only teacher accounts can access Learning Templates.");
   }
   try {
+    await ensureAccountFreezeSchema();
+    const freezeStatus = await pool.query("SELECT COALESCE(package_payments_frozen,FALSE) AS frozen FROM users WHERE id=$1 AND role='tutor'", [req.session.user.id]);
+    if (freezeStatus.rows[0]?.frozen) return res.status(403).send("PENDING... Your account is awaiting administrator approval. Paid services are temporarily unavailable.");
     const membership = await getMembership(req.session.user.id);
     if (!membership) return res.redirect("/packages.html?required=teacher-learning-hub");
     if (String(membership.package_name || "").trim().toLowerCase() !== "premium") {
@@ -657,6 +665,12 @@ async function requireActiveTutor(req, res, next) {
 
   return requireApprovedAccount(req, res, async () => {
   try {
+    await ensureAccountFreezeSchema();
+    const freezeStatus = await pool.query("SELECT COALESCE(package_payments_frozen,FALSE) AS frozen FROM users WHERE id=$1 AND role='tutor'", [req.session.user.id]);
+    if (freezeStatus.rows[0]?.frozen) {
+      res.set("Cache-Control", "no-store");
+      return res.status(403).json({ error: "PENDING... Your account is awaiting administrator approval. Paid services are temporarily unavailable.", accountFrozen: true });
+    }
     const result = await pool.query(
       `SELECT id, package_name, expires_at, daily_limit
        FROM tutor_memberships
@@ -773,7 +787,7 @@ async function getReward(tutorId) {
 // REGISTRATION
 // =====================================================
 
-// Per-teacher payment freeze: blocks only new package checkout attempts for the signed-in teacher.
+// Per-teacher account freeze: prevents frozen teachers from using paid services or starting new package payments.
 let accountFreezeSchemaReady;
 async function ensureAccountFreezeSchema(){
   if(!accountFreezeSchemaReady){
@@ -1130,7 +1144,14 @@ app.get("/api/me", async (req, res) => {
     return res.status(401).json({ error: "Not logged in." });
   }
   try {
-    return res.json({ loggedIn: true, user: { ...req.session.user, approval_status: "approved", is_platform_owner: Boolean(SPECIAL_OWNER_EMAIL && String(req.session.user.email || "").trim().toLowerCase() === SPECIAL_OWNER_EMAIL) } });
+    let accountFrozen = false;
+    if (String(req.session.user.role || "").toLowerCase() === "tutor") {
+      await ensureAccountFreezeSchema();
+      const status = await pool.query("SELECT COALESCE(package_payments_frozen,FALSE) AS frozen FROM users WHERE id=$1 AND role='tutor'", [req.session.user.id]);
+      accountFrozen = Boolean(status.rows[0]?.frozen);
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({ loggedIn: true, user: { ...req.session.user, account_frozen: accountFrozen, approval_status: accountFrozen ? "pending" : "approved", is_platform_owner: Boolean(SPECIAL_OWNER_EMAIL && String(req.session.user.email || "").trim().toLowerCase() === SPECIAL_OWNER_EMAIL) } });
   } catch (error) {
     console.error("Current session lookup:", error.message);
     return res.status(500).json({ error: "Unable to load your account." });
