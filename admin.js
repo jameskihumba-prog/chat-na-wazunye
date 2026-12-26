@@ -931,7 +931,7 @@ router.get("/memberships", async (req, res) => {
 async function ensureWithdrawalAdminSchema() {
   await pool.query("ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS balance_at_attempt NUMERIC(12,2), ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS reviewed_by TEXT");
   await pool.query("ALTER TABLE withdrawal_requests DROP CONSTRAINT IF EXISTS withdrawal_requests_status_check");
-  await pool.query("ALTER TABLE withdrawal_requests ADD CONSTRAINT withdrawal_requests_status_check CHECK (status IN ('pending','approved','paid','rejected','cancelled','insufficient_funds'))");
+  await pool.query("ALTER TABLE withdrawal_requests ADD CONSTRAINT withdrawal_requests_status_check CHECK (status IN ('pending','approved','paid','complete','rejected','cancelled','insufficient_funds'))");
 }
 router.get("/withdrawals", async (req, res) => {
   try {
@@ -963,17 +963,17 @@ router.patch("/withdrawals/:id/review", async (req,res) => {
       await client.query("INSERT INTO wallet_transactions (tutor_id,transaction_type,amount,currency,status,reference,description) VALUES ($1,'withdrawal_reversal',$2,$3,'available',$4,$5) ON CONFLICT (reference) DO NOTHING",
         [item.tutor_id,item.amount,item.currency,reversalReference,"Reserved funds released after withdrawal request was declined."]);
     }
-    const status=action==="approve"?"paid":"rejected";
+    const status=action==="approve"?"complete":"rejected";
     await client.query("UPDATE withdrawal_requests SET status=$2,admin_note=$3,reviewed_at=NOW(),reviewed_by=$4,updated_at=NOW() WHERE id=$1",
       [id,note|| (action==="approve"?"Approved by administrator; payout confirmed.":"Declined by administrator."),String(req.session.user.email||"")]);
     if(action==="approve"){
-      await client.query("UPDATE wallet_transactions SET description='Withdrawn — payout confirmed by administrator.' WHERE reference=$1 AND transaction_type='withdrawal_reservation'",[item.reference]);
+      await client.query("UPDATE wallet_transactions SET transaction_type='withdrawal',description='Withdrawal processing — approved by administrator.' WHERE reference=$1 AND transaction_type='withdrawal_reservation'",[item.reference]);
     }
     await client.query("INSERT INTO admin_audit_logs(admin_email,action,target_user_id,target_snapshot) VALUES($1,$2,$3,$4::jsonb)",
       [String(req.session.user.email||""),"withdrawal_"+status,item.tutor_id,JSON.stringify({withdrawal_id:id,amount:item.amount,currency:item.currency,reference:item.reference})]);
     await client.query("COMMIT");
     res.set("Cache-Control","no-store");
-    return res.json({message:action==="approve"?"Withdrawal marked as Withdrawn. Confirm that the payout has actually been sent.":"Withdrawal declined; any reserved funds have been returned.",status});
+    return res.json({message:action==="approve"?"Withdrawal marked Complete. The wallet entry now shows Processing.":"Withdrawal declined; any reserved funds have been returned.",status});
   }catch(error){try{await client.query("ROLLBACK")}catch(_){}console.error("Review withdrawal:",error.message);return res.status(500).json({error:"Unable to review this withdrawal."});}
   finally{client.release();}
 });
