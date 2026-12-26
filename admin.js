@@ -19,6 +19,28 @@ function requireAdmin(req, res, next) {
 }
 router.use(requireAdmin);
 
+let accountPaymentFreezeSchemaReady;
+async function ensureAccountPaymentFreezeSchema(){
+  if(!accountPaymentFreezeSchemaReady){
+    accountPaymentFreezeSchemaReady=pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS package_payments_frozen BOOLEAN NOT NULL DEFAULT FALSE")
+      .catch(error=>{accountPaymentFreezeSchemaReady=null;throw error;});
+  }
+  await accountPaymentFreezeSchemaReady;
+}
+router.patch("/users/:id/package-payments",async(req,res)=>{
+  const frozen=req.body?.frozen;
+  if(typeof frozen!=="boolean")return res.status(400).json({error:"Choose freeze or unfreeze."});
+  try{
+    await ensureAccountPaymentFreezeSchema();
+    const result=await pool.query("UPDATE users SET package_payments_frozen=$1 WHERE id=$2 AND role='tutor' RETURNING id,full_name,email,package_payments_frozen",[frozen,req.params.id]);
+    if(!result.rowCount)return res.status(404).json({error:"Teacher account not found."});
+    await pool.query("INSERT INTO admin_audit_logs(admin_email,action,target_user_id,target_snapshot) VALUES($1,$2,$3,$4::jsonb)",
+      [String(req.session.user.email||""),frozen?"freeze_teacher_package_payments":"unfreeze_teacher_package_payments",result.rows[0].id,JSON.stringify({email:result.rows[0].email,frozen})]);
+    res.set("Cache-Control","no-store");
+    return res.json({user:result.rows[0],message:frozen?"Package payments frozen for this teacher.":"Package payments unfrozen for this teacher."});
+  }catch(error){console.error("Teacher package payment control:",error.message);return res.status(500).json({error:"Unable to update this teacher's package payment setting."});}
+});
+
 async function ensurePlatformSettings() {
   await pool.query(`CREATE TABLE IF NOT EXISTS platform_settings (
     setting_key TEXT PRIMARY KEY,
