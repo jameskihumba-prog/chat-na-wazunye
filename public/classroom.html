@@ -679,6 +679,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 
   let selectedTeacherRating=0;
   const ratingPanel=document.getElementById("learnerRatingPanel");
+  const afterClassPanel=document.getElementById("learnerAfterClass");
   document.querySelectorAll("#ratingStars [data-rating]").forEach(star=>star.addEventListener("click",()=>{
     selectedTeacherRating=Number(star.dataset.rating);
     document.querySelectorAll("#ratingStars [data-rating]").forEach(item=>item.setAttribute("aria-pressed",Number(item.dataset.rating)<=selectedTeacherRating?"true":"false"));
@@ -1167,7 +1168,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       else if(room.class_started_at)startClassTimer(room.class_started_at);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
       if(afterClassPanel)afterClassPanel.hidden=currentUserRole!=="learner"||!learnerDone;
-      if(learnerRatingPanel)learnerRatingPanel.hidden=currentUserRole!=="learner"||!learnerDone;
+      if(ratingPanel)ratingPanel.hidden=currentUserRole!=="learner"||!learnerDone;
       const endClassButton=document.getElementById("confirmCompletionButton");
       if(endClassButton&&currentUserRole==="learner"){
         endClassButton.hidden=learnerDone||!!room.class_completed_at;
@@ -1329,10 +1330,8 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
       if(!meResponse.ok||!me.loggedIn){window.location.href="/login.html";return;}
       currentUserId=me.user&&me.user.id;
       currentUserRole=String(me.user&&me.user.role||"").toLowerCase();
-      const afterClassPanel=document.getElementById("learnerAfterClass");
       const endClassButton=document.getElementById("confirmCompletionButton");
-      const learnerRatingPanel=document.getElementById("learnerRatingPanel");
-      if(learnerRatingPanel&&afterClassPanel)afterClassPanel.appendChild(learnerRatingPanel);
+      if(ratingPanel&&afterClassPanel)afterClassPanel.appendChild(ratingPanel);
       if(currentUserRole==="learner"&&endClassButton){endClassButton.textContent="End Class";endClassButton.classList.add("learner-end-class-inline");}
 
       const learnerActionBar=document.getElementById("learnerActionBar");
