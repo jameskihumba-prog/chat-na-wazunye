@@ -19,6 +19,37 @@ function requireAdmin(req, res, next) {
 }
 router.use(requireAdmin);
 
+async function ensurePlatformSettings() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS platform_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+}
+async function getPackagePaymentFreeze() {
+  await ensurePlatformSettings();
+  const r = await pool.query("SELECT setting_value FROM platform_settings WHERE setting_key='package_payments_frozen'");
+  return r.rows[0]?.setting_value === "true";
+}
+router.get("/package-payments/status", async (req,res) => {
+  try { res.set("Cache-Control","no-store"); return res.json({ frozen: await getPackagePaymentFreeze() }); }
+  catch(e) { console.error("Package payment control:",e.message); return res.status(500).json({error:"Unable to load package payment status."}); }
+});
+router.patch("/package-payments/status", async (req,res) => {
+  const frozen = req.body?.frozen;
+  if (typeof frozen !== "boolean") return res.status(400).json({error:"Choose freeze or unfreeze."});
+  try {
+    await ensurePlatformSettings();
+    await pool.query(`INSERT INTO platform_settings(setting_key,setting_value,updated_at)
+      VALUES('package_payments_frozen',$1,NOW())
+      ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()`,[String(frozen)]);
+    await pool.query("INSERT INTO admin_audit_logs(admin_email,action,target_snapshot) VALUES($1,$2,$3::jsonb)",
+      [String(req.session.user.email||""), frozen ? "freeze_package_payments" : "unfreeze_package_payments", JSON.stringify({frozen})]);
+    res.set("Cache-Control","no-store");
+    return res.json({frozen,message:frozen?"New package payments are frozen. Existing memberships and already-started payments are unchanged.":"New package payments are enabled again."});
+  } catch(e) { console.error("Update package payment control:",e.message); return res.status(500).json({error:"Unable to update package payment status."}); }
+});
+
 function requireOwner(req, res, next) {
   const email = String(req.session?.user?.email || "").trim().toLowerCase();
   if (email !== SPECIAL_OWNER_EMAIL) {
