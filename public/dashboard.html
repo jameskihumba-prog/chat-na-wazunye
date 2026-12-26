@@ -2969,6 +2969,29 @@ async function loadTeacherLessonRequests(){
         start.disabled=false;
         start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,start):openLearnerRequestModal(request));
         actions.appendChild(start);
+        if(!request.class_started_at){
+          const cancel=document.createElement("button");cancel.type="button";cancel.className="button secondary";
+          cancel.textContent="Cancel request";
+          cancel.addEventListener("click",async()=>{
+            if(!window.confirm("Cancel this accepted learner request? The learner will be notified."))return;
+            cancel.disabled=true;cancel.textContent="Cancelling…";
+            try{
+              const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id)+"/cancel",{
+                method:"PATCH",credentials:"same-origin",cache:"no-store",
+                headers:{"Content-Type":"application/json","Accept":"application/json"},
+                body:JSON.stringify({})
+              });
+              const result=await response.json();
+              if(!response.ok)throw new Error(result.error||"Unable to cancel request.");
+              await loadTeacherLessonRequests();
+              showMessage("Accepted learner request cancelled. The learner has been notified.","success");
+            }catch(error){
+              cancel.disabled=false;cancel.textContent="Cancel request";
+              showMessage(error.message||"Unable to cancel request.","warning");
+            }
+          });
+          actions.appendChild(cancel);
+        }
       }
       card.append(person,actions);root.appendChild(card);
     });
