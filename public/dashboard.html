@@ -1729,6 +1729,11 @@ body:has(#teacherDashboard:not([hidden])) {
   </section>
 
   <!-- TEACHER DASHBOARD ONLY -->
+  <section id="teacherPendingApproval" class="panel" hidden style="max-width:620px;margin:24px auto;text-align:center;padding:30px 18px;border:1px solid #e7b64b;background:#fffaf0">
+    <h1 style="color:#94630d;font-size:26px;letter-spacing:1px">PENDING...</h1>
+    <p style="margin-top:10px;font-weight:700;color:#604b24">Your account is awaiting administrator approval.</p>
+    <p class="muted" style="margin-top:6px">Paid services are temporarily unavailable.</p>
+  </section>
 
   <section id="teacherDashboard" hidden>
 
@@ -2350,11 +2355,13 @@ function showTeacherDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
   backToAdminLink.hidden = !(user?.admin_viewing === true || user?.is_platform_owner === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
-  document.getElementById("teacherAccountLink").hidden = false;
-  document.getElementById("teacherMarketplaceLink").hidden = false;
-  document.getElementById("teacherLearningHubLink").hidden = false;
+  const frozen = user?.account_frozen === true;
+  document.getElementById("teacherAccountLink").hidden = frozen;
+  document.getElementById("teacherMarketplaceLink").hidden = frozen;
+  document.getElementById("teacherLearningHubLink").hidden = frozen;
   document.getElementById("learnerDashboard").hidden = true;
-  document.getElementById("teacherDashboard").hidden = false;
+  document.getElementById("teacherPendingApproval").hidden = !frozen;
+  document.getElementById("teacherDashboard").hidden = frozen;
   document.getElementById("profilePaymentSettings").hidden = true;
   document.getElementById("togglePaymentSettings").hidden = false;
 
