@@ -2667,21 +2667,6 @@ app.patch(
       });
     }
 
-    // Frozen teachers may review or decline requests, but cannot accept new learners.
-    if (status === "accepted") {
-      await ensureAccountFreezeSchema();
-      const freezeCheck = await pool.query(
-        "SELECT COALESCE(package_payments_frozen,FALSE) AS frozen FROM users WHERE id=$1 AND role='tutor'",
-        [req.session.user.id]
-      );
-      if (freezeCheck.rows[0]?.frozen) {
-        return res.status(403).json({
-          error: "WAITING... Your account is frozen. You cannot accept learner requests until the administrator unfreezes it.",
-          accountFrozen: true
-        });
-      }
-    }
-
     const client = await pool.connect();
 
     try {
