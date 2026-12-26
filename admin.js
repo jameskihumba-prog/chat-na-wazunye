@@ -864,7 +864,7 @@ router.patch("/lesson-requests/:id/status", async (req, res) => {
 });
 
 router.delete("/lesson-requests/:id", async (req, res) => {
-  const requestId = /^\\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
+  const requestId = /^\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
   if (!Number.isSafeInteger(requestId) || requestId <= 0) return res.status(400).json({ error: "Invalid lesson request." });
   const client = await pool.connect();
   try {
