@@ -499,6 +499,25 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
 @media(max-width:600px){.learner-after-class{margin:12px 0;padding:12px}.after-class-actions{display:grid;grid-template-columns:1fr;gap:8px}.after-class-actions button{width:100%;min-height:46px;font-size:14px}}
 @media(min-width:900px){.learner-after-class{max-width:820px;margin:18px auto;padding:20px}.after-class-actions{flex-wrap:nowrap}}
 
+
+/* Keep the after-class actions visible in the fixed-height chat layout. */
+main>.panel>#learnerAfterClass{
+  display:block;flex:0 0 auto;position:relative;z-index:5;
+  max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;
+  margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  border:0;border-top:1px solid #d6e8df;border-radius:0;
+}
+main>.panel>#learnerAfterClass[hidden]{display:none!important}
+main>.panel>#learnerAfterClass .after-class-actions{display:flex;flex-wrap:wrap;gap:9px}
+main>.panel>#learnerAfterClass .after-class-actions button{min-height:44px}
+main>.panel>#learnerAfterClass #learnerRatingPanel{display:block;max-height:none;overflow:visible}
+main>.panel>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
+@media(max-width:600px){
+  main>.panel>#learnerAfterClass{max-height:42dvh;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+  main>.panel>#learnerAfterClass .after-class-actions{display:grid;grid-template-columns:1fr;gap:7px}
+  main>.panel>#learnerAfterClass .after-class-actions button{width:100%;min-height:42px}
+}
+
 </style>
 </head>
 <body>
