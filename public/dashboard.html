@@ -1497,6 +1497,64 @@ body:has(#teacherDashboard:not([hidden])) {
 }
 @media(prefers-reduced-motion:reduce){.language-quick-option{transition:none}}
 
+
+/* MOBILE FIX: keep learner names readable beside request actions */
+#teacherRequestsPanel .request-summary-person{
+  flex:1 1 100%;
+  width:100%;
+  min-width:0;
+}
+#teacherRequestsPanel .request-summary-copy{
+  flex:1 1 auto;
+  width:0;
+  min-width:0;
+}
+#teacherRequestsPanel .request-summary-copy strong{
+  display:block;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:break-word;
+  word-break:normal;
+}
+@media(max-width:520px){
+  #teacherRequestsPanel .request-summary{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:10px;
+    padding:12px;
+  }
+  #teacherRequestsPanel .request-summary-person{
+    flex:0 0 auto;
+    align-items:center;
+    gap:10px;
+  }
+  #teacherRequestsPanel .request-summary-copy{
+    flex:1 1 0;
+    width:auto;
+    min-width:0;
+  }
+  #teacherRequestsPanel .request-summary-actions{
+    display:flex;
+    flex-direction:row;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:flex-start;
+    gap:7px;
+    width:100%;
+  }
+  #teacherRequestsPanel .request-summary-actions .button,
+  #teacherRequestsPanel .request-summary-actions .teacher-arrangement-submit{
+    width:auto;
+    min-width:0;
+    flex:0 1 auto;
+    white-space:normal;
+  }
+  #teacherRequestsPanel .request-summary-actions .teacher-arrangement-submit{
+    padding:9px 12px;
+  }
+}
+
 </style>
 </head>
 
