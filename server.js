@@ -1469,6 +1469,7 @@ app.post("/api/learner/lesson-requests", requireLearner, requireApprovedAccount,
     const duplicate = await client.query(
       `SELECT id FROM tutor_lesson_requests
        WHERE learner_id = $1 AND tutor_id = $2
+         AND status <> 'cancelled'
        LIMIT 1`,
       [req.session.user.id, tutorId]
     );
