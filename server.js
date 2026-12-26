@@ -2293,8 +2293,7 @@ app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (r
     if (!result.rows.length) { await client.query("ROLLBACK"); return res.status(404).json({error:"Classroom not found."}); }
     const room=result.rows[0];
     if (!room.class_started_at) { await client.query("ROLLBACK"); return res.status(409).json({error:"The class has not started yet."}); }
-    const remaining=60*60*1000-(Date.now()-new Date(room.class_started_at).getTime());
-    if (remaining>0) { await client.query("ROLLBACK"); return res.status(409).json({error:"Please complete the full 60-minute lesson. About "+Math.ceil(remaining/60000)+" minute(s) remain."}); }
+    // Learners may end the class at any time after the teacher has started it.
     if (room.class_completed_at) { await client.query("COMMIT"); return res.json({completed:true,teacherConfirmed:Boolean(room.teacher_completed_at),learnerConfirmed:Boolean(room.learner_completed_at),message:"This first lesson is completed. You can now schedule subsequent lessons."}); }
     const column=role==="tutor"?"teacher_completed_at":"learner_completed_at";
     if (role === "learner") {
