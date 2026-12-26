@@ -1817,9 +1817,9 @@ body:has(#teacherDashboard:not([hidden])) {
         <div class="wallet-description">All earnings and admin credits recorded</div>
       </div>
       <div class="wallet-card">
-        <div class="wallet-label">Locked balance</div>
-        <div class="wallet-value" id="lockedBalance">$0.00</div>
-        <div class="wallet-description">Not yet available for withdrawal</div>
+        <div class="wallet-label">Available balance</div>
+        <div class="wallet-value" id="availableBalanceSecondary">$0.00</div>
+        <div class="wallet-description">Ready for withdrawal, including admin credits</div>
       </div>
       <div class="wallet-card">
         <div class="wallet-label">Reserved balance</div>
@@ -2593,7 +2593,7 @@ function renderTeacherData(data, loggedInUser) {
 
   setText("availableBalance", formatMoney(wallet.available_balance));
   setText("totalEarnings", formatMoney(wallet.total_earnings));
-  setText("lockedBalance", formatMoney(wallet.locked_balance));
+  setText("availableBalanceSecondary", formatMoney(wallet.available_balance));
   setText("reservedBalance", formatMoney(wallet.reserved_balance));
 
   // Keep the withdrawal form synced with the teacher's current withdrawable balance.
