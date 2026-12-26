@@ -2508,7 +2508,7 @@ function renderTransactions(transactions) {
     const row = document.createElement("tr");
 
     const rawType = String(transaction.transaction_type || "");
-    const type = rawType === "withdrawal" || rawType === "withdrawal_reservation" ? "Withdrawal" : rawType.replace(/_/g, " ");
+    const type = rawType === "withdrawal" || rawType === "withdrawal_reservation" ? "Processing" : rawType.replace(/_/g, " ");
 
     const cells = [
       formatDate(transaction.created_at),
