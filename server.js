@@ -739,8 +739,7 @@ async function getWallet(tutorId) {
 
        COALESCE(SUM(
          CASE
-           WHEN status <> 'reversed'
-             AND (amount > 0 OR transaction_type IN ('admin_deduction','withdrawal_reservation'))
+           WHEN status <> 'reversed' AND amount > 0
            THEN amount
            ELSE 0
          END
