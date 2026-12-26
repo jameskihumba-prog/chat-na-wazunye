@@ -675,7 +675,6 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
     <div class="after-class-actions">
       <button type="button" id="rateTeacherButton" class="after-rate">⭐ Rate Teacher</button>
       <button type="button" id="confirmClassWellButton" class="after-confirm">✓ Confirm Class Went Well</button>
-      <button type="button" id="closeClassButton" class="after-close">Close Class</button>
     </div>
     <div id="classWellStatus" role="status" aria-live="polite" class="after-class-status"></div>
   </div>
@@ -818,9 +817,6 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
       status.textContent=data.message||"Thank you. Your teacher has been notified.";
       button.textContent="Class Confirmed";
     }catch(error){status.textContent=error.message;button.disabled=false;button.textContent="✓ Confirm Class Went Well";}
-  });
-  document.getElementById("closeClassButton").addEventListener("click",()=>{
-    window.location.href="/dashboard.html";
   });
   document.getElementById("submitTeacherRating").addEventListener("click",async()=>{
     const button=document.getElementById("submitTeacherRating"),status=document.getElementById("ratingStatus");
