@@ -2702,7 +2702,7 @@ function renderWithdrawalHistory(items){
   const body=document.createElement("tbody");
   items.forEach(item=>{
     const row=document.createElement("tr");
-    [formatDate(item.created_at),formatMoney(item.amount,item.currency||"USD"),item.method||"—",item.status||"—",item.reference||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);row.appendChild(td);});
+    [formatDate(item.created_at),formatMoney(item.amount,item.currency||"USD"),item.method||"—",(item.status==="paid"?"Withdrawn":item.status==="rejected"?"Declined":item.status==="insufficient_funds"?"Insufficient funds":item.status||"—"),item.reference||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);row.appendChild(td);});
     body.appendChild(row);
   });
   table.appendChild(body);const wrap=document.createElement("div");wrap.className="table-wrap";wrap.appendChild(table);area.replaceChildren(wrap);
