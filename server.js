@@ -4733,11 +4733,18 @@ app.post(
       const balance = Number(balanceResult.rows[0].balance);
 
       if (amount > balance) {
-        await client.query("ROLLBACK");
-
+        const reference = makeReference("WITHDRAWAL-ATTEMPT");
+        await client.query(
+          `INSERT INTO withdrawal_requests
+           (tutor_id,amount,currency,method,account_details,status,reference,balance_at_attempt)
+           VALUES ($1,$2,'USD',$3,$4,'insufficient_funds',$5,$6)`,
+          [req.session.user.id,amount,method,JSON.stringify(safeDetails),reference,balance]
+        );
+        await client.query("COMMIT");
         return res.status(400).json({
-          error: "Your withdrawal exceeds your available USD balance.",
-          availableBalance: balance
+          error: "Insufficient funds. Your attempted withdrawal has been recorded for administrator review.",
+          availableBalance: balance,
+          reference
         });
       }
 
