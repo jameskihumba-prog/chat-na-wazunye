@@ -892,7 +892,7 @@ router.get("/payments", async (req, res) => {
 router.get("/memberships", async (req, res) => {
   try {
     await ensureAccountPaymentFreezeSchema();
-    const result = await pool.query("SELECT m.id,m.tutor_id,m.package_name,m.amount,m.daily_limit,m.status,m.starts_at,m.expires_at,m.created_at,u.full_name AS tutor_name,u.email AS tutor_email,COALESCE(u.package_payments_frozen,FALSE) AS package_payments_frozen FROM tutor_memberships m LEFT JOIN users u ON u.id=m.tutor_id ORDER BY m.created_at DESC LIMIT 500");
+    const result = await pool.query("SELECT m.id,m.tutor_id,m.package_name,m.amount,m.daily_limit,m.status,m.starts_at,m.expires_at,m.created_at,u.full_name AS tutor_name,u.email AS tutor_email,COALESCE(u.package_payments_frozen,FALSE) AS package_payments_frozen,COALESCE(pay.payment_provider,(SELECT mp2.payment_provider FROM membership_payments mp2 WHERE mp2.tutor_id=m.tutor_id AND LOWER(mp2.package_name)=LOWER(m.package_name) AND mp2.status='success' ORDER BY mp2.created_at DESC LIMIT 1)) AS payment_method FROM tutor_memberships m LEFT JOIN users u ON u.id=m.tutor_id LEFT JOIN LATERAL (SELECT mp.payment_provider FROM membership_payments mp WHERE mp.tutor_id=m.tutor_id AND LOWER(mp.package_name)=LOWER(m.package_name) AND mp.status='success' AND mp.created_at BETWEEN m.created_at-INTERVAL '1 day' AND m.created_at+INTERVAL '1 day' ORDER BY mp.created_at DESC LIMIT 1) pay ON TRUE ORDER BY m.created_at DESC LIMIT 500");
     res.json({ memberships: result.rows });
   } catch (error) { console.error("Admin memberships:", error.message); res.status(500).json({ error: "Unable to load memberships." }); }
 });
