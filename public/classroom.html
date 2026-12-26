@@ -518,6 +518,33 @@ main>.panel>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!importan
   main>.panel>#learnerAfterClass .after-class-actions button{width:100%;min-height:42px}
 }
 
+
+/* Phone-first fixed after-class action dock: outside the clipped chat panel. */
+body>#learnerAfterClass{
+  position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;
+  transform:translateX(-50%);z-index:2147483000!important;
+  width:min(100%,980px)!important;max-height:48dvh!important;overflow-y:auto!important;
+  margin:0!important;padding:14px 18px calc(14px + env(safe-area-inset-bottom))!important;
+  border:1px solid #cfe4d9!important;border-bottom:0!important;
+  border-radius:18px 18px 0 0!important;background:#fff!important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.18)!important;
+}
+body>#learnerAfterClass[hidden]{display:none!important}
+body>#learnerAfterClass .after-class-actions{display:flex!important;gap:10px!important;flex-wrap:wrap!important}
+body>#learnerAfterClass .after-class-actions button{flex:1 1 180px!important;min-height:48px!important;font-size:14px!important}
+body>#learnerAfterClass #learnerRatingPanel{max-width:none!important;margin:12px 0 0!important}
+@media(max-width:600px){
+ body>#learnerAfterClass{
+   left:0!important;right:0!important;bottom:0!important;transform:none!important;
+   width:100%!important;max-height:56dvh!important;
+   padding:12px 12px calc(12px + env(safe-area-inset-bottom))!important;
+   border-radius:16px 16px 0 0!important;
+ }
+ body>#learnerAfterClass .after-class-heading{font-size:14px!important;margin-bottom:9px!important}
+ body>#learnerAfterClass .after-class-actions{display:grid!important;grid-template-columns:1fr!important;gap:7px!important}
+ body>#learnerAfterClass .after-class-actions button{width:100%!important;min-height:46px!important;font-size:14px!important}
+}
+
 </style>
 </head>
 <body>
@@ -699,6 +726,7 @@ main>.panel>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!importan
   let selectedTeacherRating=0;
   const ratingPanel=document.getElementById("learnerRatingPanel");
   const afterClassPanel=document.getElementById("learnerAfterClass");
+  if(afterClassPanel)document.body.appendChild(afterClassPanel);
   document.querySelectorAll("#ratingStars [data-rating]").forEach(star=>star.addEventListener("click",()=>{
     selectedTeacherRating=Number(star.dataset.rating);
     document.querySelectorAll("#ratingStars [data-rating]").forEach(item=>item.setAttribute("aria-pressed",Number(item.dataset.rating)<=selectedTeacherRating?"true":"false"));
