@@ -863,6 +863,37 @@ router.patch("/lesson-requests/:id/status", async (req, res) => {
   }
 });
 
+router.delete("/lesson-requests/:id", async (req, res) => {
+  const requestId = /^\\d+$/.test(String(req.params.id || "")) ? Number(req.params.id) : null;
+  if (!Number.isSafeInteger(requestId) || requestId <= 0) return res.status(400).json({ error: "Invalid lesson request." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT id, learner_id, tutor_id FROM tutor_lesson_requests WHERE id=$1 FOR UPDATE",
+      [requestId]
+    );
+    if (!found.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Lesson request not found. It may already have been deleted." });
+    }
+    await client.query(
+      "DELETE FROM notifications WHERE notification_type='lesson_request_response' AND related_id=$1",
+      [requestId]
+    );
+    await client.query("DELETE FROM tutor_lesson_requests WHERE id=$1", [requestId]);
+    await client.query("COMMIT");
+    res.set("Cache-Control", "no-store");
+    return res.json({ message: "Lesson request deleted from both learner and teacher dashboards.", requestId });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Admin delete lesson request:", error.message);
+    return res.status(500).json({ error: "Unable to delete this lesson request. No changes were saved." });
+  } finally {
+    client.release();
+  }
+});
+
 router.get("/lesson-requests", async (req, res) => {
   try {
     const result = await pool.query(
