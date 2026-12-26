@@ -1169,7 +1169,7 @@ main>.panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidd
   document.getElementById("messageForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const message=input.value.trim();
-    const replyContext=selectedReply?("↪ Reply to "+selectedReply.name+": "+selectedReply.text+"\\n\\n"):"";
+    const replyContext=selectedReply?("↪ Reply to "+selectedReply.name+": "+selectedReply.text+"\n\n"):"";
     const messageToSend=replyContext+message;
     const translation=translationInput&&currentUserRole==="tutor"?translationInput.value.trim():"";
     if(!message)return;
