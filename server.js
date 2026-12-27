@@ -5043,26 +5043,30 @@ async function sendWelcomeAnnouncementToExistingTeachers() {
   console.log("Teacher welcome announcements sent:", result.rowCount);
 }
 
-initDb()
-  .then(async () => {
-    await ensureMpesaColumns();
-    await ensurePayPalColumns();
-    await ensureSupportTables();
-    await sendWelcomeAnnouncementToExistingTeachers();
-    // Recover callbacks that arrived while the service was restarting.
-    setInterval(retryPendingMpesaCallbacks, 30000);
-    retryPendingMpesaCallbacks();
-    app.listen(port, () => {
-      console.log(
-        "Teach & Earn running on port " + port
-      );
+let initializationPromise;
 
-      console.log(
-        "M-Pesa environment: " + DARAJA_ENV
-      );
+async function initializeApp() {
+  if (!initializationPromise) {
+    initializationPromise = (async () => {
+      await initDb();
+      await ensureMpesaColumns();
+      await ensurePayPalColumns();
+      await ensureSupportTables();
+      await sendWelcomeAnnouncementToExistingTeachers();
+
+      // Render/Node runs the retry loop. Workers execute initialization lazily
+      // inside the request handler and do not create background timers.
+      if (!process.env.CLOUDFLARE_WORKER) {
+        setInterval(retryPendingMpesaCallbacks, 30000);
+        retryPendingMpesaCallbacks();
+      }
+    })().catch(error => {
+      initializationPromise = null;
+      console.error("Database initialization failed:", error);
+      throw error;
     });
-  })
-  .catch(error => {
-    console.error("Database initialization failed:", error);
-    process.exit(1);
-  });
+  }
+  return initializationPromise;
+}
+
+module.exports = { app, initializeApp };
