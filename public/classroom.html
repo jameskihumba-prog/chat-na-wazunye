@@ -1346,7 +1346,8 @@ body>#learnerAfterClass #learnerRatingPanel{
       if(runningSession)startClassTimer(runningSession.started_at,true);
       else if(room.class_started_at)startClassTimer(room.class_started_at);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
-      const classEnded=teacherDone||learnerDone||!!room.class_completed_at;\n      if(classEnded)stopClassTimer();
+      const classEnded=teacherDone||learnerDone||!!room.class_completed_at;
+      if(classEnded)stopClassTimer();
       if(afterClassPanel)afterClassPanel.hidden=currentUserRole!=="learner"||!room.class_started_at;
       const endClassAction=document.getElementById("endClassAction");
       const afterClassFinalActions=document.getElementById("afterClassFinalActions");
