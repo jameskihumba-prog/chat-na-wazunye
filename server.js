@@ -53,6 +53,17 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Cloudflare Workers invoke this middleware within a request; Node/Render
+// uses the same idempotent initializer before protected routes.
+app.use(async (req, res, next) => {
+  try {
+    await initializeApp();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Temporary payment pause: block new M-Pesa checkout/proof submissions.
 // Keep the Daraja callback live so any already-started payment can still reconcile.
 app.use((req, res, next) => {
@@ -5070,3 +5081,8 @@ async function initializeApp() {
 }
 
 module.exports = { app, initializeApp };
+
+app.listen(port, () => {
+  console.log("Teach & Earn running on port " + port);
+  console.log("M-Pesa environment: " + DARAJA_ENV);
+});
