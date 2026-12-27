@@ -1,0 +1,19 @@
+# Copy to .dev.vars for local Wrangler development. Never commit real values.
+SESSION_SECRET=replace-with-a-long-random-secret
+ADMIN_EMAILS=your-admin-email@example.com
+SPECIAL_OWNER_EMAIL=your-owner-email@example.com
+
+# Optional integrations. Configure only when you have their real credentials.
+RESEND_API_KEY=
+ADMIN_RECOVERY_FROM=
+DARAJA_ENV=sandbox
+CALLBACK_URL=
+DARAJA_PARTY_B=
+DARAJA_CONSUMER_KEY=
+DARAJA_CONSUMER_SECRET=
+DARAJA_SHORTCODE=
+DARAJA_PASSKEY=
+PAYPAL_MODE=live
+PAYPAL_CLIENT_ID=
+PAYPAL_CLIENT_SECRET=
+OPENAI_API_KEY=

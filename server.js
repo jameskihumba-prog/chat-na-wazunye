@@ -53,6 +53,43 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Cloudflare Workers serves files through its static-assets binding rather than Node's filesystem.
+const isCloudflareWorker = process.env.CF_WORKERS === "1";
+if (isCloudflareWorker) {
+  app.use((req, res, next) => {
+    res.sendFile = (filePath, options, callback) => {
+      if (typeof options === "function") {
+        callback = options;
+        options = undefined;
+      }
+      const filename = path.basename(String(filePath));
+      const assetUrl = new URL("/" + encodeURIComponent(filename), "https://assets.local");
+      globalThis.__TEACH_EARN_ASSETS.fetch(assetUrl).then(async (asset) => {
+        if (!asset.ok) {
+          const error = new Error("Unable to load static asset: " + filename);
+          error.status = asset.status;
+          if (typeof callback === "function") return callback(error);
+          if (!res.headersSent) return res.status(asset.status).end();
+          return;
+        }
+        asset.headers.forEach((value, key) => {
+          if (!res.hasHeader(key)) res.setHeader(key, value);
+        });
+        if (options && options.headers && typeof options.headers === "object") {
+          for (const [key, value] of Object.entries(options.headers)) res.setHeader(key, value);
+        }
+        res.status(200).send(Buffer.from(await asset.arrayBuffer()));
+        if (typeof callback === "function") callback();
+      }).catch((error) => {
+        if (typeof callback === "function") callback(error);
+        else next(error);
+      });
+      return res;
+    };
+    next();
+  });
+}
+
 // Temporary payment pause: block new M-Pesa checkout/proof submissions.
 // Keep the Daraja callback live so any already-started payment can still reconcile.
 app.use((req, res, next) => {
@@ -284,7 +321,9 @@ app.get("/admin.html", (req, res, next) => {
 
 // Privacy-conscious first-party analytics. Uses a random, HttpOnly visitor ID;
 // it does not store IP addresses, names, email addresses, or payment information.
-const analyticsSchemaReady = pool.query(
+let analyticsSchemaReady;
+function ensureAnalyticsSchema() {
+  if (!analyticsSchemaReady) analyticsSchemaReady = pool.query(
   "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
   "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
   "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
@@ -299,6 +338,8 @@ const analyticsSchemaReady = pool.query(
   console.error("Website analytics schema setup:", err.message);
   return false;
 });
+  return analyticsSchemaReady;
+}
 
 app.use(async (req, res, next) => {
   const pathName = String(req.path || "");
@@ -306,7 +347,7 @@ app.use(async (req, res, next) => {
       (pathName.includes(".") && !/\.html$/i.test(pathName)) ||
       ["/favicon.ico", "/robots.txt"].includes(pathName)) return next();
   try {
-    if (!await analyticsSchemaReady) return next();
+    if (!await ensureAnalyticsSchema()) return next();
     const cookieHeader = String(req.headers.cookie || "");
     const match = cookieHeader.match(/(?:^|;\s*)te_vid=([^;]+)/);
     let visitorId = "";
@@ -435,7 +476,25 @@ app.get("/index.html", servePublicHomepage);
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.use(express.static(path.join(__dirname, "public")));
+if (isCloudflareWorker) {
+  app.use(async (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    try {
+      const assetUrl = new URL(req.originalUrl, "https://assets.local");
+      const asset = await globalThis.__TEACH_EARN_ASSETS.fetch(new Request(assetUrl, { method: req.method }));
+      if (asset.status === 404) return next();
+      asset.headers.forEach((value, key) => {
+        if (!res.hasHeader(key)) res.setHeader(key, value);
+      });
+      if (req.method === "HEAD") return res.status(asset.status).end();
+      return res.status(asset.status).send(Buffer.from(await asset.arrayBuffer()));
+    } catch (error) {
+      return next(error);
+    }
+  });
+} else {
+  app.use(express.static(path.join(__dirname, "public")));
+}
 
 // =====================================================
 // GENERAL HELPERS
@@ -5043,26 +5102,35 @@ async function sendWelcomeAnnouncementToExistingTeachers() {
   console.log("Teacher welcome announcements sent:", result.rowCount);
 }
 
-initDb()
-  .then(async () => {
-    await ensureMpesaColumns();
-    await ensurePayPalColumns();
-    await ensureSupportTables();
-    await sendWelcomeAnnouncementToExistingTeachers();
-    // Recover callbacks that arrived while the service was restarting.
-    setInterval(retryPendingMpesaCallbacks, 30000);
-    retryPendingMpesaCallbacks();
-    app.listen(port, () => {
-      console.log(
-        "Teach & Earn running on port " + port
-      );
-
-      console.log(
-        "M-Pesa environment: " + DARAJA_ENV
-      );
+let startupPromise;
+function initializeServer() {
+  if (startupPromise) return startupPromise;
+  startupPromise = initDb()
+    .then(async () => {
+      await ensureMpesaColumns();
+      await ensurePayPalColumns();
+      await ensureSupportTables();
+      await sendWelcomeAnnouncementToExistingTeachers();
+      // Workers should use scheduled events for recurring jobs, not isolate timers.
+      if (!isCloudflareWorker) setInterval(retryPendingMpesaCallbacks, 30000);
+      retryPendingMpesaCallbacks();
+      app.listen(port, () => {
+        console.log("Teach & Earn running on port " + port);
+        console.log("M-Pesa environment: " + DARAJA_ENV);
+      });
+      return true;
+    })
+    .catch(error => {
+      console.error("Database initialization failed:", error);
+      startupPromise = undefined;
+      if (isCloudflareWorker) throw error;
+      process.exit(1);
     });
-  })
-  .catch(error => {
-    console.error("Database initialization failed:", error);
-    process.exit(1);
-  });
+  return startupPromise;
+}
+
+// Preserve the existing Render startup behavior. Cloudflare calls initializeServer()
+// from its request handler after injecting Worker bindings.
+if (!isCloudflareWorker) initializeServer();
+
+module.exports = { app, initializeServer };
