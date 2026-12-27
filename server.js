@@ -2567,9 +2567,16 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const teacherDormant = viewerRole === "tutor" && !classroom.class_started_at && teacherPreparationComplete;
     if (viewerRole === "learner" && !classroom.class_started_at) classroom.course_outline = null;
     if (viewerRole === "tutor" && !teacherPlusActive) classroom.course_outline = null;
+    // A classroom that has ever started or reached a completion state is
+    // historical class data. Keep its conversation readable even if the
+    // teacher's package later expires or the start timestamp is unavailable.
+    const hasClassHistory = Boolean(
+      classroom.class_started_at || classroom.teacher_completed_at ||
+      classroom.learner_completed_at || classroom.class_completed_at
+    );
     let visibleMessages = messagesResult.rows.reverse();
-    if (!teacherPackageActive && !classroom.class_started_at && !classroom.class_completed_at) visibleMessages = [];
-    if (viewerRole === "tutor" && !classroom.class_started_at) {
+    if (!teacherPackageActive && !hasClassHistory) visibleMessages = [];
+    if (viewerRole === "tutor" && !hasClassHistory) {
       classroom.learner_name = null;
       delete classroom.learner_id;
       classroom.course_outline = null;
