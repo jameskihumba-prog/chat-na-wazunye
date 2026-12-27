@@ -30,17 +30,7 @@ for (const key of [
   if (env[key] !== undefined) process.env[key] = env[key];
 }
 
-// Importing the Express app is safe at module scope. Database I/O and the
-// Node HTTP server are initialized lazily inside the first request handler.
-const serverModule = await import("./server.js");
-const { app, initializeApp } = serverModule.default;
-let server;
-const handleRequest = httpServerHandler({ port: 3000 });
-
-export default {
-  async fetch(request, env, ctx) {
-    await initializeApp();
-    if (!server) server = app.listen(3000);
-    return handleRequest(request, env, ctx);
-  }
-};
+// The Express server listens on the Node.js compatibility port. Its first
+// request runs database initialization through Express middleware.
+await import("./server.js");
+export default httpServerHandler({ port: 3000 });
