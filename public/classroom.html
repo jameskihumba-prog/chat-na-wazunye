@@ -1315,7 +1315,8 @@ body>#learnerAfterClass #learnerRatingPanel{
       const confirmCompletionButton=document.getElementById("confirmCompletionButton");
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("div");chatLock.id="chatLockNotice";chatLock.className="package-lock-notice";document.getElementById("messageForm").before(chatLock);}
-      if(!room.teacher_package_active&&!room.class_started_at&&!room.teacher_completed_at&&!room.learner_completed_at&&!room.class_completed_at){
+      const hasSavedMessages=Array.isArray(data.messages)&&data.messages.length>0;
+      if(!room.teacher_package_active&&!room.class_started_at&&!room.teacher_completed_at&&!room.learner_completed_at&&!room.class_completed_at&&!hasSavedMessages){
         document.getElementById("classStatus").textContent="CLASS NOT STARTED";
         document.getElementById("roomNote").textContent="Your private classroom is reserved. Learning will begin once the teacher activates a package.";
         chatLock.style.display="block";
