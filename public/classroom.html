@@ -1435,6 +1435,42 @@ body>#learnerAfterClass #learnerRatingPanel{
       if(nextIntroButton)nextIntroButton.hidden=!(currentUserRole==="tutor"&&!!room.class_started_at&&introIndex<introLessons.length&&!activeIntroPrompt);
       latestMessageId=messages.reduce((max,item)=>Math.max(max,Number(item.id)||0),latestMessageId);
       renderMessages(messages);
+      // Show a durable end-of-class summary in both accounts after the learner ends the lesson.
+      const oldResults=document.getElementById("classFinalResults");
+      if(oldResults)oldResults.remove();
+      if(classEnded){
+        const results=document.createElement("section");
+        results.id="classFinalResults";
+        results.setAttribute("aria-live","polite");
+        results.style.cssText="margin:12px 4px 8px;padding:13px;border:1px solid #d8e8df;border-radius:12px;background:#f4fbf7;color:#244b3b;font-size:12px;line-height:1.55";
+        const heading=document.createElement("strong");
+        heading.textContent="✓ CLASS ENDED — FINAL RESULTS";
+        heading.style.cssText="display:block;font-size:13px;margin-bottom:7px;color:#075a42";
+        results.appendChild(heading);
+        const addResult=(label,value)=>{
+          const row=document.createElement("p");
+          row.style.cssText="margin:4px 0";
+          const strong=document.createElement("strong");strong.textContent=label+": ";
+          row.append(strong,document.createTextNode(value));
+          results.appendChild(row);
+        };
+        addResult("Status",room.class_completed_at?"Completed":"Ended by learner");
+        addResult("Learner confirmation",learnerDone?"Received":"Pending");
+        addResult("Payment",room.learner_payment_confirmed_at?"Learner confirmed — payment processing":"Awaiting payment confirmation");
+        if(room.learner_rating){
+          addResult("Teacher rating",Number(room.learner_rating.rating)+"/5 stars");
+          if(room.learner_rating.comment)addResult("Feedback",String(room.learner_rating.comment));
+        }else{
+          addResult("Teacher rating","Not submitted yet");
+        }
+        if(room.class_started_at)addResult("Class started",new Date(room.class_started_at).toLocaleString());
+        if(room.class_completed_at)addResult("Completed",new Date(room.class_completed_at).toLocaleString());
+        const note=document.createElement("p");
+        note.style.cssText="margin:8px 0 0;font-weight:700;color:#176248";
+        note.textContent="The conversation is closed. This summary remains available in the classroom record.";
+        results.appendChild(note);
+        messagesRoot.appendChild(results);
+      }
       showError("");
     }catch(error){
       const message=error.message||"Unable to load classroom.";
