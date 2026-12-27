@@ -658,6 +658,11 @@ body>#learnerAfterClass #learnerRatingPanel{
     <div class="meta" id="participants">Loading your classroom…</div>
     <div class="status" id="classStatus">CONNECTING</div>
     <div id="completionPanel" class="completion-panel" hidden><strong>Lesson completion</strong><p id="completionText">After 60 minutes, the learner can select End Class & Confirm Payment. This records the learner's confirmation and unlocks subsequent lesson requests.</p><button type="button" id="confirmCompletionButton">Mark Lesson as Completed</button></div>
+    <section id="teacherReceivedRating" class="rating-panel" hidden aria-live="polite">
+      <h2>⭐ Learner Rating</h2>
+      <p id="teacherRatingSummary">Your learner's rating will appear here after submission.</p>
+      <p id="teacherRatingComment"></p>
+    </section>
     <section id="learnerRatingPanel" class="rating-panel" hidden aria-labelledby="learnerRatingTitle">
       <h2 id="learnerRatingTitle">Rate your teacher</h2>
       <p>Your feedback helps learners choose great teachers. Please rate this completed lesson.</p>
@@ -859,9 +864,9 @@ body>#learnerAfterClass #learnerRatingPanel{
     try{
       const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/confirm-well",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"}});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to confirm this class.");
-      status.textContent=data.message||"Thank you. Your teacher has been notified.";
-      button.textContent="Class Confirmed";
-    }catch(error){status.textContent=error.message;button.disabled=false;button.textContent="✓ Confirm Class Went Well";}
+      status.textContent=data.message||"Class completed. Your teacher has been notified about immediate payment processing.";
+      button.textContent="Completed";
+    }catch(error){status.textContent=error.message;button.disabled=false;button.textContent="✓ Complete";}
   });
   document.getElementById("submitTeacherRating").addEventListener("click",async()=>{
     const button=document.getElementById("submitTeacherRating"),status=document.getElementById("ratingStatus");
@@ -1326,18 +1331,34 @@ body>#learnerAfterClass #learnerRatingPanel{
       if(runningSession)startClassTimer(runningSession.started_at,true);
       else if(room.class_started_at)startClassTimer(room.class_started_at);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
+      const classEnded=teacherDone||learnerDone||!!room.class_completed_at;
       if(afterClassPanel)afterClassPanel.hidden=currentUserRole!=="learner"||!room.class_started_at;
       const endClassAction=document.getElementById("endClassAction");
       const afterClassFinalActions=document.getElementById("afterClassFinalActions");
-      if(endClassAction)endClassAction.hidden=false;
-      if(afterClassFinalActions)afterClassFinalActions.hidden=false;
+      if(endClassAction)endClassAction.hidden=classEnded;
+      if(afterClassFinalActions)afterClassFinalActions.hidden=!classEnded;
       const endClassDock=document.getElementById("endClassDockButton");
-      if(endClassDock){endClassDock.disabled=learnerDone||!!room.class_completed_at;endClassDock.textContent=learnerDone||room.class_completed_at?"Class Ended":"End Class";}
+      if(endClassDock){endClassDock.disabled=classEnded;endClassDock.textContent=classEnded?"Class Ended":"End Class";}
       const rateTeacherTab=document.getElementById("rateTeacherButton");
       const confirmClassTab=document.getElementById("confirmClassWellButton");
-      if(rateTeacherTab)rateTeacherTab.disabled=!learnerDone;
-      if(confirmClassTab)confirmClassTab.disabled=!learnerDone||!!room.learner_well_confirmed_at;
-      if(ratingPanel)ratingPanel.hidden=currentUserRole!=="learner"||!learnerDone;
+      if(rateTeacherTab)rateTeacherTab.disabled=!classEnded;
+      if(confirmClassTab){confirmClassTab.disabled=!classEnded||!!room.learner_payment_confirmed_at;confirmClassTab.textContent=room.learner_payment_confirmed_at?"Completed":"✓ Complete";}
+      if(ratingPanel)ratingPanel.hidden=currentUserRole!=="learner"||!classEnded;
+      const teacherRatingPanel=document.getElementById("teacherReceivedRating");
+      if(teacherRatingPanel){
+        teacherRatingPanel.hidden=currentUserRole!=="tutor"||!room.learner_rating;
+        if(room.learner_rating){
+          document.getElementById("teacherRatingSummary").textContent="Your learner rated this lesson "+room.learner_rating.rating+"/5 stars.";
+          document.getElementById("teacherRatingComment").textContent=room.learner_rating.comment||"No written comment was added.";
+        }
+      }
+      const messageForm=document.getElementById("messageForm");
+      if(messageForm)messageForm.hidden=classEnded;
+      if(input){input.disabled=classEnded;if(classEnded)input.placeholder="Class ended — chat is closed.";}
+      if(sendButton)sendButton.disabled=classEnded;
+      if(classEnded){
+        document.getElementById("roomNote").textContent="This class has ended. Chat is closed; the lesson record and final rating remain available.";
+      }
       const endClassButton=document.getElementById("confirmCompletionButton");
       if(endClassButton&&currentUserRole==="learner"){
         endClassButton.hidden=learnerDone||!!room.class_completed_at;
@@ -1353,7 +1374,7 @@ body>#learnerAfterClass #learnerRatingPanel{
 
       if(ratingPanel){
         const hasRated=!!room.learner_rating;
-        ratingPanel.hidden=currentUserRole!=="learner"||!learnerDone;
+        ratingPanel.hidden=currentUserRole!=="learner"||!classEnded;
         if(hasRated){
           document.getElementById("ratingStatus").textContent="You rated this teacher "+room.learner_rating.rating+"/5. Thank you for your feedback.";
           document.getElementById("ratingComment").value=room.learner_rating.comment||"";
