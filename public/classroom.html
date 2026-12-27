@@ -1409,8 +1409,8 @@ body>#learnerAfterClass #learnerRatingPanel{
        renderRecurringScheduling(room,data.sessions,data.scheduling_access);
       startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
       document.getElementById("roomNote").textContent=room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.";
-      input.disabled=classEnded||!room.class_started_at||classTimerPaused;
-      sendButton.disabled=classEnded||!room.class_started_at||classTimerPaused;
+      input.disabled=classEnded||!room.class_started_at;
+      sendButton.disabled=classEnded||!room.class_started_at;
       input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat unlocks when the teacher starts the class…";
       chatLock.textContent="";
       chatLock.style.display="none";
@@ -1604,7 +1604,6 @@ body>#learnerAfterClass #learnerRatingPanel{
         document.getElementById("messageForm").before(lessonControls);
         renderIntroPrompt();
       }
-      if(pauseClassButton)pauseClassButton.hidden=true;
       await loadRoom(initialRoomResponse);
       window.setInterval(loadRoom,5000);
     }catch(error){
