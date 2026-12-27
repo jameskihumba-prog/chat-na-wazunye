@@ -645,6 +645,17 @@ body>#learnerAfterClass #learnerRatingPanel{
  }
 }
 
+
+/* Optional next-class choice: scheduling is never required to finish a lesson. */
+.next-class-choice{margin:12px 0;padding:12px;border:1px solid #dcebe1;border-radius:13px;background:#fbfefd}
+.next-class-choice>p{margin:0 0 9px}
+.next-class-choice-actions,.next-class-form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.next-class-choice-actions button,.next-class-form-actions button{flex:1 1 140px;min-height:40px;padding:9px 12px;border:0;border-radius:10px;background:#087b50;color:#fff;font-weight:750}
+.next-class-choice-actions .add-later-button,.next-class-form-actions .add-later-button{background:#edf3ef;color:#315a45;border:1px solid #d6e4db}
+#nextLessonForm[hidden],.next-class-choice[hidden]{display:none!important}
+.next-class-choice #nextLessonLaterNote{margin:9px 0 0;color:#547060;font-size:12px}
+@media(max-width:480px){.next-class-choice-actions,.next-class-form-actions{gap:6px}.next-class-choice-actions button,.next-class-form-actions button{min-height:38px;font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -1226,7 +1237,7 @@ body>#learnerAfterClass #learnerRatingPanel{
       html+='<p class="meta">Your first lesson is complete. You can now request your next lesson.</p>';
       const active=list.find(s=>["pending","scheduled"].includes(String(s.status||"").toLowerCase()));
       if(active){html+='<div class="schedule-confirmed"><strong>Lesson '+active.session_number+' · '+(active.status==="scheduled"?"Confirmed":active.status==="started"?"In progress":"Awaiting teacher confirmation")+'</strong><p>'+safe(new Date(active.started_at||active.confirmed_start_at||active.proposed_start_at).toLocaleString())+'</p></div>';if(active.status==="started"){const remaining=60*60*1000-(Date.now()-new Date(active.started_at).getTime());html+='<button type="button" id="completeNextLesson" '+(remaining>0?'disabled':'')+'>End Class</button><p class="meta">'+(remaining>0?'You can mark this lesson complete after the full 60 minutes.':'Your one-hour lesson is complete. Please confirm completion.')+'</p>';}}
-      else html+='<form id="nextLessonForm" class="schedule-card"><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Schedule your next lesson</h3><p>Choose a future date and time. Your teacher must confirm the booking.</p></div></div><label for="nextLessonDate">Lesson date</label><input id="nextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="nextLessonTime">Start time</label><input id="nextLessonTime" type="time" name="lessonTime" required><button type="submit">Request Next Lesson</button></form>';
+      else html+='<div class="next-class-choice"><p class="meta">Would you like to arrange your next class now?</p><div class="next-class-choice-actions"><button type="button" id="openNextLessonForm">Set Next Class</button><button type="button" id="addNextLessonLater" class="add-later-button">Add Later</button></div><p id="nextLessonLaterNote" class="meta" hidden>You can arrange your next class later from this classroom.</p></div><form id="nextLessonForm" class="schedule-card" hidden><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Schedule your next lesson</h3><p>Choose a future date and time. Your teacher must confirm the booking.</p></div></div><label for="nextLessonDate">Lesson date</label><input id="nextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="nextLessonTime">Start time</label><input id="nextLessonTime" type="time" name="lessonTime" required><div class="next-class-form-actions"><button type="submit">Request Next Lesson</button><button type="button" id="cancelNextLessonForm" class="add-later-button">Add Later</button></div></form>';
       if(!room.teacher_scheduling_enabled)html+='<p class="meta" style="color:#9a6410">Your teacher currently has Basic. Your request will remain pending until the teacher upgrades to Plus or Premium and confirms it.</p>';
     }else if(currentUserRole==="tutor"){
       html+='<p class="meta">Manage the learner’s next lesson booking. Scheduling tools are available with Plus and Premium.</p>';
@@ -1241,6 +1252,26 @@ body>#learnerAfterClass #learnerRatingPanel{
       });
     }
     root.innerHTML=html;
+    const nextForm=document.getElementById("nextLessonForm");
+    const nextChoice=root.querySelector(".next-class-choice");
+    const laterNote=document.getElementById("nextLessonLaterNote");
+    const openNext=document.getElementById("openNextLessonForm");
+    const addLater=document.getElementById("addNextLessonLater");
+    const cancelNext=document.getElementById("cancelNextLessonForm");
+    const showNextForm=()=>{
+      if(nextChoice)nextChoice.hidden=true;
+      if(nextForm)nextForm.hidden=false;
+      const dateInput=document.getElementById("nextLessonDate");
+      if(dateInput)dateInput.focus();
+    };
+    const deferNextForm=()=>{
+      if(nextForm)nextForm.hidden=true;
+      if(nextChoice)nextChoice.hidden=false;
+      if(laterNote)laterNote.hidden=false;
+    };
+    if(openNext)openNext.addEventListener("click",showNextForm);
+    if(addLater)addLater.addEventListener("click",deferNextForm);
+    if(cancelNext)cancelNext.addEventListener("click",deferNextForm);
     const form=document.getElementById("nextLessonForm");
     if(form)form.addEventListener("submit",async event=>{
       event.preventDefault();const date=form.elements.lessonDate.value,time=form.elements.lessonTime.value;
