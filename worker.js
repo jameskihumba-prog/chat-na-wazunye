@@ -7,6 +7,7 @@ if (!env.HYPERDRIVE?.connectionString) {
   throw new Error("Missing HYPERDRIVE binding. Add the teach-and-earn-neon Hyperdrive binding.");
 }
 process.env.DATABASE_URL = env.HYPERDRIVE.connectionString;
+process.env.CLOUDFLARE_WORKER = "1";
 process.env.PORT = "3000";
 
 for (const key of [
@@ -29,7 +30,17 @@ for (const key of [
   if (env[key] !== undefined) process.env[key] = env[key];
 }
 
-// server.js initializes the database and starts the Express HTTP server.
-await import("./server.js");
+// Importing the Express app is safe at module scope. Database I/O and the
+// Node HTTP server are initialized lazily inside the first request handler.
+const serverModule = await import("./server.js");
+const { app, initializeApp } = serverModule.default;
+let server;
+const handleRequest = httpServerHandler({ port: 3000 });
 
-export default httpServerHandler({ port: 3000 });
+export default {
+  async fetch(request, env, ctx) {
+    await initializeApp();
+    if (!server) server = app.listen(3000);
+    return handleRequest(request, env, ctx);
+  }
+};
