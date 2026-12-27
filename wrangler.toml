@@ -4,6 +4,10 @@ compatibility_date = "2026-12-28"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "69b84793630f4790aa0846ff2a5e5b62"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
