@@ -868,17 +868,11 @@
       );
     }
 
-    // Only genuine learner accounts are displayed in the marketplace.
-    if (profile.profile_type === "real" || profile.profile_type === "registered") {
-      view.modal.appendChild(
-        element(
-          "p",
-          "te-live-disclosure",
-          profile.profile_type === "real"
-            ? "Live learner request"
-            : "Registered learner"
-        )
-      );
+    // Keep learner details visible without displaying a practice-profile label.
+    if (profile.profile_type === "real") {
+      view.modal.appendChild(element("p", "te-live-disclosure", "Live learner request"));
+    } else if (profile.profile_type === "registered") {
+      view.modal.appendChild(element("p", "te-live-disclosure", "Registered learner"));
     }
 
     const joinButton = element(
@@ -990,14 +984,10 @@
       )
     );
 
-    if (profile.profile_type === "real" || profile.profile_type === "registered") {
-      content.appendChild(
-        element(
-          "p",
-          "te-live-disclosure",
-          profile.profile_type === "real" ? "LIVE LEARNER" : "REGISTERED LEARNER"
-        )
-      );
+    if (profile.profile_type === "real") {
+      content.appendChild(element("p", "te-live-disclosure", "LIVE LEARNER"));
+    } else if (profile.profile_type === "registered") {
+      content.appendChild(element("p", "te-live-disclosure", "REGISTERED LEARNER"));
     }
 
     content.appendChild(
@@ -1243,9 +1233,12 @@
             new Date(a.created_at || 0).getTime();
         });
 
-        // Show only genuine learner requests and registered learner accounts.
-        // Fictional practice/demo profiles are not shown to teachers or learners.
-        const profiles = genuineProfiles;
+        // Keep genuine learner profiles first, followed by practice profiles,
+        // but do not label any learner card as a practice profile.
+        practiceProfiles.sort(function (a, b) {
+          return languageRank(a) - languageRank(b);
+        });
+        const profiles = genuineProfiles.concat(practiceProfiles);
 
         if (profiles.length === 0) {
           grid.appendChild(
