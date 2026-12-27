@@ -2574,14 +2574,10 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
       classroom.class_started_at || classroom.teacher_completed_at ||
       classroom.learner_completed_at || classroom.class_completed_at
     );
-    let visibleMessages = messagesResult.rows.reverse();
-    if (!teacherPackageActive && !hasClassHistory) visibleMessages = [];
-    if (viewerRole === "tutor" && !hasClassHistory) {
-      classroom.learner_name = null;
-      delete classroom.learner_id;
-      classroom.course_outline = null;
-      visibleMessages = [];
-    }
+    // The request is already restricted to its assigned teacher or learner.
+    // Preserve the conversation independently of package state and class timestamps:
+    // older/imported lessons may have messages even when legacy completion fields are empty.
+    const visibleMessages = messagesResult.rows.reverse();
     res.set("Cache-Control", "no-store");
     return res.json({
       classroom: { ...classroom, teacher_package_active: teacherPackageActive, teacher_plus_active: teacherPlusActive, teacher_dormant: teacherDormant },
