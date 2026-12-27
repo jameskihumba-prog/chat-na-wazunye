@@ -868,20 +868,18 @@
       );
     }
 
-    // Clearly distinguish genuine requests from practice examples.
-    view.modal.appendChild(
-      element(
-        "p",
-        profile.profile_type === "real" || profile.profile_type === "registered"
-          ? "te-live-disclosure"
-          : "te-practice-disclosure",
-        profile.profile_type === "real"
-          ? "Live learner request"
-          : profile.profile_type === "registered"
-            ? "Registered learner · Profile created on sign-up"
-            : "Practice profile · Not a live learner request."
-      )
-    );
+    // Only genuine learner accounts are displayed in the marketplace.
+    if (profile.profile_type === "real" || profile.profile_type === "registered") {
+      view.modal.appendChild(
+        element(
+          "p",
+          "te-live-disclosure",
+          profile.profile_type === "real"
+            ? "Live learner request"
+            : "Registered learner"
+        )
+      );
+    }
 
     const joinButton = element(
       "button",
@@ -992,17 +990,15 @@
       )
     );
 
-    content.appendChild(
-      element(
-        "p",
-        profile.profile_type === "real"
-          ? "te-live-disclosure"
-          : "te-practice-disclosure",
-        profile.profile_type === "real"
-          ? "LIVE LEARNER"
-          : "PRACTICE PROFILE"
-      )
-    );
+    if (profile.profile_type === "real" || profile.profile_type === "registered") {
+      content.appendChild(
+        element(
+          "p",
+          "te-live-disclosure",
+          profile.profile_type === "real" ? "LIVE LEARNER" : "REGISTERED LEARNER"
+        )
+      );
+    }
 
     content.appendChild(
       element(
@@ -1247,12 +1243,9 @@
             new Date(a.created_at || 0).getTime();
         });
 
-        // Keep demo profiles separate and after every genuine learner.
-        practiceProfiles.sort(function (a, b) {
-          return languageRank(a) - languageRank(b);
-        });
-
-        const profiles = genuineProfiles.concat(practiceProfiles);
+        // Show only genuine learner requests and registered learner accounts.
+        // Fictional practice/demo profiles are not shown to teachers or learners.
+        const profiles = genuineProfiles;
 
         if (profiles.length === 0) {
           grid.appendChild(
