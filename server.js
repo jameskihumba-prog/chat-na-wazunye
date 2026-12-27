@@ -2282,18 +2282,28 @@ app.post("/api/classrooms/:requestId/confirm-well", requireLogin, async (req, re
   const role=String(req.session.user.role||"").toLowerCase();
   if(!requestId||role!=="learner")return res.status(403).json({error:"Only the learner can confirm the class."});
   try{
-    const result=await pool.query(
-      "SELECT id,tutor_id,learner_id,learner_completed_at FROM tutor_lesson_requests WHERE id=$1 AND learner_id=$2 AND status='accepted'",
-      [requestId,userId]
-    );
-    if(!result.rows.length)return res.status(404).json({error:"Completed classroom not found."});
-    const room=result.rows[0];
-    if(!room.learner_completed_at)return res.status(409).json({error:"End the class before confirming that it went well."});
-    await pool.query(
-      "INSERT INTO notifications(user_id,title,message,notification_type,related_id) SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE user_id=$1 AND notification_type=$4 AND related_id=$5)",
-      [room.tutor_id,"Learner confirmed class went well","The learner confirmed that the class went well. Please proceed with the payment process.","lesson_well_confirmed",requestId]
-    );
-    return res.json({confirmed:true,message:"Thank you. Your teacher has been notified that the class went well."});
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const result=await client.query(
+        "SELECT id,tutor_id,learner_id,teacher_completed_at,learner_completed_at FROM tutor_lesson_requests WHERE id=$1 AND learner_id=$2 AND status='accepted' FOR UPDATE",
+        [requestId,userId]
+      );
+      if(!result.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Completed classroom not found."});}
+      const room=result.rows[0];
+      if(!room.teacher_completed_at&&!room.learner_completed_at){await client.query("ROLLBACK");return res.status(409).json({error:"Your teacher must end the class before you can complete it."});}
+      await client.query(
+        "UPDATE tutor_lesson_requests SET learner_completed_at=COALESCE(learner_completed_at,NOW()), learner_payment_confirmed_at=COALESCE(learner_payment_confirmed_at,NOW()), class_completed_at=COALESCE(class_completed_at,NOW()), updated_at=NOW() WHERE id=$1",
+        [requestId]
+      );
+      await client.query(
+        "INSERT INTO notifications(user_id,title,message,notification_type,related_id) SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE user_id=$1 AND notification_type=$4 AND related_id=$5)",
+        [room.tutor_id,"Class confirmed — payment next","The learner has completed and confirmed the class. Your payment will be processed immediately. Please check your earnings and payment notifications.","lesson_well_confirmed",requestId]
+      );
+      await client.query("COMMIT");
+      return res.json({confirmed:true,message:"Class completed. Your teacher has been notified that payment will be processed immediately."});
+    }catch(error){try{await client.query("ROLLBACK");}catch(_){}throw error;}
+    finally{client.release();}
   }catch(error){console.error("Confirm class went well error:",error.message);return res.status(500).json({error:"Unable to confirm this class right now."});}
 });
 
@@ -2528,10 +2538,11 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const packageName = String(teacherMembership && teacherMembership.package_name || "").trim().toLowerCase();
     const teacherPlusActive = packageName === "plus" || packageName === "premium";
     const classroom = { ...roomResult.rows[0] };
-    if (String(req.session.user.role || "").toLowerCase() === "learner") {
-      const ratingResult = await pool.query("SELECT rating,comment,created_at FROM lesson_ratings WHERE lesson_request_id=$1 AND learner_id=$2",[requestId,userId]);
-      classroom.learner_rating = ratingResult.rows[0] || null;
-    }
+    const ratingResult = await pool.query(
+      "SELECT rating,comment,created_at FROM lesson_ratings WHERE lesson_request_id=$1 AND learner_id=$2",
+      [requestId, Number(classroom.learner_id)]
+    );
+    classroom.learner_rating = ratingResult.rows[0] || null;
     const viewerRole = String(req.session.user.role || "").toLowerCase();
     const sessionsResult = viewerRole === "learner" || teacherPlusActive
       ? await pool.query(`SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,created_at FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,[requestId])
@@ -2582,7 +2593,7 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
   try {
     await client.query("BEGIN");
     const roomResult = await client.query(
-      `SELECT r.id, r.tutor_id, r.learner_id, r.class_started_at, r.language,
+      `SELECT r.id, r.tutor_id, r.learner_id, r.class_started_at, r.teacher_completed_at, r.learner_completed_at, r.class_completed_at, r.language,
               EXISTS (SELECT 1 FROM tutor_memberships m
                       WHERE m.tutor_id = r.tutor_id AND m.status = 'active'
                         AND m.expires_at > NOW()) AS package_active
@@ -2597,6 +2608,10 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
       return res.status(404).json({ error: "This classroom is unavailable or you are not a participant." });
     }
     const room = roomResult.rows[0];
+    if (room.teacher_completed_at || room.learner_completed_at || room.class_completed_at) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This class has ended. The classroom chat is now closed." });
+    }
     if (!room.package_active) {
       await client.query("ROLLBACK");
       return res.status(403).json({
