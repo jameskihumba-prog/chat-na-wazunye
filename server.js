@@ -2514,8 +2514,19 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
        LEFT JOIN lesson_preparation p ON p.lesson_request_id = r.id
        JOIN users t ON t.id = r.tutor_id
        JOIN users l ON l.id = r.learner_id
-       WHERE r.id = $1 AND r.status = 'accepted'
-         AND ($2 = r.tutor_id OR $2 = r.learner_id)`,
+       WHERE r.id = $1
+         AND ($2 = r.tutor_id OR $2 = r.learner_id)
+         AND (
+           r.status = 'accepted'
+           OR r.class_started_at IS NOT NULL
+           OR r.teacher_completed_at IS NOT NULL
+           OR r.learner_completed_at IS NOT NULL
+           OR r.class_completed_at IS NOT NULL
+           OR EXISTS (
+             SELECT 1 FROM lesson_chat_messages history
+             WHERE history.lesson_request_id = r.id
+           )
+         )`,
       [requestId, userId]
     );
     if (!roomResult.rows.length) {
@@ -2534,8 +2545,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
          FROM lesson_chat_messages m
          JOIN users u ON u.id = m.sender_id
          WHERE m.lesson_request_id = $1
-         ORDER BY m.created_at DESC, m.id DESC
-         LIMIT 100`,
+         ORDER BY m.created_at DESC, m.id DESC`,
         [requestId]
       ),
       getMembership(Number(classroom.tutor_id)),
