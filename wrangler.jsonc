@@ -3,13 +3,17 @@
   "name": "teach-and-earn-neon",
   "main": "worker.js",
   "compatibility_date": "2026-12-27",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": true,
   "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "hyperdrive": [
     {
@@ -19,5 +23,10 @@
   ],
   "observability": {
     "enabled": true
+  },
+  "vars": {
+    "ADMIN_EMAILS": "jameskihumba@gmail.com",
+    "PAYPAL_MODE": "live",
+    "PAYPAL_CLIENT_ID": "BAAkYojQK_BmLw4fbyvfQlpqidM7s1XjZbOD5kwNO6WyEm8sDZusRZfWealptSIfe03w6J-nVqOD9gg-3Q"
   }
 }
