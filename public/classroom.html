@@ -600,6 +600,114 @@ body>#learnerAfterClass #learnerRatingPanel[hidden]{display:none!important}
  #messages>#learnerAfterClass .after-class-actions{grid-template-columns:1fr!important}
 }
 
+
+/* Final compact WhatsApp-like classroom chat refinements */
+.messages{
+  background:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding-left:8px!important;
+  padding-right:8px!important;
+  gap:6px!important;
+}
+.message,.message.sent,.message.received{
+  width:fit-content;
+  max-width:96%!important;
+  padding:9px 12px!important;
+  box-shadow:none!important;
+}
+.message.sent{margin-left:auto}
+.message.received{margin-right:auto}
+.message-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:3px!important;
+  margin-top:3px!important;
+}
+.message-actions button{
+  width:17px!important;
+  height:17px!important;
+  min-width:17px!important;
+  min-height:17px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:4px!important;
+  background:transparent!important;
+  color:#84918b!important;
+  box-shadow:none!important;
+  font-size:10px!important;
+  line-height:1!important;
+  opacity:.78;
+}
+.message-actions button:hover{
+  opacity:1;
+  background:#e9efeb!important;
+  transform:none!important;
+  box-shadow:none!important;
+}
+.message-actions .edit-message-button,
+.message-actions .delete-message-button{
+  background:transparent!important;
+  color:#7d8983!important;
+  border:0!important;
+}
+.message-edit-controls button{
+  width:auto!important;height:auto!important;min-width:60px!important;
+  min-height:28px!important;padding:6px 10px!important;font-size:11px!important;
+}
+#messages>#learnerAfterClass{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:5px 2px!important;
+  margin:8px 0 3px!important;
+}
+#messages>#learnerAfterClass .after-class-heading{
+  margin:0 0 5px!important;
+  font-size:11px!important;
+  line-height:1.25!important;
+}
+#messages>#learnerAfterClass .after-class-actions{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:stretch!important;
+  gap:5px!important;
+}
+#messages>#learnerAfterClass .after-class-actions button,
+#messages>#learnerAfterClass #endClassDockButton{
+  flex:1 1 0!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:34px!important;
+  padding:6px 5px!important;
+  border-radius:9px!important;
+  font-size:10px!important;
+  line-height:1.15!important;
+  white-space:nowrap!important;
+}
+@media(max-width:600px){
+  .messages{padding:7px 5px!important;gap:5px!important}
+  .message,.message.sent,.message.received{
+    max-width:97%!important;
+    padding:8px 10px!important;
+  }
+  .message-actions{gap:2px!important;margin-top:2px!important}
+  .message-actions button{
+    width:15px!important;height:15px!important;min-width:15px!important;
+    min-height:15px!important;font-size:9px!important;
+  }
+  #messages>#learnerAfterClass .after-class-actions{gap:4px!important}
+  #messages>#learnerAfterClass .after-class-actions button,
+  #messages>#learnerAfterClass #endClassDockButton{
+    min-height:32px!important;padding:5px 3px!important;font-size:9px!important;
+  }
+}
+@media(max-width:360px){
+  #messages>#learnerAfterClass .after-class-actions{display:flex!important}
+}
+
 </style>
 </head>
 <body>
