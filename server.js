@@ -2556,7 +2556,9 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     const sessionsResult = viewerRole === "learner" || teacherPlusActive
       ? allSessionsResult
       : { rows: [] };
-    if (!teacherPackageActive) classroom.class_started_at = null;
+    // Keep completed/previously started classroom history readable even if the
+    // teacher's package has since expired. An inactive package only blocks a
+    // classroom that has never started.
     const hasPreparationRequests = classroom.outline_required === true || classroom.schedule_required === true;
     const teacherPreparationComplete = hasPreparationRequests &&
       (!classroom.outline_required || classroom.teacher_outline_available === false ||
@@ -2566,7 +2568,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
     if (viewerRole === "learner" && !classroom.class_started_at) classroom.course_outline = null;
     if (viewerRole === "tutor" && !teacherPlusActive) classroom.course_outline = null;
     let visibleMessages = messagesResult.rows.reverse();
-    if (!teacherPackageActive) visibleMessages = [];
+    if (!teacherPackageActive && !classroom.class_started_at && !classroom.class_completed_at) visibleMessages = [];
     if (viewerRole === "tutor" && !classroom.class_started_at) {
       classroom.learner_name = null;
       delete classroom.learner_id;
