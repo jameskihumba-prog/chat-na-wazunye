@@ -2522,30 +2522,39 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
       return res.status(404).json({ error: "This classroom is unavailable or you are not a participant." });
     }
 
-    const messagesResult = await pool.query(
-      `SELECT m.id, m.sender_id, u.full_name AS sender_name,
-              u.profile_photo AS sender_profile_photo,
-              u.role AS sender_role, m.message, m.created_at, m.edited_at
-       FROM lesson_chat_messages m
-       JOIN users u ON u.id = m.sender_id
-       WHERE m.lesson_request_id = $1
-       ORDER BY m.created_at DESC, m.id DESC
-       LIMIT 100`,
-      [requestId]
-    );
-    const teacherMembership = await getMembership(Number(roomResult.rows[0].tutor_id));
+    // These independent reads run together so opening the classroom needs fewer
+    // database round trips in sequence, especially on mobile connections.
+    const classroom = { ...roomResult.rows[0] };
+    const viewerRole = String(req.session.user.role || "").toLowerCase();
+    const [messagesResult, teacherMembership, ratingResult, allSessionsResult] = await Promise.all([
+      pool.query(
+        `SELECT m.id, m.sender_id, u.full_name AS sender_name,
+                u.profile_photo AS sender_profile_photo,
+                u.role AS sender_role, m.message, m.created_at, m.edited_at
+         FROM lesson_chat_messages m
+         JOIN users u ON u.id = m.sender_id
+         WHERE m.lesson_request_id = $1
+         ORDER BY m.created_at DESC, m.id DESC
+         LIMIT 100`,
+        [requestId]
+      ),
+      getMembership(Number(classroom.tutor_id)),
+      pool.query(
+        "SELECT rating,comment,created_at FROM lesson_ratings WHERE lesson_request_id=$1 AND learner_id=$2",
+        [requestId, Number(classroom.learner_id)]
+      ),
+      pool.query(
+        `SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,created_at
+         FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,
+        [requestId]
+      )
+    ]);
     const teacherPackageActive = Boolean(teacherMembership);
     const packageName = String(teacherMembership && teacherMembership.package_name || "").trim().toLowerCase();
     const teacherPlusActive = packageName === "plus" || packageName === "premium";
-    const classroom = { ...roomResult.rows[0] };
-    const ratingResult = await pool.query(
-      "SELECT rating,comment,created_at FROM lesson_ratings WHERE lesson_request_id=$1 AND learner_id=$2",
-      [requestId, Number(classroom.learner_id)]
-    );
     classroom.learner_rating = ratingResult.rows[0] || null;
-    const viewerRole = String(req.session.user.role || "").toLowerCase();
     const sessionsResult = viewerRole === "learner" || teacherPlusActive
-      ? await pool.query(`SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,created_at FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,[requestId])
+      ? allSessionsResult
       : { rows: [] };
     if (!teacherPackageActive) classroom.class_started_at = null;
     const hasPreparationRequests = classroom.outline_required === true || classroom.schedule_required === true;
