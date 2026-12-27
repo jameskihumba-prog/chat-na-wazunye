@@ -776,7 +776,7 @@ body>#learnerAfterClass #learnerRatingPanel{
     const complete=introIndex>=introLessons.length;
     if(nextIntroButton){
       nextIntroButton.hidden=complete||activeIntroPrompt||!document.getElementById("classTimer").hidden;
-      nextIntroButton.textContent=complete?"Introduction complete":(teacherPlusActive?"Reschedule Class":"Reschedule Class — Available for Plus users");
+      nextIntroButton.textContent=complete?"Introduction complete":"Reschedule Class";
     }
     if(translationInput){
       translationInput.classList.toggle("active",activeIntroPrompt);
@@ -1595,7 +1595,7 @@ body>#learnerAfterClass #learnerRatingPanel{
         const lessonControls=document.createElement("div");lessonControls.className="lesson-controls";
         nextIntroButton=document.createElement("button");nextIntroButton.type="button";nextIntroButton.className="next-lesson-button";nextIntroButton.textContent="Reschedule Class — Available for Plus users";nextIntroButton.hidden=true;
         nextIntroButton.addEventListener("click",()=>{
-          if(!teacherPlusActive){showError("Rescheduling classes is available for Plus and Premium users. Activate your package to use this feature.");window.location.href="/packages.html?required=lesson-scheduling";return;}
+          if(!teacherPlusActive){nextIntroButton.textContent="Available for Plus users";showError("Rescheduling classes is available for Plus and Premium users. Activate your package to use this feature.");return;}
           if(introIndex>=introLessons.length)return;
           const item=introLessons[introIndex];activeIntroPrompt=true;
           input.value=item.en;input.placeholder="Translate the English sentence below into Kiswahili…";
