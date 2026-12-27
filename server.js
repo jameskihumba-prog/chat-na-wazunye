@@ -53,6 +53,51 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Cloudflare Workers serves public files through the ASSETS binding. Keep
+// normal filesystem serving for the existing Render deployment.
+app.use((req, res, next) => {
+  const assets = globalThis.__TEACH_AND_EARN_ASSETS;
+  if (!assets) return next();
+
+  const originalSendFile = res.sendFile.bind(res);
+  res.sendFile = (filePath, options, callback) => {
+    let sendOptions = options;
+    let sendCallback = callback;
+    if (typeof options === "function") {
+      sendCallback = options;
+      sendOptions = undefined;
+    }
+
+    const publicRoot = path.resolve(__dirname, "public");
+    const targetPath = path.resolve(filePath);
+    const relativePath = path.relative(publicRoot, targetPath);
+    if (!relativePath || relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
+      return originalSendFile(filePath, sendOptions, sendCallback);
+    }
+
+    const assetPath = "/" + relativePath.split(path.sep).map(encodeURIComponent).join("/");
+    assets.fetch(new Request(new URL(assetPath, "https://assets.local"))).then(async (assetResponse) => {
+      if (assetResponse.status === 404) {
+        return originalSendFile(filePath, sendOptions, sendCallback);
+      }
+      assetResponse.headers.forEach((value, key) => {
+        if (!["content-encoding", "transfer-encoding"].includes(key.toLowerCase())) {
+          res.setHeader(key, value);
+        }
+      });
+      res.status(assetResponse.status);
+      res.end(Buffer.from(await assetResponse.arrayBuffer()));
+      if (typeof sendCallback === "function") sendCallback();
+    }).catch((error) => {
+      if (typeof sendCallback === "function") sendCallback(error);
+      else next(error);
+    });
+    return res;
+  };
+
+  next();
+});
+
 // Temporary payment pause: block new M-Pesa checkout/proof submissions.
 // Keep the Daraja callback live so any already-started payment can still reconcile.
 app.use((req, res, next) => {
@@ -435,7 +480,31 @@ app.get("/index.html", servePublicHomepage);
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.use(express.static(path.join(__dirname, "public")));
+const localPublicStatic = express.static(path.join(__dirname, "public"));
+app.use((req, res, next) => {
+  const assets = globalThis.__TEACH_AND_EARN_ASSETS;
+  if (!assets) return localPublicStatic(req, res, next);
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+
+  let assetUrl;
+  try {
+    assetUrl = new URL(req.originalUrl, "https://assets.local");
+  } catch (_) {
+    return next();
+  }
+
+  assets.fetch(new Request(assetUrl, { method: req.method, headers: req.headers })).then(async (assetResponse) => {
+    if (assetResponse.status === 404) return next();
+    assetResponse.headers.forEach((value, key) => {
+      if (!["content-encoding", "transfer-encoding"].includes(key.toLowerCase())) {
+        res.setHeader(key, value);
+      }
+    });
+    res.status(assetResponse.status);
+    if (req.method === "HEAD") return res.end();
+    res.end(Buffer.from(await assetResponse.arrayBuffer()));
+  }).catch(next);
+});
 
 // =====================================================
 // GENERAL HELPERS
@@ -5043,26 +5112,38 @@ async function sendWelcomeAnnouncementToExistingTeachers() {
   console.log("Teacher welcome announcements sent:", result.rowCount);
 }
 
-initDb()
+const startupPromise = initDb()
   .then(async () => {
     await ensureMpesaColumns();
     await ensurePayPalColumns();
     await ensureSupportTables();
     await sendWelcomeAnnouncementToExistingTeachers();
-    // Recover callbacks that arrived while the service was restarting.
-    setInterval(retryPendingMpesaCallbacks, 30000);
-    retryPendingMpesaCallbacks();
-    app.listen(port, () => {
-      console.log(
-        "Teach & Earn running on port " + port
-      );
 
-      console.log(
-        "M-Pesa environment: " + DARAJA_ENV
-      );
+    // Render uses a persistent process for callback retries. On Workers,
+    // retry once at startup; a scheduled trigger can handle recurring retries.
+    if (process.env.CLOUDFLARE_WORKER === "true") {
+      Promise.resolve(retryPendingMpesaCallbacks()).catch(error => {
+        console.error("Initial M-Pesa callback recovery:", error.message);
+      });
+    } else {
+      setInterval(retryPendingMpesaCallbacks, 30000);
+      retryPendingMpesaCallbacks();
+    }
+
+    const server = await new Promise((resolve, reject) => {
+      const listeningServer = app.listen(port, () => {
+        console.log("Teach & Earn running on port " + port);
+        console.log("M-Pesa environment: " + DARAJA_ENV);
+        resolve(listeningServer);
+      });
+      listeningServer.once("error", reject);
     });
+    return server;
   })
   .catch(error => {
     console.error("Database initialization failed:", error);
+    if (process.env.CLOUDFLARE_WORKER === "true") throw error;
     process.exit(1);
   });
+
+module.exports = { startupPromise };
