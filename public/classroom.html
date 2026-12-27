@@ -1315,7 +1315,7 @@ body>#learnerAfterClass #learnerRatingPanel{
       const confirmCompletionButton=document.getElementById("confirmCompletionButton");
       let chatLock=document.getElementById("chatLockNotice");
       if(!chatLock){chatLock=document.createElement("div");chatLock.id="chatLockNotice";chatLock.className="package-lock-notice";document.getElementById("messageForm").before(chatLock);}
-      if(!room.teacher_package_active){
+      if(!room.teacher_package_active&&!room.class_started_at&&!room.class_completed_at){
         document.getElementById("classStatus").textContent="CLASS NOT STARTED";
         document.getElementById("roomNote").textContent="Your private classroom is reserved. Learning will begin once the teacher activates a package.";
         chatLock.style.display="block";
@@ -1408,8 +1408,8 @@ body>#learnerAfterClass #learnerRatingPanel{
        renderRecurringScheduling(room,data.sessions,data.scheduling_access);
       startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
       document.getElementById("roomNote").textContent=room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.";
-      input.disabled=!room.class_started_at||classTimerPaused;
-      sendButton.disabled=!room.class_started_at||classTimerPaused;
+      input.disabled=classEnded||!room.class_started_at||classTimerPaused;
+      sendButton.disabled=classEnded||!room.class_started_at||classTimerPaused;
       input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat unlocks when the teacher starts the class…";
       chatLock.textContent="";
       chatLock.style.display="none";
