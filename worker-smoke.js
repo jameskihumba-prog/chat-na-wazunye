@@ -12,6 +12,7 @@ void session;
 void bcrypt;
 
 const app = express();
+app.use(session({ secret: "temporary-smoke-secret", resave: false, saveUninitialized: false }));
 app.get("/", (_request, response) => response.status(200).send("Teach & Earn Worker smoke test OK"));
 let server;
 
