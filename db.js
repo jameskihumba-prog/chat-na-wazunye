@@ -663,6 +663,21 @@ async function initDb() {
         path TEXT NOT NULL,
         viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE TABLE IF NOT EXISTS admin_activity_events (
+        id BIGSERIAL PRIMARY KEY,
+        actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        actor_name TEXT NOT NULL DEFAULT 'Guest visitor',
+        actor_email TEXT,
+        actor_role TEXT NOT NULL DEFAULT 'guest',
+        method VARCHAR(10) NOT NULL,
+        route VARCHAR(240) NOT NULL,
+        status_code INTEGER NOT NULL,
+        event_group VARCHAR(60) NOT NULL DEFAULT 'Website activity',
+        is_read BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS admin_activity_created_idx ON admin_activity_events(created_at DESC);
+      CREATE INDEX IF NOT EXISTS admin_activity_unread_idx ON admin_activity_events(is_read, created_at DESC);
 
     `);
 
