@@ -5413,9 +5413,4 @@ async function initializeApp() {
 
 module.exports = { app, initializeApp };
 
-if (!process.env.CLOUDFLARE_WORKER) {
-  app.listen(port, () => {
-    console.log("Teach & Earn running on port " + port);
-    console.log("M-Pesa environment: " + DARAJA_ENV);
-  });
-}
+// The HTTP listener is started by render-server.js on Render or lazily by worker.js on Cloudflare.
