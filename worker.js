@@ -1,10 +1,11 @@
 import { env } from "cloudflare:workers";
 import { httpServerHandler } from "cloudflare:node";
 
-// Pass Cloudflare bindings and secrets into the existing Express application
-// before loading it, because db.js creates its PostgreSQL pool at module load.
+// Cloudflare bindings must be copied into process.env before the Express
+// application is imported. Use a dynamic import because static ESM imports
+// are evaluated before this module's body and would initialize db.js too early.
 if (!env.HYPERDRIVE?.connectionString) {
-  throw new Error("Missing HYPERDRIVE binding. Add the teach-and-earn-neon Hyperdrive binding.");
+  throw new Error("Missing HYPERDRIVE binding. Add the Neon Hyperdrive binding.");
 }
 process.env.DATABASE_URL = env.HYPERDRIVE.connectionString;
 process.env.CLOUDFLARE_WORKER = "1";
@@ -25,12 +26,12 @@ for (const key of [
   "PAYPAL_CLIENT_SECRET",
   "PAYPAL_MODE",
   "RESEND_API_KEY",
-  "OPENAI_API_KEY"
+  "OPENAI_API_KEY",
+  "SPECIAL_OWNER_EMAIL"
 ]) {
   if (env[key] !== undefined) process.env[key] = env[key];
 }
 
-// The Express server listens on the Node.js compatibility port. Its first
-// request runs database initialization through Express middleware.
-import "./server.js";
+// Import the Express app only after the database URL and secrets are available.
+await import("./server.js");
 export default httpServerHandler({ port: 3000 });
