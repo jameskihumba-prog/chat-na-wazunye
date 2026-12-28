@@ -3,23 +3,38 @@
 
   async function showSignedInName() {
     try {
-      const response = await fetch("/api/me", {
-        method: "GET",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { "Accept": "application/json" }
-      });
+      let data = null;
+      // Retry briefly in case the session cookie/API is still settling after page navigation.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const response = await fetch("/api/me", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+          });
+          if (response.ok) {
+            const candidate = await response.json();
+            if (candidate && candidate.loggedIn && candidate.user) {
+              data = candidate;
+              break;
+            }
+          }
+        } catch (_) {}
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700));
+      }
+      if (!data || !data.user) return;
 
-      if (!response.ok) return;
-
-      const data = await response.json();
-      if (!data || !data.loggedIn || !data.user) return;
-
-      // Load the tutor-only mentorship shortcut on every signed-in tutor page.
-      const accountRole = String(data.user.role || data.user.account_type || data.user.user_type || data.user.accountType || "").trim().toLowerCase();
-      if (["tutor","teacher"].includes(accountRole) && !document.querySelector("script[data-te-mentorship]")) {
+      // Only a server-confirmed tutor account receives the mentorship shortcut.
+      const accountRole = String(
+        data.user.role || data.user.account_type || data.user.user_type ||
+        data.user.accountType || data.user.userRole || data.user.type || ""
+      ).trim().toLowerCase().replace(/\s+/g, "");
+      if (["tutor", "teacher", "tutors", "teachers"].includes(accountRole) &&
+          !document.querySelector("script[data-te-mentorship]") &&
+          !document.getElementById("teMentorFab")) {
         const mentorshipScript = document.createElement("script");
-        mentorshipScript.src = "/mentorship.js";
+        mentorshipScript.src = "/mentorship.js?v=20261228-2";
         mentorshipScript.defer = true;
         mentorshipScript.dataset.teMentorship = "1";
         document.head.appendChild(mentorshipScript);
