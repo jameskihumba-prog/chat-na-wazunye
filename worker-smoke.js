@@ -51,7 +51,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(session({
   name: "teachEarn.sid",
   store: new PostgresSessionStore({ pool, ttl: 7 * 24 * 60 * 60 }),
-  secret: process.env.SESSION_SECRET,
+  secret: "temporary-smoke-secret",
   resave: false,
   saveUninitialized: false,
   rolling: true,
