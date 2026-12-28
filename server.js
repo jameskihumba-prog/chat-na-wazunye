@@ -306,6 +306,14 @@ app.get("/admin-login.html", (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "admin-login.html"));
 });
 
+app.get("/admin-mentorship.html", (req, res, next) => {
+  if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
+  return adminRoutes.requireAdmin(req, res, () => {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.sendFile(path.join(__dirname, "public", "admin-mentorship.html"));
+  });
+});
+
 app.get("/admin.html", (req, res, next) => {
   if (!req.session || !req.session.user) {
     return res.redirect("/admin-login.html");
