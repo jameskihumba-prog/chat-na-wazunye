@@ -1337,6 +1337,8 @@ body>#learnerAfterClass #learnerRatingPanel{
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to open this classroom.");
       const room=data.classroom||{};
+      const classroomMessages=Array.isArray(data.messages)?data.messages:[];
+      const waitingForLearnerReply=currentUserRole==="tutor"&&classroomMessages.some(item=>Number(item.sender_id)===Number(currentUserId))&&!classroomMessages.some(item=>Number(item.sender_id)!==Number(currentUserId));
       teacherPlusActive=room.teacher_plus_active===true;
       const participants=document.getElementById("participants");
       participants.replaceChildren();
@@ -1458,9 +1460,9 @@ body>#learnerAfterClass #learnerRatingPanel{
        renderRecurringScheduling(room,data.sessions,data.scheduling_access);
       startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
       document.getElementById("roomNote").textContent=classIsPaused?"⏸ Class paused. The lesson timer is stopped. Either participant can resume when ready.":(room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.");
-      input.disabled=classEnded||classIsPaused||!room.class_started_at;
-      sendButton.disabled=classEnded||classIsPaused||!room.class_started_at;
-      input.placeholder=classIsPaused?"Class paused — resume to continue chatting.":(room.class_started_at?"Write a message to your teacher or learner…":"Chat unlocks when the teacher starts the class…");
+      input.disabled=classEnded||classIsPaused||!room.class_started_at||waitingForLearnerReply;
+      sendButton.disabled=classEnded||classIsPaused||!room.class_started_at||waitingForLearnerReply;
+      input.placeholder=classIsPaused?"Class paused — resume to continue chatting.":(waitingForLearnerReply?"First message sent — waiting for the learner to reply…":(room.class_started_at?"Write a message to your teacher or learner…":"Chat unlocks when the teacher starts the class…"));
       chatLock.textContent="";
       chatLock.style.display="none";
       const preparationPanel=document.getElementById("preparationPanel");
