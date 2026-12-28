@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const style=document.createElement("style");style.textContent=\`
-#teMentorFab{position:fixed;right:154px;bottom:16px;z-index:9998;border:0;border-radius:28px;background:linear-gradient(135deg,#e7b64b,#f6d57e);color:#163b2a;padding:12px 16px;font-weight:800;box-shadow:0 7px 22px #1238;cursor:grab;touch-action:none;font-size:13px}
+#teMentorFab{position:fixed;right:160px;bottom:16px;z-index:9998;border:0;border-radius:28px;background:linear-gradient(135deg,#e7b64b,#f6d57e);color:#163b2a;padding:12px 16px;font-weight:800;box-shadow:0 7px 22px #1238;cursor:grab;touch-action:none;font-size:13px}
 #teMentorOverlay{position:fixed;inset:0;z-index:9999;background:#092519a8;display:none;align-items:center;justify-content:center;padding:12px}
 #teMentorPanel{width:min(620px,100%);max-height:88vh;overflow:auto;background:#f7fbf8;border:1px solid #b9d8c5;border-radius:17px;box-shadow:0 20px 70px #0005;padding:15px;color:#173b2a;font:13px Arial}
 #teMentorPanel h2{font-size:18px;margin:0;color:#06452f}#teMentorPanel h3{font-size:14px;margin:10px 0 5px;color:#06452f}
@@ -15,10 +15,10 @@ const style=document.createElement("style");style.textContent=\`
 .teMentorMuted{font-size:11px;color:#64796d}.teMentorRow{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
 .teMentorMsg{padding:8px;border-bottom:1px solid #e4eee8;overflow-wrap:anywhere}.teMentorMsg small{display:block;color:#75877c;font-size:10px}
 .teMentorStatus{padding:5px 8px;border-radius:20px;background:#eaf5ed;color:#075b3d;font-size:10px;font-weight:700;display:inline-block}
-@media(max-width:460px){.teMentorGrid{grid-template-columns:1fr}#teMentorFab{right:145px;bottom:12px;padding:10px 12px}}
+@media(max-width:460px){.teMentorGrid{grid-template-columns:1fr}#teMentorFab{right:150px;bottom:12px;padding:10px 12px}}
 \`;document.head.append(style);
 const fab=document.createElement("button");fab.id="teMentorFab";fab.type="button";fab.textContent="🤝 Mentorship";document.body.append(fab);
-fetch("/api/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d||String(d.user?.role||"").toLowerCase()!=="tutor")fab.hidden=true;}).catch(()=>{fab.hidden=true;});
+fetch("/api/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.loggedIn||!["tutor","teacher"].includes(String(d.user?.role||"").toLowerCase()))fab.hidden=true;}).catch(()=>{fab.hidden=true;});
 const overlay=document.createElement("div");overlay.id="teMentorOverlay";overlay.innerHTML='<section id="teMentorPanel"><div class="teMentorTop"><h2>🤝 Mentorship Centre</h2><button type="button" class="light" id="teMentorClose">Close ✕</button></div><div id="teMentorContent">Loading…</div></section>';document.body.append(overlay);
 const $=s=>overlay.querySelector(s),api=async(path,opt={})=>{const r=await fetch("/api/mentorship"+path,{credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(opt.headers||{})},...opt});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Something went wrong.");return d;};
 let requests=[],current=null;
