@@ -2318,6 +2318,70 @@ app.post("/api/classrooms/:requestId/confirm-well", requireLogin, async (req, re
   }catch(error){console.error("Confirm class went well error:",error.message);return res.status(500).json({error:"Unable to confirm this class right now."});}
 });
 
+app.post("/api/classrooms/:requestId/pause", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const userId = Number(req.session.user.id);
+  const role = String(req.session.user.role || "").toLowerCase();
+  const action = String(req.body && req.body.action || "").toLowerCase();
+  if (!requestId || !["tutor", "learner"].includes(role) || !["pause", "resume"].includes(action)) {
+    return res.status(400).json({ error: "Choose whether to pause or resume this class." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      `SELECT id,tutor_id,learner_id,class_started_at,class_paused_at,class_paused_total_ms,
+              teacher_completed_at,learner_completed_at,class_completed_at
+       FROM tutor_lesson_requests
+       WHERE id=$1 AND status='accepted' AND ($2=tutor_id OR $2=learner_id)
+       FOR UPDATE`,
+      [requestId, userId]
+    );
+    if (!found.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "This classroom is unavailable." });
+    }
+    const room = found.rows[0];
+    if (!room.class_started_at || room.teacher_completed_at || room.learner_completed_at || room.class_completed_at) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Only an active class can be paused or resumed." });
+    }
+    if (action === "pause" && !room.class_paused_at) {
+      await client.query(
+        "UPDATE tutor_lesson_requests SET class_paused_at=NOW(), updated_at=NOW() WHERE id=$1",
+        [requestId]
+      );
+    } else if (action === "resume" && room.class_paused_at) {
+      await client.query(
+        "UPDATE tutor_lesson_requests SET class_paused_total_ms=COALESCE(class_paused_total_ms,0)+GREATEST(0,(EXTRACT(EPOCH FROM (NOW()-class_paused_at))*1000)::BIGINT), class_paused_at=NULL, updated_at=NOW() WHERE id=$1",
+        [requestId]
+      );
+    }
+    const updated = await client.query(
+      "SELECT class_paused_at,class_paused_total_ms FROM tutor_lesson_requests WHERE id=$1",
+      [requestId]
+    );
+    const paused = Boolean(updated.rows[0].class_paused_at);
+    const otherUserId = Number(room.tutor_id) === userId ? room.learner_id : room.tutor_id;
+    await client.query(
+      "INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)",
+      [otherUserId, paused ? "Class paused" : "Class resumed",
+       paused ? "Your class partner paused the lesson. The timer is stopped until either of you resumes." : "Your class partner resumed the lesson. The class timer is running again.",
+       paused ? "lesson_class_paused" : "lesson_class_resumed", requestId]
+    );
+    await client.query("COMMIT");
+    res.set("Cache-Control", "no-store");
+    return res.json({ paused, pausedAt: updated.rows[0].class_paused_at, pausedTotalMs: Number(updated.rows[0].class_paused_total_ms || 0),
+      message: paused ? "Class paused. The lesson timer has stopped." : "Class resumed. The lesson timer is running again." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (_) {}
+    console.error("Pause or resume classroom error:", error.message);
+    return res.status(500).json({ error: "Unable to update the class pause state." });
+  } finally {
+    client.release();
+  }
+});
+
 app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
   const userId = Number(req.session.user.id);
@@ -2513,7 +2577,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   try {
     // Opening a classroom never starts the lesson; the teacher must start it explicitly after package verification.
     const roomResult = await pool.query(
-      `SELECT r.id, r.language, r.status, r.class_started_at,
+      `SELECT r.id, r.language, r.status, r.class_started_at, r.class_paused_at, r.class_paused_total_ms,
               r.teacher_completed_at, r.learner_completed_at, r.learner_payment_confirmed_at, r.class_completed_at,
               t.full_name AS teacher_name, l.full_name AS learner_name,
               t.profile_photo AS teacher_profile_photo, l.profile_photo AS learner_profile_photo,
@@ -2628,7 +2692,7 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
   try {
     await client.query("BEGIN");
     const roomResult = await client.query(
-      `SELECT r.id, r.tutor_id, r.learner_id, r.class_started_at, r.teacher_completed_at, r.learner_completed_at, r.class_completed_at, r.language,
+      `SELECT r.id, r.tutor_id, r.learner_id, r.class_started_at, r.class_paused_at, r.teacher_completed_at, r.learner_completed_at, r.class_completed_at, r.language,
               EXISTS (SELECT 1 FROM tutor_memberships m
                       WHERE m.tutor_id = r.tutor_id AND m.status = 'active'
                         AND m.expires_at > NOW()) AS package_active
@@ -2646,6 +2710,10 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
     if (room.teacher_completed_at || room.learner_completed_at || room.class_completed_at) {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "This class has ended. The classroom chat is now closed." });
+    }
+    if (room.class_paused_at) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This class is paused. Wait for either participant to resume the lesson before sending messages.", paused: true });
     }
     if (!room.package_active) {
       await client.query("ROLLBACK");
