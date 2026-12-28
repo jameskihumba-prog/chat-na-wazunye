@@ -32,5 +32,7 @@ for (const key of [
 
 // The Express server listens on the Node.js compatibility port. Its first
 // request runs database initialization through Express middleware.
-import "./server.js";
+// Load the CommonJS Express app only after Cloudflare bindings and secrets have
+// been copied into process.env. A static ESM import would run before this setup.
+await import("./server.js");
 export default httpServerHandler({ port: 3000 });
