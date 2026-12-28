@@ -806,7 +806,7 @@ async function loadActivity(){
   const heading=document.createElement("strong");heading.textContent=titleFor(event);
   const time=document.createElement("time");const date=new Date(event.created_at);time.textContent=isNaN(date.getTime())?"Time unavailable":date.toLocaleString("en-KE",{timeZone:"Africa/Nairobi",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
   top.append(heading,time);
-  const actor=document.createElement("p");actor.className="dev-event-actor";actor.textContent=(event.actor_name||"Visitor")+"  /  "+(event.actor_role||"guest")+(event.actor_email?"  /  "+event.actor_email:"");
+  const actor=document.createElement("p");actor.className="dev-event-actor";actor.textContent=(event.actor_name||"Visitor")+"  /  "+(event.actor_role||"guest")+(event.actor_email?"  /  "+event.actor_email:"")+"  /  📍 "+(event.location||"Location unavailable");
   const codeLine=document.createElement("div");codeLine.className="dev-code-line";
   const methodTag=document.createElement("span");methodTag.className="dev-method "+methodClass;methodTag.textContent=method;
   const route=document.createElement("code");route.textContent=String(event.route||"/");
