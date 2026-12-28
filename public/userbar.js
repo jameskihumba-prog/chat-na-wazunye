@@ -353,8 +353,8 @@
     const style=document.createElement("style");
     style.textContent=`
       #te-notification-widget{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:10050;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17382f}
-      #te-notification-toggle{position:relative;display:flex;align-items:center;gap:8px;min-height:40px;border:1px solid #cfe3d6;border-radius:24px;background:linear-gradient(135deg,#fff,#f1faf4);color:#06452f;padding:7px 13px;font-size:12px;font-weight:800;letter-spacing:.1px;box-shadow:0 5px 18px #123d3025,0 0 0 2px #fff;cursor:pointer;backdrop-filter:blur(12px);touch-action:manipulation}
-      #te-notification-toggle:before{content:"";width:8px;height:8px;border-radius:50%;background:#087b50;box-shadow:0 0 0 3px #087b501c}
+      #te-notification-toggle{position:relative;display:flex;align-items:center;gap:0;min-width:42px;min-height:42px;justify-content:center;border:1px solid #cfe3d6;border-radius:24px;background:linear-gradient(135deg,#fff,#f1faf4);color:#06452f;padding:7px;font-size:20px;font-weight:800;letter-spacing:.1px;box-shadow:0 5px 18px #123d3025,0 0 0 2px #fff;cursor:grab;backdrop-filter:blur(12px);touch-action:none;user-select:none;-webkit-user-select:none}
+      #te-notification-toggle:before{content:none;width:0;height:0;border-radius:50%;background:#087b50;box-shadow:0 0 0 3px #087b501c}
       #te-notification-toggle:hover{border-color:#8fc9a6;box-shadow:0 8px 22px #123d3028}
       #te-notification-toggle:focus-visible,#te-notification-panel button:focus-visible{outline:3px solid #e7b64b;outline-offset:3px}
       #te-notification-count{display:none;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#e04444;color:#fff;font-size:10px;font-weight:850;line-height:19px;text-align:center;box-shadow:0 0 0 2px #fff}
@@ -377,14 +377,61 @@
       .te-notice-actions button:disabled{opacity:.55;cursor:wait}
       .te-notice-status{margin-top:7px;font-size:11px;color:#087b50;font-weight:750}
       #te-notification-empty{padding:23px 16px;text-align:center;color:#718078;font-size:12px}
-      @media(max-width:480px){#te-notification-widget{top:max(8px,env(safe-area-inset-top));right:8px}#te-notification-toggle{min-height:36px;padding:6px 10px;font-size:11px;gap:6px}#te-notification-panel{top:43px;width:min(360px,calc(100vw - 16px));max-height:min(66vh,520px);border-radius:14px}.te-notice-item{padding:9px 10px;margin:4px 1px;font-size:11px}.te-notice-item strong{font-size:11px}.te-notice-actions button{flex:1;min-height:40px;padding:8px 7px}#te-notification-heading{padding:10px 12px;font-size:12px}}
+      @media(max-width:480px){#te-notification-widget{top:max(8px,env(safe-area-inset-top));right:8px}#te-notification-toggle{min-height:36px;padding:6px;font-size:20px;gap:0;min-width:40px;min-height:40px}#te-notification-panel{top:43px;width:min(360px,calc(100vw - 16px));max-height:min(66vh,520px);border-radius:14px}.te-notice-item{padding:9px 10px;margin:4px 1px;font-size:11px}.te-notice-item strong{font-size:11px}.te-notice-actions button{flex:1;min-height:40px;padding:8px 7px}#te-notification-heading{padding:10px 12px;font-size:12px}}
       @media(prefers-reduced-motion:reduce){#te-notification-panel.open{animation:none}#te-notification-toggle,.te-notice-actions button{transition:none}}
     `;
     document.head.appendChild(style);
     const root=document.createElement("div");root.id="te-notification-widget";
-    root.innerHTML='<button id="te-notification-toggle" type="button" aria-expanded="false" aria-label="Open notifications">🔔 <span>Notifications</span><span id="te-notification-count" aria-live="polite"></span></button><section id="te-notification-panel" aria-label="Notifications"><div id="te-notification-heading">Your notifications</div><div id="te-notification-list"><div id="te-notification-empty">Loading notifications…</div></div></section>';
+    root.innerHTML='<button id="te-notification-toggle" type="button" aria-expanded="false" aria-label="Open notifications" title="Notifications">🔔<span id="te-notification-count" aria-live="polite"></span></button><section id="te-notification-panel" aria-label="Notifications"><div id="te-notification-heading">Your notifications</div><div id="te-notification-list"><div id="te-notification-empty">Loading notifications…</div></div></section>';
     document.body.appendChild(root);
     const toggle=root.querySelector("#te-notification-toggle"),panel=root.querySelector("#te-notification-panel"),list=root.querySelector("#te-notification-list"),badge=root.querySelector("#te-notification-count");
+    // The bell can be dragged on touch or desktop; its position is saved on this device.
+    const positionKey="te-notification-widget-position-v1";
+    try{
+      const saved=JSON.parse(localStorage.getItem(positionKey)||"null");
+      if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)){
+        root.style.left=Math.max(0,Math.min(window.innerWidth-toggle.offsetWidth,saved.left))+"px";
+        root.style.top=Math.max(0,Math.min(window.innerHeight-toggle.offsetHeight,saved.top))+"px";
+        root.style.right="auto";
+      }
+    }catch(_){}
+    let noticeDrag=null,noticeMoved=false;
+    toggle.addEventListener("pointerdown",event=>{
+      if(event.button!==undefined&&event.button!==0)return;
+      const rect=root.getBoundingClientRect();
+      noticeDrag={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top};
+      noticeMoved=false;
+      toggle.setPointerCapture(event.pointerId);
+    });
+    toggle.addEventListener("pointermove",event=>{
+      if(!noticeDrag||event.pointerId!==noticeDrag.id)return;
+      const dx=event.clientX-noticeDrag.x,dy=event.clientY-noticeDrag.y;
+      if(Math.abs(dx)+Math.abs(dy)>6)noticeMoved=true;
+      if(!noticeMoved)return;
+      const left=Math.max(0,Math.min(window.innerWidth-toggle.offsetWidth,noticeDrag.left+dx));
+      const top=Math.max(0,Math.min(window.innerHeight-toggle.offsetHeight,noticeDrag.top+dy));
+      root.style.left=left+"px";root.style.top=top+"px";root.style.right="auto";
+      toggle.style.cursor="grabbing";
+    });
+    const finishNoticeDrag=event=>{
+      if(!noticeDrag||event.pointerId!==noticeDrag.id)return;
+      if(noticeMoved){
+        const rect=root.getBoundingClientRect();
+        try{localStorage.setItem(positionKey,JSON.stringify({left:rect.left,top:rect.top}));}catch(_){}
+      }
+      noticeDrag=null;toggle.style.cursor="grab";
+    };
+    toggle.addEventListener("pointerup",finishNoticeDrag);
+    toggle.addEventListener("pointercancel",finishNoticeDrag);
+    toggle.addEventListener("click",event=>{
+      if(noticeMoved){event.preventDefault();event.stopImmediatePropagation();noticeMoved=false;}
+    },true);
+    window.addEventListener("resize",()=>{
+      const rect=root.getBoundingClientRect();
+      const left=Math.max(0,Math.min(window.innerWidth-toggle.offsetWidth,rect.left));
+      const top=Math.max(0,Math.min(window.innerHeight-toggle.offsetHeight,rect.top));
+      root.style.left=left+"px";root.style.top=top+"px";root.style.right="auto";
+    });
     const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const safePhoto=value=>{const v=String(value||"");return /^(https?:\/\/|\/)/i.test(v)?v:"";};
     let notifications=[];
