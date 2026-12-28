@@ -896,7 +896,8 @@
   // --------------------------------------------------
 
   function createProfileCard(profile) {
-    const card = element("article", "te-profile-card");
+    const isGenuineLearner = profile.profile_type === "real" || profile.profile_type === "registered";
+    const card = element("article", "te-profile-card" + (isGenuineLearner ? " te-real-profile" : ""));
 
     card.tabIndex = 0;
     card.setAttribute("role", "button");
@@ -1271,6 +1272,27 @@
       }
     }
 
+    // Rotate genuine learner cards frequently without reloading the API or
+    // disturbing profile click handlers. Practice profiles always stay after
+    // all genuine learners, and the LATEST badge travels with its profile.
+    const REAL_LEARNER_ROTATION_MS = 5000;
+    let learnerRotationTimer = null;
+
+    function rotateRealLearners() {
+      const realCards = Array.from(grid.querySelectorAll(".te-profile-card.te-real-profile"));
+      if (realCards.length < 2) return;
+
+      const firstRealCard = realCards[0];
+      const lastRealCard = realCards[realCards.length - 1];
+      grid.insertBefore(firstRealCard, lastRealCard.nextSibling);
+      renderVisibleProfiles();
+    }
+
+    function startLearnerRotation() {
+      clearInterval(learnerRotationTimer);
+      learnerRotationTimer = setInterval(rotateRealLearners, REAL_LEARNER_ROTATION_MS);
+    }
+
     // Filter events
     languageFilter.addEventListener("change", scheduleLoad);
     countryFilter.addEventListener("change", scheduleLoad);
@@ -1278,6 +1300,7 @@
     maxBudget.addEventListener("input", scheduleLoad);
 
     loadLearners();
+    startLearnerRotation();
   }
 
   // --------------------------------------------------
