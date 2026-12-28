@@ -1149,7 +1149,11 @@ body>#learnerAfterClass #learnerRatingPanel{
     const date=new Date(value);
     return Number.isNaN(date.getTime())?"":date.toLocaleString();
   }
+  let lastRenderedMessagesSignature="";
   function renderMessages(messages){
+    const signature=JSON.stringify((messages||[]).map(m=>[m.id,m.sender_id,m.message,m.created_at,m.edited_at]));
+    if(signature===lastRenderedMessagesSignature)return;
+    lastRenderedMessagesSignature=signature;
     const wasNearBottom=messagesRoot.scrollHeight-messagesRoot.scrollTop-messagesRoot.clientHeight<90;
     messagesRoot.replaceChildren();
     if(!messages.length){
@@ -1234,7 +1238,7 @@ body>#learnerAfterClass #learnerRatingPanel{
     const panel=document.getElementById("recurringSchedulingPanel"),root=document.getElementById("recurringSchedulingContent");
     if(!panel||!root)return;
     const list=Array.isArray(sessions)?sessions:[];
-    if(!room.learner_completed_at||(currentUserRole==="tutor"&&!schedulingAccess)){panel.hidden=true;root.replaceChildren();return;}
+    if(!room.learner_completed_at){panel.hidden=true;root.replaceChildren();return;}
     panel.hidden=false;
     const safe=v=>String(v==null?"":v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
     let html="";
