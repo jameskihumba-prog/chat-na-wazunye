@@ -53,7 +53,9 @@ export default {
   async scheduled(_controller, _env, ctx) {
     ctx.waitUntil((async () => {
       try {
-        const response = await fetch("https://teach-and-earn-cloudflare.teachandearn.workers.dev/api/tutors");
+        await ensureServer();
+        const probeRequest = new Request("http://localhost:3000/api/tutors");
+        const response = await handleAsNodeRequest(3000, probeRequest);
         let tutorCount = null;
         try {
           const data = await response.json();
