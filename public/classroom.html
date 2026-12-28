@@ -1710,6 +1710,32 @@ body.chat-panel-collapsed .chat-tools{padding-bottom:5px;border-top:1px solid #e
 
 
 
+
+/* Full-viewport classroom: remove the lesson-completion banner from above chat. */
+#completionPanel{display:none!important}
+html,body{width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden}
+body{display:flex;flex-direction:column}
+header{flex:0 0 auto}
+main{flex:1 1 auto;min-height:0;width:100%;height:auto;margin:0;padding:0;display:flex}
+main>.panel{flex:1 1 auto;min-height:0;height:auto!important;width:100%;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow:hidden}
+.room-head{flex:0 0 auto;padding:10px 16px!important}
+.room-head h1{font-size:17px!important;margin-bottom:4px!important}
+#participants{font-size:11px!important;line-height:1.35!important}
+.status{margin-top:5px!important;padding:4px 9px!important;font-size:9px!important}
+.messages{flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+.composer{flex:0 0 auto}
+#feedback{flex:0 0 auto}
+@media(max-width:600px){
+  header{flex:0 0 48px;height:48px;min-height:48px;padding:5px 9px}
+  main{width:100%;margin:0;padding:0}
+  main>.panel{border-radius:0}
+  .room-head{padding:6px 10px!important}
+  .room-head h1{font-size:13px!important}
+  #participants{font-size:9px!important}
+  .status{margin-top:3px!important;padding:2px 6px!important;font-size:7px!important}
+  .messages{padding:7px 5px!important}
+}
+
 /* Slimmer message bubbles for narrow phone screens. */
 @media(max-width:600px){
   .message,.message.sent,.message.received{
