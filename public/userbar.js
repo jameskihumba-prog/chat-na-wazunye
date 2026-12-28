@@ -4,25 +4,6 @@
   async function showSignedInName() {
     try {
       let data = null;
-      // Retry briefly in case the session cookie/API is still settling after page navigation.
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const response = await fetch("/api/me", {
-            method: "GET",
-            credentials: "same-origin",
-            cache: "no-store",
-            headers: { "Accept": "application/json" }
-          });
-          if (response.ok) {
-            const candidate = await response.json();
-            if (candidate && candidate.loggedIn && candidate.user) {
-              data = candidate;
-              break;
-            }
-          }
-        } catch (_) {}
-        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700));
-      }
       if (!data || !data.user) return;
 
       const displayName = String(data.user.full_name || "").trim();
