@@ -68,6 +68,41 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
 @media(max-width:480px){#adminSupportFloat{left:9px;bottom:9px;min-height:46px;padding:9px 13px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#adminSupportFloat .support-count{animation:none}}
 
+
+/* Developer-console styling for the Activity Centre */
+#activityPanel{background:#091522!important;color:#d9e7f2;border:1px solid #1c3548;box-shadow:0 12px 34px rgba(4,15,27,.18)}
+#activityPanel .traffic-head{align-items:center;gap:12px}
+#activityPanel h2{color:#eaf5ff;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+#activityPanel .muted{color:#91a9bc}
+#activityPanel .toolbar{gap:8px}
+#activityPanel .toolbar input,#activityPanel .toolbar select{background:#102235;color:#dcecf8;border:1px solid #29465d}
+#activityPanel #activityRefresh{background:#123c37;border:1px solid #1f8a70;color:#7ef0c0}
+.dev-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
+.dev-stat{min-width:0;padding:12px;border:1px solid #234056;border-radius:11px;background:linear-gradient(145deg,#102438,#0c1b2a)}
+.dev-stat span{display:block;color:#7e9bb1;font:700 9px ui-monospace,monospace;letter-spacing:.08em}
+.dev-stat b{display:block;color:#e7f6ff;font:700 25px ui-monospace,monospace;margin:5px 0}
+.dev-stat i{font-style:normal;color:#7894a8;font-size:10px}
+#activityList{gap:9px!important}
+.dev-event{display:flex;gap:11px;align-items:flex-start;padding:12px;border:1px solid #263d50;border-left:3px solid #29c98a;border-radius:10px;background:#0e1e2d;min-width:0}
+.dev-event.warning{border-left-color:#f4b942}.dev-event.error{border-left-color:#ff657a}.dev-event.redirect{border-left-color:#42b8ef}
+.dev-event-icon{width:31px;height:31px;flex:0 0 31px;display:grid;place-items:center;border-radius:8px;background:#103a34;color:#67edb2;font:700 17px ui-monospace,monospace}
+.dev-event.warning .dev-event-icon{background:#40321a;color:#ffd16a}.dev-event.error .dev-event-icon{background:#421f2b;color:#ff8795}.dev-event.redirect .dev-event-icon{background:#15364a;color:#7bd5ff}
+.dev-event-body{min-width:0;flex:1}
+.dev-event-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.dev-event-top strong{color:#dceeff;font:700 11px ui-monospace,monospace;letter-spacing:.04em}
+.dev-event-top time{color:#7f9bb0;font:10px ui-monospace,monospace;white-space:nowrap}
+.dev-event-actor{margin:6px 0 9px;color:#a8bdcc;font-size:12px;overflow-wrap:anywhere}
+.dev-code-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.dev-method,.dev-status{padding:3px 7px;border-radius:5px;font:700 9px ui-monospace,monospace;letter-spacing:.04em}
+.dev-method.get{background:#123b2e;color:#6ee7ad}.dev-method.post{background:#12364a;color:#74d5ff}.dev-method.patch{background:#40331a;color:#ffd16a}.dev-method.delete{background:#44202a;color:#ff91a0}
+.dev-code-line code{color:#a8d7f2;font:11px ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;flex:1;min-width:80px}
+.dev-status.success{background:#123b2e;color:#72eab1}.dev-status.redirect{background:#12364a;color:#7bd5ff}.dev-status.warning{background:#40331a;color:#ffd16a}.dev-status.error{background:#44202a;color:#ff91a0}
+.dev-details{margin-top:8px;color:#89a7bb;font:10px ui-monospace,monospace}
+.dev-details summary{cursor:pointer;color:#71cdb6;user-select:none}
+.dev-detail-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:7px;padding:9px;border-radius:7px;background:#08131e;color:#a9c1d2;line-height:1.6}
+.dev-empty{padding:20px;border:1px dashed #31516a;border-radius:10px;color:#8ca9bd;background:#0c1b29;font:12px ui-monospace,monospace}
+#activityUpdated{color:#65d9a8!important;font:10px ui-monospace,monospace;letter-spacing:.03em}
+@media(max-width:520px){.dev-stats{gap:6px}.dev-stat{padding:9px}.dev-stat span{font-size:8px}.dev-stat b{font-size:21px}.dev-stat i{font-size:9px}.dev-event{padding:10px;gap:8px}.dev-event-top{display:block}.dev-event-top time{display:block;margin-top:4px}}
 </style></head><body>
 <header><strong>Teach & Earn · Owner Portal</strong><button id="logout">Log Out</button></header>
 
@@ -119,7 +154,11 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
 <section class="panel" id="analyticsPanel" hidden><h2>Platform analytics</h2><div class="chart-card traffic-card"><div class="traffic-head"><div><h3>Website traffic · Hour by hour</h3><p class="muted" style="margin:4px 0 0">Page views recorded across your website</p></div><div class="traffic-controls" aria-label="Traffic time range"><button type="button" class="active" data-traffic-hours="24">24 hours</button><button type="button" data-traffic-hours="48">48 hours</button></div></div><div class="traffic-stats"><div><small>Browsers active · last 5 min</small><b id="activeVisitorsNow">—</b></div><div><small>Page views in chart</small><b id="hourlyTrafficTotal">—</b></div><div><small>Busiest hour</small><b id="hourlyTrafficPeak">—</b></div></div><div class="chart" id="hourlyTrafficChart" role="group" aria-label="Hourly website traffic line graph"></div><section class="analytics-detail" id="hourlyUserBreakdown" hidden style="margin-top:14px"><div class="analytics-detail-head"><div><p class="muted">Selected hour · East Africa Time</p><h3 id="hourlyUserBreakdownTitle">—</h3></div><button type="button" class="secondary" id="hourlyUserBreakdownClose">Close</button></div><div class="detail-summary"><div><small>Total distinct users</small><b id="hourlyUserBreakdownTotal">0</b></div><div><small>Learners</small><b id="hourlyUserBreakdownLearners">0</b></div><div><small>Teachers</small><b id="hourlyUserBreakdownTeachers">0</b></div></div><p class="muted" id="hourlyUserBreakdownNote"></p></section><p class="traffic-note">Tap or point to any dot to see the exact hour and page-view count. Active browsers means a browser loaded a page within the last five minutes.</p></div><section id="analyticsDetail" class="analytics-detail" hidden><div class="analytics-detail-head"><div><p class="muted" id="analyticsDetailKicker">Detailed analysis</p><h2 id="analyticsDetailTitle">Analytics details</h2></div><button type="button" class="secondary" id="analyticsDetailBack">← Back to analytics</button></div><div id="analyticsDetailBody">Loading details…</div></section><div class="analytics-grid"><button type="button" class="chart-card analytics-drilldown" data-analytics-detail="registrations"><h3>New registrations · 30 days ↗</h3><div class="chart-meta"><span>Daily sign-ups</span><b id="registrationTotal">—</b></div><div class="chart" id="registrationChart"></div></button><button type="button" class="chart-card analytics-drilldown" data-analytics-detail="requests"><h3>Teacher requests · 30 days ↗</h3><div class="chart-meta"><span>Daily requests</span><b id="requestTotal">—</b></div><div class="chart" id="requestChart"></div></button><button type="button" class="chart-card analytics-drilldown" data-analytics-detail="visits"><h3>Website visits ↗</h3><div class="cards"><div><small>Total page views</small><b id="visitsTotal">—</b></div><div><small>Today</small><b id="visitsToday">—</b></div><div><small>Last 7 days</small><b id="visits7">—</b></div><div><small>Last 30 days</small><b id="visits30">—</b></div></div><div class="chart-meta"><span>Daily page views · 30 days</span></div><div class="chart" id="visitsChart"></div></button>
 <button type="button" class="chart-card analytics-drilldown" data-analytics-detail="unique"><h3>Unique visitors ↗</h3><div class="cards"><div><small>Tracked total</small><b id="visitorsTotal">—</b></div><div><small>Today</small><b id="visitorsToday">—</b></div><div><small>Last 7 days</small><b id="visitors7">—</b></div><div><small>Last 30 days</small><b id="visitors30">—</b></div><div><small>New · 30 days</small><b id="newVisitors30">—</b></div><div><small>Returning · 30 days</small><b id="returningVisitors30">—</b></div></div><div class="chart-meta"><span>Daily unique visitors · 30 days</span></div><div class="chart" id="uniqueVisitorsChart"></div><p class="muted">A returning visitor is a browser that has started more than one visit, with visits separated by at least 30 minutes.</p></button><div class="chart-card"><h3>Most visited pages · 30 days</h3><div id="popularPages"></div></div><div class="chart-card"><h3>Other payment method interest · 30 days</h3><p class="muted">Number of times each option was selected on the Packages page.</p><div id="paymentMethodClicks"></div></div><div class="chart-card"><h3>Membership payments</h3><p id="revenueSummary">Loading…</p></div><div class="chart-card"><h3>Payment attempts · packages</h3><p class="muted">Every recorded package checkout attempt, including unsuccessful and pending requests.</p><div class="cards"><div><small>All attempts</small><b id="paymentAttemptsTotal">—</b></div><div><small>Last 24 hours</small><b id="paymentAttempts24h">—</b></div><div><small>Last 7 days</small><b id="paymentAttempts7d">—</b></div><div><small>Last 30 days</small><b id="paymentAttempts30d">—</b></div><div><small>Successful</small><b id="paymentAttemptsSuccess">—</b></div><div><small>Pending</small><b id="paymentAttemptsPending">—</b></div><div><small>Failed / cancelled</small><b id="paymentAttemptsFailed">—</b></div><div><small>Callback retries</small><b id="paymentCallbackRetries">—</b></div></div><div class="chart-meta"><span>Daily payment attempts · 30 days</span></div><div class="chart" id="paymentAttemptsChart"></div><h4 style="font-size:12px;margin:12px 0 6px">By payment provider</h4><div id="paymentProviderStats"></div></div><div class="chart-card"><h3>Top countries</h3><div id="countryStats"></div></div><div class="chart-card"><h3>Most requested languages</h3><div id="languageStats"></div></div></div></section>
 <section class="panel" id="recordsPanel"><h2 id="tableTitle">Users</h2><div id="mpesaReviewNote" hidden style="padding:12px 14px;margin:8px 0 12px;border:1px solid #e7d39b;border-radius:10px;background:#fff8e7;color:#604600;line-height:1.5"><strong>Manual M-Pesa confirmations</strong><br>Review the teacher's submitted SMS and receipt code. Match the code and amount against your actual Till notification or statement, then select Approve Teacher &amp; Activate Package. The teacher receives confirmation and the package becomes active only after your approval. An SMS screenshot or pasted message alone does not prove that funds reached the Till.</div><div class="toolbar" id="userTools"><button type="button" id="addLearnerButton" hidden>➕ Add learner</button><input id="userSearch" placeholder="Search name, email, phone or teacher code"><select id="roleFilter"><option value="">All account types</option><option value="learner">Learners</option><option value="tutor">Teachers</option></select><button id="searchUsers">Search</button></div><div class="table-wrap" id="tableArea">Loading…</div></section>
-<section class="panel" id="activityPanel" hidden><div class="traffic-head"><div><h2 style="margin:0">🔔 Website activity centre</h2><p class="muted" style="margin:5px 0 0">All recorded website activity, newest first. Your own owner-account activity is excluded.</p></div><div class="toolbar" style="margin:0"><button type="button" id="activityRefresh">↻ Refresh</button></div></div><div class="cards" style="grid-template-columns:repeat(1,minmax(0,1fr))"><div class="card"><small>Total activities recorded</small><b id="activityTotal">0</b></div></div><div class="toolbar"><select id="activityGroup"><option value="">All activity categories</option><option>Accounts</option><option>Lessons &amp; scheduling</option><option>Payments &amp; earnings</option><option>Support</option><option>Website activity</option></select><input id="activitySearch" placeholder="Search account or website action"></div><div id="activityList" style="display:grid;gap:8px"><p class="muted">Loading activity…</p></div><p class="muted" id="activityUpdated" style="margin-top:10px">Updates automatically while this page is open.</p></section>
+<section class="panel" id="activityPanel" hidden><div class="traffic-head"><div><h2 style="margin:0">🔔 Website activity centre</h2><p class="muted" style="margin:5px 0 0">All recorded website activity, newest first. Your own owner-account activity is excluded.</p></div><div class="toolbar" style="margin:0"><button type="button" id="activityRefresh">↻ Refresh</button></div></div><div class="dev-stats">
+ <div class="dev-stat"><span>EVENTS LOGGED</span><b id="activityTotal">0</b><i>All recorded requests</i></div>
+ <div class="dev-stat"><span>SUCCESS RESPONSES</span><b id="activitySuccess">0</b><i>HTTP 2xx–3xx</i></div>
+ <div class="dev-stat"><span>ERROR RESPONSES</span><b id="activityErrors">0</b><i>HTTP 4xx–5xx</i></div>
+</div><div class="toolbar"><select id="activityGroup"><option value="">All activity categories</option><option>Accounts</option><option>Lessons &amp; scheduling</option><option>Payments &amp; earnings</option><option>Support</option><option>Website activity</option></select><input id="activitySearch" placeholder="Search account or website action"></div><div id="activityList" style="display:grid;gap:8px"><p class="muted">Loading activity…</p></div><p class="muted" id="activityUpdated" style="margin-top:10px">Updates automatically while this page is open.</p></section>
 <div id="createLearnerBox" class="panel" hidden>
   <h2>➕ Add a learner account</h2>
   <p class="muted">Create another learner directly. Their account will be saved as a learner and a welcome message will be added to their support inbox.</p>
@@ -707,28 +746,43 @@ document.getElementById("roleFilter").addEventListener("change",()=>loadView("us
 document.getElementById("logout").addEventListener("click",async()=>{await fetch("/api/logout",{method:"POST",credentials:"same-origin"});location.href="/login.html"});
 let activityRefreshTimer=null;
 async function loadActivity(){
- const list=document.getElementById("activityList");if(!list)return;list.innerHTML="<p class='muted'>Loading activities…</p>";
+ const list=document.getElementById("activityList");if(!list)return;
+ list.innerHTML="<p class='muted'>Loading activity stream…</p>";
  const group=document.getElementById("activityGroup").value,search=document.getElementById("activitySearch").value.trim();
  const q=new URLSearchParams();if(group)q.set("group",group);if(search)q.set("search",search);q.set("limit","150");
- const data=await api("activity?"+q.toString());
- document.getElementById("activityTotal").textContent=Number(data.counts?.total||0).toLocaleString();
+ const data=await api("activity?"+q.toString()),events=data.events||[];
+ const total=Number(data.counts?.total||0),success=events.filter(e=>Number(e.status_code)<400).length,errors=events.length-success;
+ document.getElementById("activityTotal").textContent=total.toLocaleString();
+ document.getElementById("activitySuccess").textContent=success.toLocaleString();
+ document.getElementById("activityErrors").textContent=errors.toLocaleString();
  list.replaceChildren();
- if(!(data.events||[]).length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No website activity recorded yet. New activity will appear here automatically.";list.append(empty)}
- const iconFor=e=>/support/i.test(e.route)?"💬":/payment|package|withdraw|wallet|earning/i.test(e.route)?"💳":/lesson|class|booking|schedule|request/i.test(e.route)?"📚":/register|login|logout|password/i.test(e.route)?"👤":"🌐";
- const titleFor=e=>{const r=String(e.route||"").toLowerCase();if(r.includes("support"))return "Support activity";if(/payment|package|withdraw|wallet|earning/.test(r))return "Payments & earnings";if(/lesson|class|booking|schedule|request/.test(r))return "Lessons & scheduling";if(/register|login|logout|password/.test(r))return "Account activity";return "Website activity";};
- (data.events||[]).forEach(event=>{
-  const row=document.createElement("article");row.className="activity-notification";
-  const icon=document.createElement("span");icon.className="activity-notification-icon";icon.textContent=iconFor(event);
-  const body=document.createElement("div");body.className="activity-notification-body";
-  const top=document.createElement("div");top.className="activity-notification-top";
+ if(!events.length){const empty=document.createElement("div");empty.className="dev-empty";empty.textContent="> No matching activity found. The live stream will populate as people use Teach & Earn.";list.append(empty)}
+ const iconFor=e=>/support/i.test(e.route)?"◈":/payment|package|withdraw|wallet|earning/i.test(e.route)?"$":/lesson|class|booking|schedule|request/i.test(e.route)?"▤":/register|login|logout|password/i.test(e.route)?"◎":"⌘";
+ const titleFor=e=>{const r=String(e.route||"").toLowerCase();if(r.includes("support"))return "SUPPORT";if(/payment|package|withdraw|wallet|earning/.test(r))return "PAYMENTS & EARNINGS";if(/lesson|class|booking|schedule|request/.test(r))return "LESSONS & SCHEDULING";if(/register|login|logout|password/.test(r))return "ACCOUNT ACTIVITY";return "WEBSITE ACTIVITY";};
+ events.forEach(event=>{
+  const code=Number(event.status_code||0),status=code>=500?"error":code>=400?"warning":code>=300?"redirect":"success";
+  const method=String(event.method||"GET").toUpperCase(),methodClass=/^(POST)$/.test(method)?"post":/^(PUT|PATCH)$/.test(method)?"patch":/^(DELETE)$/.test(method)?"delete":"get";
+  const row=document.createElement("article");row.className="dev-event "+status;
+  const icon=document.createElement("span");icon.className="dev-event-icon";icon.textContent=iconFor(event);
+  const body=document.createElement("div");body.className="dev-event-body";
+  const top=document.createElement("div");top.className="dev-event-top";
   const heading=document.createElement("strong");heading.textContent=titleFor(event);
-  const time=document.createElement("time");time.textContent=new Date(event.created_at).toLocaleString("en-KE",{timeZone:"Africa/Nairobi",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  const time=document.createElement("time");const date=new Date(event.created_at);time.textContent=isNaN(date.getTime())?"Time unavailable":date.toLocaleString("en-KE",{timeZone:"Africa/Nairobi",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
   top.append(heading,time);
-  const message=document.createElement("p");message.textContent=(event.actor_name||"Visitor")+" · "+(event.actor_email?event.actor_email+" · ":"")+(event.actor_role||"guest")+" activity on Teach & Earn.";
-  const meta=document.createElement("small");meta.className="activity-notification-meta";meta.textContent=event.method+" "+event.route+" · "+(event.status_code>=400?"Needs attention · ":"")+"Response "+event.status_code;
-  body.append(top,message,meta);row.append(icon,body);list.append(row);
+  const actor=document.createElement("p");actor.className="dev-event-actor";actor.textContent=(event.actor_name||"Visitor")+"  /  "+(event.actor_role||"guest")+(event.actor_email?"  /  "+event.actor_email:"");
+  const codeLine=document.createElement("div");codeLine.className="dev-code-line";
+  const methodTag=document.createElement("span");methodTag.className="dev-method "+methodClass;methodTag.textContent=method;
+  const route=document.createElement("code");route.textContent=String(event.route||"/");
+  const statusTag=document.createElement("span");statusTag.className="dev-status "+status;statusTag.textContent=code?code+" "+(status==="success"?"OK":status==="redirect"?"REDIRECT":status==="warning"?"CLIENT ERROR":"SERVER ERROR"):"NO STATUS";
+  codeLine.append(methodTag,route,statusTag);
+  const details=document.createElement("details");details.className="dev-details";
+  const summary=document.createElement("summary");summary.textContent="Inspect event";
+  const detailText=document.createElement("div");detailText.className="dev-detail-text";
+  detailText.textContent="Route: "+String(event.route||"—")+"\nMethod: "+method+"\nHTTP response: "+(code||"—")+"\nAccount: "+(event.actor_email||"Guest / not identified")+"\nRole: "+(event.actor_role||"guest")+"\nRecorded: "+date.toLocaleString("en-KE",{timeZone:"Africa/Nairobi"});
+  details.append(summary,detailText);
+  body.append(top,actor,codeLine,details);row.append(icon,body);list.append(row);
  });
- document.getElementById("activityUpdated").textContent="Updated "+new Date().toLocaleTimeString("en-KE",{timeZone:"Africa/Nairobi"})+" · Auto-refreshes every 10 seconds.";
+ document.getElementById("activityUpdated").textContent="● LIVE STREAM  /  Updated "+new Date().toLocaleTimeString("en-KE",{timeZone:"Africa/Nairobi"})+"  /  Refresh interval: 10s";
 }
 document.getElementById("activityRefresh").addEventListener("click",()=>loadActivity().catch(e=>{document.getElementById("activityList").textContent=e.message}));
 
