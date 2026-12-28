@@ -246,8 +246,21 @@ async function loadTutors(){
     const response=await fetch("/api/tutors?"+params.toString(),{credentials:"same-origin",cache:"no-store"});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"Could not load tutors.");
-    render(Array.isArray(data.tutors)?data.tutors:[]);
-    statusText.textContent=(data.tutors||[]).length+" tutor profile(s) found.";
+    // Keep learner-language matches at the top even if the API or cache
+    // returns tutors in a different order. Preserve order within each group.
+    const tutors=Array.isArray(data.tutors)?data.tutors:[];
+    const prioritizedTutors=tutors.map((tutor,index)=>({tutor,index}))
+      .sort((a,b)=>{
+        const aMatch=Array.isArray(a.tutor.matching_languages)&&a.tutor.matching_languages.length>0;
+        const bMatch=Array.isArray(b.tutor.matching_languages)&&b.tutor.matching_languages.length>0;
+        return Number(bMatch)-Number(aMatch)||a.index-b.index;
+      })
+      .map(item=>item.tutor);
+    render(prioritizedTutors);
+    const matchedCount=prioritizedTutors.filter(tutor=>Array.isArray(tutor.matching_languages)&&tutor.matching_languages.length>0).length;
+    statusText.textContent=matchedCount
+      ? matchedCount+" tutor(s) match your learning languages and appear first. "+tutors.length+" tutor profile(s) found in total."
+      : tutors.length+" tutor profile(s) found. Add learning languages to your learner profile to see matching teachers first.";
   }catch(error){
     grid.replaceChildren();
     addText(grid,"div","empty",error.message||"Could not load tutors. Please refresh.");
