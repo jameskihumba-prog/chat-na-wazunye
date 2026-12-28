@@ -1709,6 +1709,21 @@ body.chat-panel-collapsed .chat-tools{padding-bottom:5px;border-top:1px solid #e
 @media(max-width:360px){#messages>#learnerAfterClass .after-class-actions{display:flex!important}}
 
 
+
+/* Slimmer message bubbles for narrow phone screens. */
+@media(max-width:600px){
+  .message,.message.sent,.message.received{
+    max-width:78%!important;
+    width:fit-content!important;
+    padding:7px 9px!important;
+    border-radius:13px!important;
+  }
+  .message-text{font-size:12px!important;line-height:1.4!important}
+  .message-head{gap:6px!important;margin-bottom:4px!important}
+  .message-avatar{width:23px!important;height:23px!important;flex-basis:23px!important}
+  .message .time{font-size:10px!important;margin-top:5px!important}
+}
+
 /* Mobile chat polish: natural finger scrolling and compact message bubbles. */
 @media(max-width:600px){
   .messages{
