@@ -2492,20 +2492,20 @@ app.post("/api/classrooms/:requestId/teacher-next-session", requireLogin, async 
     );
     const created = await client.query(
       `INSERT INTO lesson_class_sessions
-       (lesson_request_id,session_number,proposed_start_at,confirmed_start_at,status)
-       VALUES($1,$2,$3,$3,'scheduled')
-       RETURNING id,session_number,proposed_start_at,confirmed_start_at,status,created_at`,
+       (lesson_request_id,session_number,proposed_start_at,confirmed_start_at,status,teacher_proposed)
+       VALUES($1,$2,$3,NULL,'pending',TRUE)
+       RETURNING id,session_number,proposed_start_at,confirmed_start_at,status,teacher_proposed,created_at`,
       [requestId, Number(nextNumber.rows[0].next_number), proposed.toISOString()]
     );
     await client.query(
       `INSERT INTO notifications(user_id,title,message,notification_type,related_id)
        VALUES($1,$2,$3,$4,$5)`,
-      [room.rows[0].learner_id, "Your next class is scheduled",
-       "Your teacher has set lesson " + created.rows[0].session_number + " for " + proposed.toLocaleString() + ". Open your classroom to view the confirmed time.",
-       "lesson_schedule", requestId]
+      [room.rows[0].learner_id, "Your teacher proposed a next class time",
+       "Your teacher proposed lesson " + created.rows[0].session_number + " for " + proposed.toLocaleString() + ". Open your classroom to accept or decline the time.",
+       "lesson_schedule_request", requestId]
     );
     await client.query("COMMIT");
-    return res.status(201).json({ session: created.rows[0], message: "Next class saved successfully. Your learner has been notified." });
+    return res.status(201).json({ session: created.rows[0], message: "Schedule request sent. The classroom will open after your learner accepts." });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (_) {}
     console.error("Teacher set next class error:", error.message);
@@ -2589,6 +2589,59 @@ app.post("/api/classrooms/:requestId/sessions/:sessionId/complete", requireLogin
     await client.query("COMMIT");return res.json({completed:true,message:"Lesson completed. You can now request your next lesson."});
   }catch(error){try{await client.query("ROLLBACK");}catch(_){}console.error("Complete scheduled lesson error:",error.message);return res.status(500).json({error:"Unable to complete this scheduled lesson."});}
   finally{client.release();}
+});
+
+/* Learner accepts or declines a time proposed by their teacher. */
+app.patch("/api/learner/class-sessions/:sessionId", requireLogin, async (req,res)=>{
+  const sessionId=validId(req.params.sessionId),action=String(req.body&&req.body.action||"").toLowerCase();
+  if(!sessionId||String(req.session.user.role||"").toLowerCase()!=="learner"||!["accept","decline"].includes(action))
+    return res.status(403).json({error:"Only the learner can accept or decline this proposed class time."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query(
+      `SELECT s.id,s.session_number,s.proposed_start_at,s.status,s.teacher_proposed,r.tutor_id
+       FROM lesson_class_sessions s JOIN tutor_lesson_requests r ON r.id=s.lesson_request_id
+       WHERE s.id=$1 AND r.learner_id=$2 AND r.status='accepted' FOR UPDATE OF s,r`,
+      [sessionId,req.session.user.id]
+    );
+    if(!found.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Proposed class not found."});}
+    const lesson=found.rows[0];
+    if(!lesson.teacher_proposed||lesson.status!=="pending"){
+      await client.query("ROLLBACK");return res.status(409).json({error:"This proposed class time is no longer awaiting your response."});
+    }
+    if(action==="accept"){
+      const proposed=new Date(lesson.proposed_start_at);
+      if(Number.isNaN(proposed.getTime())||proposed.getTime()<=Date.now()){
+        await client.query("ROLLBACK");return res.status(409).json({error:"This proposed time has passed. Ask your teacher to send another time."});
+      }
+      const updated=await client.query(
+        `UPDATE lesson_class_sessions SET status='scheduled',confirmed_start_at=proposed_start_at,updated_at=NOW()
+         WHERE id=$1 RETURNING id,session_number,proposed_start_at,confirmed_start_at,status`,
+        [sessionId]
+      );
+      await client.query(
+        `INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,
+        [lesson.tutor_id,"Learner accepted the next class time","Your learner accepted lesson "+lesson.session_number+" for "+proposed.toLocaleString()+". The classroom will open at the scheduled time.","lesson_schedule_accepted",sessionId]
+      );
+      await client.query("COMMIT");
+      return res.json({session:updated.rows[0],message:"You accepted the class time. The classroom will open when the scheduled time arrives."});
+    }
+    const updated=await client.query(
+      `UPDATE lesson_class_sessions SET status='declined',updated_at=NOW() WHERE id=$1 RETURNING id,session_number,status`,
+      [sessionId]
+    );
+    await client.query(
+      `INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,
+      [lesson.tutor_id,"Learner declined the proposed class time","Your learner declined lesson "+lesson.session_number+". Please propose another date and time.","lesson_schedule_declined",sessionId]
+    );
+    await client.query("COMMIT");
+    return res.json({session:updated.rows[0],message:"You declined this time. Your teacher can propose another one."});
+  }catch(error){
+    try{await client.query("ROLLBACK");}catch(_){}
+    console.error("Learner schedule response error:",error.message);
+    return res.status(500).json({error:"Unable to update the proposed class time."});
+  }finally{client.release();}
 });
 
 app.patch("/api/tutor/class-sessions/:sessionId", requireTutor, requireApprovedAccount, async (req,res)=>{
@@ -2705,7 +2758,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
         [requestId, Number(classroom.learner_id)]
       ),
       pool.query(
-        `SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,created_at
+        `SELECT id,session_number,proposed_start_at,confirmed_start_at,started_at,status,teacher_proposed,created_at
          FROM lesson_class_sessions WHERE lesson_request_id=$1 ORDER BY session_number DESC`,
         [requestId]
       )
