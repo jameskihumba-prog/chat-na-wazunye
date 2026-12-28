@@ -1724,7 +1724,10 @@ body>#learnerAfterClass #learnerRatingPanel{
         const savedStep=Number(localStorage.getItem("teachEarnIntroStep:"+requestId));
         if(Number.isInteger(savedStep)&&savedStep>=0&&savedStep<=introLessons.length)introIndex=savedStep;
         translationInput=document.createElement("textarea");translationInput.id="translationInput";translationInput.maxLength=3000;translationInput.setAttribute("aria-label","Translation to "+classLanguageLabel());translationInput.placeholder="Translate to "+classLanguageLabel()+"…";
-        document.getElementById("messageForm").insertBefore(translationInput,sendButton);document.getElementById("messageForm").classList.add("teacher-translation");sendButton.textContent="Send";
+        const translationSendWrap=document.createElement("div");translationSendWrap.className="translation-send-wrap";
+        document.getElementById("messageForm").insertBefore(translationSendWrap,sendButton);
+        translationSendWrap.append(translationInput,sendButton);
+        document.getElementById("messageForm").classList.add("teacher-translation");sendButton.textContent="Send";
         const lessonControls=document.createElement("div");lessonControls.className="lesson-controls";
         nextMessagePanel=document.createElement("section");nextMessagePanel.className="teacher-next-message";nextMessagePanel.setAttribute("aria-live","polite");nextMessagePanel.hidden=true;
         const nextMessageHeading=document.createElement("div");nextMessageHeading.className="teacher-next-message-heading";nextMessageHeading.textContent="TEACHER GUIDE";
@@ -2097,5 +2100,26 @@ main>.panel{flex:1 1 auto;min-height:0;height:auto!important;width:100%;margin:0
  #teacherNextLessonForm.schedule-card{padding:8px!important;gap:5px 7px!important}
  #teacherNextLessonForm input{height:38px!important;min-height:38px!important;padding:6px!important}
  #teacherNextLessonForm .next-class-form-actions button{font-size:10px!important;padding:6px 7px!important}
+}
+
+
+/* Teacher composer: keep Send inside the translation field and return space to chat. */
+#messageForm.teacher-translation{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+#messageForm.teacher-translation #messageInput{width:100%;flex:0 0 auto}
+#messageForm.teacher-translation .translation-send-wrap{position:relative;width:100%;min-width:0;flex:0 0 auto}
+#messageForm.teacher-translation #translationInput{display:block;width:100%;min-height:42px;max-height:76px;margin:0;padding:9px 78px 9px 11px;border-radius:13px}
+#messageForm.teacher-translation #sendButton{position:absolute;right:5px;bottom:5px;z-index:2;min-width:62px;min-height:31px;height:31px;padding:5px 10px;margin:0;border-radius:9px;font-size:11px}
+@media(max-width:600px){
+  #messageForm.teacher-translation{gap:4px;padding:4px 7px calc(4px + env(safe-area-inset-bottom))}
+  #messageForm.teacher-translation #messageInput{min-height:32px;max-height:42px;padding:6px 9px;font-size:11px;line-height:1.25}
+  #messageForm.teacher-translation .translation-send-wrap{min-height:37px}
+  #messageForm.teacher-translation #translationInput{min-height:37px;max-height:48px;padding:7px 72px 7px 9px;font-size:11px;line-height:1.25}
+  #messageForm.teacher-translation #sendButton{right:4px;bottom:4px;min-width:58px;min-height:29px;height:29px;padding:4px 8px;font-size:10px}
+  .room-head{padding:4px 9px!important}
+  .room-head h1{font-size:12px!important;line-height:1.1!important;margin-bottom:1px!important}
+  #participants{font-size:8px!important;line-height:1.15!important}
+  .room-head .status{margin-top:2px!important;padding:2px 5px!important;font-size:7px!important}
+  .chat-tools{padding-top:2px!important;min-height:25px!important}
+  .lesson-controls{padding-top:1px!important}
 }
 </style>
