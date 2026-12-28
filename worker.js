@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { httpServerHandler } from "cloudflare:node";
+import { handleAsNodeRequest } from "cloudflare:node";
 
 // Pass Cloudflare bindings and secrets into the existing Express application
 // before loading it, because db.js creates its PostgreSQL pool at module load.
@@ -30,9 +30,23 @@ for (const key of [
   if (env[key] !== undefined) process.env[key] = env[key];
 }
 
-// The Express server listens on the Node.js compatibility port. Its first
-// request runs database initialization through Express middleware.
-// Load the CommonJS Express app only after Cloudflare bindings and secrets have
-// been copied into process.env. A static ESM import would run before this setup.
-await import("./server.js");
-export default httpServerHandler({ port: 3000 });
+// Defer loading the Express app until a request is being handled. This keeps
+// module initialization free of database I/O and other operations that Workers
+// do not permit in global scope.
+let serverReady;
+async function ensureServer() {
+  if (!serverReady) {
+    serverReady = import("./server.js").catch((error) => {
+      serverReady = undefined;
+      throw error;
+    });
+  }
+  await serverReady;
+}
+
+export default {
+  async fetch(request) {
+    await ensureServer();
+    return handleAsNodeRequest(3000, request);
+  }
+};
