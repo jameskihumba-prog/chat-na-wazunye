@@ -26,7 +26,6 @@
     "enabled": true
   },
   "vars": {
-    "ADMIN_EMAILS": "jameskihumba@gmail.com",
     "PAYPAL_MODE": "live",
     "PAYPAL_CLIENT_ID": "BAAkYojQK_BmLw4fbyvfQlpqidM7s1XjZbOD5kwNO6WyEm8sDZusRZfWealptSIfe03w6J-nVqOD9gg-3Q"
   }
