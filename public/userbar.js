@@ -322,4 +322,84 @@
   else makeAdminSupportMovable();
 
 
+
+  // Poll and display in-app lesson notifications with learner response controls.
+  function addLessonNotifications() {
+    if (document.getElementById("te-notification-widget")) return;
+    const style=document.createElement("style");
+    style.textContent=`
+      #te-notification-widget{position:fixed;right:12px;top:12px;z-index:10050;font-family:Arial,sans-serif;color:#17382f}
+      #te-notification-toggle{display:flex;align-items:center;gap:7px;border:1px solid #d6e7dc;border-radius:22px;background:#fff;color:#06452f;padding:9px 13px;font-size:12px;font-weight:800;box-shadow:0 4px 16px #123d3020;cursor:pointer}
+      #te-notification-count{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:20px;background:#d83d3d;color:#fff;font-size:10px;line-height:18px;text-align:center}
+      #te-notification-count.visible{display:inline-block}
+      #te-notification-panel{display:none;position:absolute;right:0;top:46px;width:min(390px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;background:#fff;border:1px solid #dce9e0;border-radius:16px;box-shadow:0 18px 50px #102f2940}
+      #te-notification-panel.open{display:block}
+      #te-notification-heading{position:sticky;top:0;z-index:1;padding:12px 14px;background:linear-gradient(110deg,#06452f,#087b50);color:#fff;font-size:13px;font-weight:800}
+      .te-notice-item{padding:12px;border-bottom:1px solid #edf2ee;font-size:12px;line-height:1.45}
+      .te-notice-item.unread{background:#f1faf4}
+      .te-notice-person{display:flex;align-items:center;gap:9px;margin-bottom:6px;font-weight:800}
+      .te-notice-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:2px solid #e7b64b;background:#e8f3ec}
+      .te-notice-actions{display:flex;gap:7px;margin-top:9px}
+      .te-notice-actions button{border:0;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}
+      .te-notice-accept{background:#087b50;color:#fff}.te-notice-decline{background:#f0eeee;color:#5a3535}
+      .te-notice-actions button:disabled{opacity:.55;cursor:wait}
+      .te-notice-status{margin-top:7px;font-size:11px;color:#087b50;font-weight:700}
+      #te-notification-empty{padding:18px;text-align:center;color:#718078;font-size:12px}
+      @media(max-width:480px){#te-notification-widget{top:8px;right:8px}#te-notification-toggle{padding:8px 10px;font-size:11px}#te-notification-panel{width:calc(100vw - 16px);max-height:68vh}}
+    `;
+    document.head.appendChild(style);
+    const root=document.createElement("div");root.id="te-notification-widget";
+    root.innerHTML='<button id="te-notification-toggle" type="button" aria-expanded="false" aria-label="Open notifications">🔔 <span>Notifications</span><span id="te-notification-count" aria-live="polite"></span></button><section id="te-notification-panel" aria-label="Notifications"><div id="te-notification-heading">Your notifications</div><div id="te-notification-list"><div id="te-notification-empty">Loading notifications…</div></div></section>';
+    document.body.appendChild(root);
+    const toggle=root.querySelector("#te-notification-toggle"),panel=root.querySelector("#te-notification-panel"),list=root.querySelector("#te-notification-list"),badge=root.querySelector("#te-notification-count");
+    const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const safePhoto=value=>{const v=String(value||"");return /^(https?:\/\/|\/)/i.test(v)?v:"";};
+    let notifications=[];
+    function render(){
+      const unread=notifications.filter(n=>!n.is_read).length;
+      badge.textContent=unread>99?"99+":String(unread);badge.classList.toggle("visible",unread>0);
+      if(!notifications.length){list.innerHTML='<div id="te-notification-empty">You have no notifications yet.</div>';return;}
+      list.innerHTML=notifications.map(n=>{
+        const pending=n.notification_type==="lesson_schedule_request"&&n.session_status==="pending";
+        const photo=safePhoto(n.teacher_photo);
+        const person=pending?'<div class="te-notice-person">'+(photo?'<img class="te-notice-avatar" src="'+esc(photo)+'" alt="">':"")+'<span>'+esc(n.teacher_name||"Your teacher")+'</span></div>':"";
+        const when=n.proposed_start_at?new Date(n.proposed_start_at).toLocaleString():new Date(n.created_at).toLocaleString();
+        const actions=pending?'<div class="te-notice-actions"><button class="te-notice-accept" data-action="accept" data-session="'+esc(n.related_id)+'">Accept time</button><button class="te-notice-decline" data-action="decline" data-session="'+esc(n.related_id)+'">Decline</button></div>':"";
+        return '<article class="te-notice-item '+(!n.is_read?"unread":"")+'" data-notice="'+esc(n.id)+'">'+person+'<strong>'+esc(n.title)+'</strong><div>'+esc(n.message)+'</div>'+(pending?'<div><b>Proposed time:</b> '+esc(when)+'</div>':"")+'<div class="te-notice-status" aria-live="polite"></div>'+actions+'</article>';
+      }).join("");
+    }
+    async function load(){
+      try{
+        const response=await fetch("/api/notifications",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+        if(response.status===401){root.remove();style.remove();return;}
+        if(!response.ok)return;
+        const data=await response.json();notifications=Array.isArray(data.notifications)?data.notifications:[];
+        render();
+      }catch(_){}
+    }
+    toggle.addEventListener("click",()=>{const open=!panel.classList.contains("open");panel.classList.toggle("open",open);toggle.setAttribute("aria-expanded",String(open));if(open)load();});
+    document.addEventListener("click",event=>{if(!root.contains(event.target)){panel.classList.remove("open");toggle.setAttribute("aria-expanded","false");}});
+    list.addEventListener("click",async event=>{
+      const actionButton=event.target.closest("button[data-action]"),article=event.target.closest("[data-notice]");
+      if(actionButton){
+        const sessionId=actionButton.dataset.session,action=actionButton.dataset.action,buttons=actionButton.parentElement.querySelectorAll("button"),status=article.querySelector(".te-notice-status");
+        buttons.forEach(b=>b.disabled=true);
+        try{
+          const response=await fetch("/api/learner/class-sessions/"+encodeURIComponent(sessionId),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action})});
+          const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Unable to respond to this class time.");
+          status.textContent=data.message||(action==="accept"?"Class time accepted.":"Class time declined.");
+          const notice=notifications.find(n=>String(n.related_id)===String(sessionId)&&n.notification_type==="lesson_schedule_request");
+          if(notice){notice.is_read=true;notice.session_status=action==="accept"?"scheduled":"declined";}
+          await fetch("/api/notifications/"+encodeURIComponent(article.dataset.notice)+"/read",{method:"PATCH",credentials:"same-origin"});
+          await load();
+        }catch(error){status.textContent=error.message;buttons.forEach(b=>b.disabled=false);}
+        return;
+      }
+      if(article)fetch("/api/notifications/"+encodeURIComponent(article.dataset.notice)+"/read",{method:"PATCH",credentials:"same-origin"}).then(load).catch(()=>{});
+    });
+    load();window.setInterval(load,10000);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addLessonNotifications,{once:true});
+  else addLessonNotifications();
+
 })();
