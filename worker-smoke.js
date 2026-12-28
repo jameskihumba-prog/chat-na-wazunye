@@ -1,19 +1,12 @@
-import { handleAsNodeRequest } from "cloudflare:node";
-import express from "express";
-import fs from "node:fs";
-import path from "node:path";
-void fs;
-void path;
+import { env } from "cloudflare:workers";
 
-const app = express();
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true }));
-app.get("/", (_request, response) => response.status(200).send("Express body parser smoke test OK"));
-
-let server;
 export default {
-  async fetch(request) {
-    if (!server) server = app.listen(3000);
-    return handleAsNodeRequest(3000, request);
+  async fetch() {
+    return Response.json({
+      sessionSecretConfigured: Boolean(env.SESSION_SECRET),
+      adminEmailsConfigured: Boolean(env.ADMIN_EMAILS),
+      hyperdriveConfigured: Boolean(env.HYPERDRIVE?.connectionString),
+      assetsConfigured: Boolean(env.ASSETS)
+    });
   }
 };
