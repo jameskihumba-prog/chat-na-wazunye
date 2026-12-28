@@ -1,11 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "teach-and-earn-neon",
+  "name": "teach-and-earn-cloudflare",
   "main": "worker.js",
   "compatibility_date": "2026-12-27",
   "compatibility_flags": [
-    "nodejs_compat",
-    "nodejs_compat_v2"
+    "nodejs_compat"
   ],
   "workers_dev": true,
   "keep_vars": true,
