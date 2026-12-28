@@ -675,10 +675,8 @@ body>#learnerAfterClass #learnerRatingPanel{
     <div class="meta" id="participants">Loading your classroom…</div>
     <div class="status" id="classStatus">CONNECTING</div>
     <div id="completionPanel" class="completion-panel" hidden><strong>Lesson completion</strong><p id="completionText">After 60 minutes, the learner can select End Class & Confirm Payment. This records the learner's confirmation and unlocks subsequent lesson requests.</p><button type="button" id="confirmCompletionButton">Mark Lesson as Completed</button></div>
-    <section id="teacherReceivedRating" class="rating-panel" hidden aria-live="polite">
-      <h2>⭐ Learner Rating</h2>
-      <p id="teacherRatingSummary">Your learner's rating will appear here after submission.</p>
-      <p id="teacherRatingComment"></p>
+    <section id="teacherReceivedRating" class="received-rating-strip" hidden aria-live="polite" aria-label="Learner rating">
+      <span id="teacherRatingStars" class="received-rating-stars" aria-label="No rating yet"></span>
     </section>
     <section id="learnerRatingPanel" class="rating-panel" hidden aria-labelledby="learnerRatingTitle">
       <h2 id="learnerRatingTitle">Rate your teacher</h2>
@@ -1412,8 +1410,13 @@ body>#learnerAfterClass #learnerRatingPanel{
       if(teacherRatingPanel){
         teacherRatingPanel.hidden=currentUserRole!=="tutor"||!room.learner_rating;
         if(room.learner_rating){
-          document.getElementById("teacherRatingSummary").textContent="Your learner rated this lesson "+room.learner_rating.rating+"/5 stars.";
-          document.getElementById("teacherRatingComment").textContent=room.learner_rating.comment||"No written comment was added.";
+          const ratingValue=Math.max(0,Math.min(5,Number(room.learner_rating.rating)||0));
+          const stars=document.getElementById("teacherRatingStars");
+          if(stars){
+            stars.textContent="★".repeat(ratingValue)+"☆".repeat(5-ratingValue);
+            stars.setAttribute("aria-label","Learner rating: "+ratingValue+" out of 5 stars");
+            stars.title="Learner rating: "+ratingValue+"/5";
+          }
         }
       }
       const messageForm=document.getElementById("messageForm");
@@ -1942,6 +1945,12 @@ main>.panel{flex:1 1 auto;min-height:0;height:auto!important;width:100%;margin:0
  #messages>.message .time{font-size:7.5px!important}
 }
 
+
+/* Compact learner rating: stars only, keeping the classroom chat in view. */
+.received-rating-strip{display:flex;align-items:center;justify-content:flex-start;width:max-content;max-width:100%;margin:3px 0!important;padding:2px 7px!important;border:0!important;border-radius:8px!important;background:#fff9e8!important;box-shadow:none!important;min-height:0!important}
+.received-rating-strip[hidden]{display:none!important}
+.received-rating-stars{display:block;color:#e3a400;font-size:19px;line-height:1.1;letter-spacing:2px;font-weight:800;white-space:nowrap}
+@media(max-width:600px){.received-rating-strip{margin:2px 0!important;padding:1px 5px!important}.received-rating-stars{font-size:17px;letter-spacing:1px}}
 </style>
 <script>
 (function(){
