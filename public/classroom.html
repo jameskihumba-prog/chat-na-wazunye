@@ -1243,8 +1243,8 @@ body>#learnerAfterClass #learnerRatingPanel{
       else html+='<div class="next-class-choice"><p class="meta">Would you like to arrange your next class now?</p><div class="next-class-choice-actions"><button type="button" id="openNextLessonForm">Set Next Class</button><button type="button" id="addNextLessonLater" class="add-later-button">Add Later</button></div><p id="nextLessonLaterNote" class="meta" hidden>You can arrange your next class later from this classroom.</p></div><form id="nextLessonForm" class="schedule-card" hidden><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Schedule your next lesson</h3><p>Choose a future date and time. Your teacher must confirm the booking.</p></div></div><label for="nextLessonDate">Lesson date</label><input id="nextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="nextLessonTime">Start time</label><input id="nextLessonTime" type="time" name="lessonTime" required><div class="next-class-form-actions"><button type="submit">Request Next Lesson</button><button type="button" id="cancelNextLessonForm" class="add-later-button">Add Later</button></div></form>';
       if(!room.teacher_scheduling_enabled)html+='<p class="meta" style="color:#9a6410">Your teacher currently has Basic. Your request will remain pending until the teacher upgrades to Plus or Premium and confirms it.</p>';
     }else if(currentUserRole==="tutor"){
-      html+='<p class="meta">Manage the learner’s next lesson booking. Scheduling tools are available with Plus and Premium.</p>';
-      if(!list.length)html+='<p class="meta">No next-lesson bookings yet.</p>';
+      html+='<p class="meta">Choose the day and time for the learner’s next class. The chat will stay closed until the learner accepts.</p><div class="next-class-choice"><div class="next-class-choice-actions"><button type="button" id="openTeacherNextLessonForm">Set Next Class</button></div></div><form id="teacherNextLessonForm" class="schedule-card" hidden><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Set next class time</h3><p>Select a future date and start time. The learner must accept before the next class opens.</p></div></div><label for="teacherNextLessonDate">Class date</label><input id="teacherNextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="teacherNextLessonTime">Start time</label><input id="teacherNextLessonTime" type="time" name="lessonTime" required><div class="next-class-form-actions"><button type="submit">Send Request</button><button type="button" id="cancelTeacherNextLessonForm" class="add-later-button">Cancel</button></div></form>';
+      if(!list.length)html+='<p class="meta">No next-class requests yet.</p>';
       list.forEach(s=>{
         html+='<div class="schedule-confirmed" style="margin-top:10px"><strong>Lesson '+s.session_number+' · '+safe(String(s.status||"").toUpperCase())+'</strong><p>Requested: '+safe(new Date(s.proposed_start_at).toLocaleString())+'</p>';
         if(s.status==="pending")html+='<div class="choice-buttons"><button type="button" data-session-action="accept" data-session-id="'+s.id+'">Confirm Booking</button><button type="button" data-session-action="decline" data-session-id="'+s.id+'">Decline</button></div>';
@@ -1256,6 +1256,19 @@ body>#learnerAfterClass #learnerRatingPanel{
     }
     root.innerHTML=html;
     const teacherNextForm=document.getElementById("teacherNextLessonForm");
+    const openTeacherNext=document.getElementById("openTeacherNextLessonForm");
+    const cancelTeacherNext=document.getElementById("cancelTeacherNextLessonForm");
+    if(openTeacherNext&&teacherNextForm)openTeacherNext.addEventListener("click",()=>{
+      teacherNextForm.hidden=false;
+      openTeacherNext.closest(".next-class-choice").hidden=true;
+      document.getElementById("teacherNextLessonDate").focus();
+    });
+    if(cancelTeacherNext&&teacherNextForm)cancelTeacherNext.addEventListener("click",()=>{
+      teacherNextForm.reset();
+      teacherNextForm.hidden=true;
+      const choice=root.querySelector(".next-class-choice");
+      if(choice)choice.hidden=false;
+    });
     if(teacherNextForm)teacherNextForm.addEventListener("submit",async event=>{
       event.preventDefault();
       const date=teacherNextForm.elements.lessonDate.value,time=teacherNextForm.elements.lessonTime.value;
