@@ -328,25 +328,34 @@
     if (document.getElementById("te-notification-widget")) return;
     const style=document.createElement("style");
     style.textContent=`
-      #te-notification-widget{position:fixed;right:12px;top:12px;z-index:10050;font-family:Arial,sans-serif;color:#17382f}
-      #te-notification-toggle{display:flex;align-items:center;gap:7px;border:1px solid #d6e7dc;border-radius:22px;background:#fff;color:#06452f;padding:9px 13px;font-size:12px;font-weight:800;box-shadow:0 4px 16px #123d3020;cursor:pointer}
-      #te-notification-count{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:20px;background:#d83d3d;color:#fff;font-size:10px;line-height:18px;text-align:center}
+      #te-notification-widget{position:fixed;right:14px;top:12px;z-index:10050;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#17382f}
+      #te-notification-toggle{position:relative;display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid #d9e9df;border-radius:24px;background:rgba(255,255,255,.97);color:#06452f;padding:8px 14px;font-size:12px;font-weight:750;letter-spacing:.1px;box-shadow:0 5px 18px #123d3020;cursor:pointer;backdrop-filter:blur(12px);transition:transform .18s,box-shadow .18s,border-color .18s}
+      #te-notification-toggle:hover{transform:translateY(-1px);border-color:#a9d4bb;box-shadow:0 8px 22px #123d3028}
+      #te-notification-toggle:focus-visible,#te-notification-panel button:focus-visible{outline:3px solid #e7b64b;outline-offset:3px}
+      #te-notification-count{display:none;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#d83d3d;color:#fff;font-size:10px;font-weight:850;line-height:19px;text-align:center;box-shadow:0 0 0 2px #fff}
       #te-notification-count.visible{display:inline-block}
-      #te-notification-panel{display:none;position:absolute;right:0;top:46px;width:min(390px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;background:#fff;border:1px solid #dce9e0;border-radius:16px;box-shadow:0 18px 50px #102f2940}
-      #te-notification-panel.open{display:block}
-      #te-notification-heading{position:sticky;top:0;z-index:1;padding:12px 14px;background:linear-gradient(110deg,#06452f,#087b50);color:#fff;font-size:13px;font-weight:800}
-      .te-notice-item{padding:12px;border-bottom:1px solid #edf2ee;font-size:12px;line-height:1.45}
-      .te-notice-item.unread{background:#f1faf4}
-      .te-notice-person{display:flex;align-items:center;gap:9px;margin-bottom:6px;font-weight:800}
+      #te-notification-panel{display:none;position:absolute;right:0;top:50px;width:min(390px,calc(100vw - 28px));max-height:min(72vh,580px);overflow:auto;background:#fff;border:1px solid #dce9e0;border-radius:19px;box-shadow:0 22px 60px #102f2940;overscroll-behavior:contain}
+      #te-notification-panel.open{display:block;animation:teNoticeIn .2s ease-out}
+      @keyframes teNoticeIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+      #te-notification-heading{position:sticky;top:0;z-index:2;padding:14px 16px;background:linear-gradient(115deg,#06452f,#087b50 72%,#0b6549);color:#fff;font-size:13px;font-weight:800;letter-spacing:.15px;box-shadow:0 3px 12px #06452f20}
+      #te-notification-list{padding:7px;background:linear-gradient(180deg,#f7fbf8,#fff 120px)}
+      .te-notice-item{position:relative;margin:6px 2px;padding:12px 13px;border:1px solid #e8efea;border-radius:13px;background:#fff;font-size:12px;line-height:1.5;box-shadow:0 2px 8px #17382f08;transition:border-color .18s,background .18s}
+      .te-notice-item.unread{background:#f0faf4;border-color:#b9dfc8;box-shadow:inset 3px 0 #087b50,0 3px 10px #087b500d}
+      .te-notice-item strong{display:block;margin-bottom:3px;color:#17382f;font-size:12px;font-weight:750}
+      .te-notice-item:not(.unread) strong{font-weight:600}
+      .te-notice-person{display:flex;align-items:center;gap:9px;margin-bottom:8px;color:#06452f;font-weight:750}
       .te-notice-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:2px solid #e7b64b;background:#e8f3ec}
-      .te-notice-actions{display:flex;gap:7px;margin-top:9px}
-      .te-notice-actions button{border:0;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}
-      .te-notice-accept{background:#087b50;color:#fff}.te-notice-decline{background:#f0eeee;color:#5a3535}
+      .te-notice-actions{display:flex;gap:8px;margin-top:11px}
+      .te-notice-actions button{min-height:36px;border:0;border-radius:9px;padding:8px 13px;font-size:11px;font-weight:750;cursor:pointer;transition:filter .15s,transform .15s}
+      .te-notice-actions button:active{transform:scale(.98)}
+      .te-notice-accept{background:linear-gradient(110deg,#087b50,#066744);color:#fff;box-shadow:0 3px 9px #087b5026}
+      .te-notice-decline{background:#f2f4f2;color:#59675f;border:1px solid #e2e8e3!important}
       .te-notice-actions button:disabled{opacity:.55;cursor:wait}
-      .te-notice-status{margin-top:7px;font-size:11px;color:#087b50;font-weight:700}
-      #te-notification-empty{padding:18px;text-align:center;color:#718078;font-size:12px}
-      @media(max-width:480px){#te-notification-widget{top:8px;right:8px}#te-notification-toggle{padding:8px 10px;font-size:11px}#te-notification-panel{width:calc(100vw - 16px);max-height:68vh}}
-    `;
+      .te-notice-status{margin-top:8px;font-size:11px;color:#087b50;font-weight:700}
+      #te-notification-empty{padding:25px 18px;text-align:center;color:#718078;font-size:12px}
+      @media(max-width:480px){#te-notification-widget{top:max(8px,env(safe-area-inset-top));right:8px}#te-notification-toggle{min-height:38px;padding:7px 11px;font-size:11px;gap:6px}#te-notification-panel{top:45px;width:calc(100vw - 16px);max-height:min(68vh,540px);border-radius:16px}#te-notification-heading{padding:12px 13px;font-size:12px}.te-notice-item{padding:10px 11px;margin:5px 1px}.te-notice-actions button{flex:1;min-height:38px}}
+      @media(prefers-reduced-motion:reduce){#te-notification-panel.open{animation:none}#te-notification-toggle,.te-notice-actions button{transition:none}}
+    ;
     document.head.appendChild(style);
     const root=document.createElement("div");root.id="te-notification-widget";
     root.innerHTML='<button id="te-notification-toggle" type="button" aria-expanded="false" aria-label="Open notifications">🔔 <span>Notifications</span><span id="te-notification-count" aria-live="polite"></span></button><section id="te-notification-panel" aria-label="Notifications"><div id="te-notification-heading">Your notifications</div><div id="te-notification-list"><div id="te-notification-empty">Loading notifications…</div></div></section>';
