@@ -115,9 +115,12 @@ app.use((req, res, next) => {
   if (actor && String(actor.email || "").trim().toLowerCase() === "jameskihumba@gmail.com") return next();
   res.on("finish", () => {
     if (res.statusCode < 200) return;
-    pool.query("INSERT INTO admin_activity_events(actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+    const country = String(req.headers["cf-ipcountry"] || req.headers["x-country-code"] || "").trim().slice(0,80);
+    const city = String(req.headers["cf-ipcity"] || req.headers["x-vercel-ip-city"] || req.headers["x-appengine-city"] || "").trim().slice(0,100);
+    const location = [city, country].filter(Boolean).join(", ") || "Location unavailable";
+    pool.query("INSERT INTO admin_activity_events(actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,location) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
       [actor && actor.id || null, actor && actor.full_name || (actor ? "Signed-in user" : "Guest visitor"), actor && actor.email || null, actor && actor.role || "guest", method, pathName.slice(0,240), res.statusCode,
-       /register|login|logout|password/i.test(pathName) ? "Accounts" : /lesson|class|booking|schedule|request/i.test(pathName) ? "Lessons & scheduling" : /payment|package|withdraw|wallet|earning/i.test(pathName) ? "Payments & earnings" : /support/i.test(pathName) ? "Support" : "Website activity"]
+       /register|login|logout|password/i.test(pathName) ? "Accounts" : /lesson|class|booking|schedule|request/i.test(pathName) ? "Lessons & scheduling" : /payment|package|withdraw|wallet|earning/i.test(pathName) ? "Payments & earnings" : /support/i.test(pathName) ? "Support" : "Website activity", location]
     ).catch(error => console.error("Admin activity tracking:", error.message));
   });
   next();
