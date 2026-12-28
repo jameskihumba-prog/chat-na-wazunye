@@ -2464,7 +2464,7 @@ app.post("/api/classrooms/:requestId/teacher-next-session", requireLogin, async 
   try {
     await client.query("BEGIN");
     const room = await client.query(
-      `SELECT id, learner_id, learner_completed_at
+      `SELECT id, learner_id, learner_completed_at, class_completed_at
        FROM tutor_lesson_requests
        WHERE id=$1 AND tutor_id=$2 AND status='accepted'
        FOR UPDATE`,
@@ -2474,9 +2474,9 @@ app.post("/api/classrooms/:requestId/teacher-next-session", requireLogin, async 
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Accepted classroom not found." });
     }
-    if (!room.rows[0].learner_completed_at) {
+    if (!room.rows[0].learner_completed_at && !room.rows[0].class_completed_at) {
       await client.query("ROLLBACK");
-      return res.status(409).json({ error: "The learner must complete the current class before the next class can be scheduled." });
+      return res.status(409).json({ error: "The current class must be completed before the next class can be scheduled." });
     }
     const active = await client.query(
       "SELECT id FROM lesson_class_sessions WHERE lesson_request_id=$1 AND status IN ('pending','scheduled','started') LIMIT 1",
