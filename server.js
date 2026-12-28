@@ -3106,9 +3106,16 @@ app.get("/api/tutors", async (req, res) => {
          tp.profile_description,
          tp.teaching_experience,
          tp.availability,
-         tp.availability_options
+         tp.availability_options,
+         COALESCE(ratings.average_rating, 0)::numeric(3,2) AS average_rating,
+         COALESCE(ratings.rating_count, 0)::integer AS rating_count
        FROM users u
        JOIN tutor_profiles tp ON tp.user_id = u.id
+       LEFT JOIN LATERAL (
+         SELECT AVG(rating)::numeric(3,2) AS average_rating, COUNT(*)::integer AS rating_count
+         FROM lesson_ratings
+         WHERE tutor_id = u.id
+       ) ratings ON TRUE
        WHERE u.role = 'tutor'
          AND (
            $1::text IS NULL OR EXISTS (
