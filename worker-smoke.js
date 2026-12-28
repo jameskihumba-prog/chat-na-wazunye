@@ -1,6 +1,9 @@
 import { handleAsNodeRequest } from "cloudflare:node";
 import express from "express";
 import bcrypt from "bcryptjs";
+import session from "express-session";
+import "./db.js";
+void session;
 void bcrypt;
 
 const app = express();
