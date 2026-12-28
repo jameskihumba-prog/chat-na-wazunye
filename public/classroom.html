@@ -1778,6 +1778,21 @@ main>.panel{flex:1 1 auto;min-height:0;height:auto!important;width:100%;margin:0
   }
   .message-text{font-size:13px!important;line-height:1.45!important}
 }
+
+/* Final compact chat bubble sizing: narrower but still readable. */
+#messages>.message{
+  box-sizing:border-box!important;
+  width:fit-content!important;
+  max-width:min(76%,560px)!important;
+  flex:0 1 auto!important;
+}
+#messages>.message.sent{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important}
+#messages>.message.received{align-self:flex-start!important;margin-right:auto!important;margin-left:0!important}
+#messages>.message .message-text{overflow-wrap:anywhere!important;word-break:normal!important}
+@media(max-width:600px){
+  #messages>.message{max-width:76%!important;padding:8px 10px!important}
+  #messages>.message .message-text{font-size:12px!important;line-height:1.42!important}
+}
 </style>
 <script>
 (function(){
