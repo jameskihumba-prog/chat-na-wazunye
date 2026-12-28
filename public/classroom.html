@@ -1391,7 +1391,8 @@ body>#learnerAfterClass #learnerRatingPanel{
       document.getElementById("classStatus").classList.toggle("is-paused",!!room.class_paused_at);
       const runningSession=(Array.isArray(data.sessions)?data.sessions:[]).find(item=>item.status==="started"&&item.started_at);
       if(runningSession)startClassTimer(runningSession.started_at,true,room.class_paused_at,room.class_paused_total_ms);
-      else if(room.class_started_at)startClassTimer(room.class_started_at,false,room.class_paused_at,room.class_paused_total_ms);
+      else if(room.class_timer_started_at)startClassTimer(room.class_timer_started_at,false,room.class_paused_at,room.class_paused_total_ms);
+      else stopClassTimer();
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
       const classEnded=teacherDone||learnerDone||!!room.class_completed_at;
       const classIsPaused=!!room.class_paused_at;
