@@ -1794,34 +1794,29 @@ main>.panel{flex:1 1 auto;min-height:0;height:auto!important;width:100%;margin:0
   #messages>.message .message-text{font-size:12px!important;line-height:1.42!important}
 }
 
-/* Tall, slim message cards: use the chat height instead of spreading across the screen. */
+/* Tall, narrow message cards matching the requested phone layout. */
 #messages>.message{
   box-sizing:border-box!important;
-  width:58%!important;
-  max-width:58%!important;
-  min-height:58vh!important;
-  padding:16px 14px!important;
+  width:48%!important;
+  max-width:48%!important;
+  min-height:78vh!important;
+  padding:15px 12px!important;
   display:flex!important;
   flex-direction:column!important;
   flex:0 0 auto!important;
-  border-radius:18px!important;
+  border-radius:19px!important;
 }
 #messages>.message.sent{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important}
 #messages>.message.received{align-self:flex-start!important;margin-left:0!important;margin-right:auto!important}
-#messages>.message .message-text{
-  font-size:13px!important;
-  line-height:1.55!important;
-  overflow-wrap:anywhere!important;
-  word-break:normal!important;
-}
+#messages>.message .message-text{font-size:13px!important;line-height:1.55!important;overflow-wrap:anywhere!important;word-break:normal!important}
 #messages>.message .time{margin-top:auto!important;padding-top:14px!important}
 #messages>.message .message-actions{margin-top:12px!important}
 @media(max-width:600px){
-  #messages>.message{width:58%!important;max-width:58%!important;min-height:58vh!important;padding:13px 11px!important}
+  #messages>.message{width:48%!important;max-width:48%!important;min-height:78vh!important;padding:13px 10px!important}
   #messages>.message .message-text{font-size:12px!important;line-height:1.5!important}
 }
 @media(max-width:360px){
-  #messages>.message{width:62%!important;max-width:62%!important;min-height:54vh!important}
+  #messages>.message{width:52%!important;max-width:52%!important;min-height:74vh!important}
 }
 
 /* Polished action controls: visibly separate edit and delete. */
