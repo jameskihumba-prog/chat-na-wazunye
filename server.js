@@ -2501,8 +2501,8 @@ app.post("/api/classrooms/:requestId/teacher-next-session", requireLogin, async 
       `INSERT INTO notifications(user_id,title,message,notification_type,related_id)
        VALUES($1,$2,$3,$4,$5)`,
       [room.rows[0].learner_id, "Your teacher proposed a next class time",
-       "Your teacher proposed lesson " + created.rows[0].session_number + " for " + proposed.toLocaleString() + ". Open your classroom to accept or decline the time.",
-       "lesson_schedule_request", requestId]
+       "Your teacher proposed lesson " + created.rows[0].session_number + " for " + proposed.toLocaleString() + ". Please accept or decline this proposed time.",
+       "lesson_schedule_request", created.rows[0].id]
     );
     await client.query("COMMIT");
     return res.status(201).json({ session: created.rows[0], message: "Schedule request sent. The classroom will open after your learner accepts." });
@@ -3699,11 +3699,18 @@ app.delete(
 app.get("/api/notifications", requireLogin, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, title, message, notification_type,
-              related_id, is_read, created_at
-       FROM notifications
-       WHERE user_id = $1
-       ORDER BY created_at DESC
+      `SELECT n.id, n.title, n.message, n.notification_type,
+              n.related_id, n.is_read, n.created_at,
+              s.session_number, s.proposed_start_at, s.status AS session_status,
+              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.full_name ELSE NULL END AS teacher_name,
+              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.profile_photo ELSE NULL END AS teacher_photo
+       FROM notifications n
+       LEFT JOIN lesson_class_sessions s
+         ON n.notification_type = 'lesson_schedule_request' AND s.id = n.related_id
+       LEFT JOIN tutor_lesson_requests r ON r.id = s.lesson_request_id
+       LEFT JOIN users teacher ON teacher.id = r.tutor_id
+       WHERE n.user_id = $1
+       ORDER BY n.created_at DESC
        LIMIT 100`,
       [req.session.user.id]
     );
