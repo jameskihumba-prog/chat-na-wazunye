@@ -656,10 +656,16 @@ body>#learnerAfterClass #learnerRatingPanel{
 .next-class-choice #nextLessonLaterNote{margin:9px 0 0;color:#547060;font-size:12px}
 @media(max-width:480px){.next-class-choice-actions,.next-class-form-actions{gap:6px}.next-class-choice-actions button,.next-class-form-actions button{min-height:38px;font-size:12px}}
 
+/* Shared class pause controls */
+.pause-class-button{min-height:34px;padding:7px 10px;border:1px solid rgba(255,255,255,.55);border-radius:10px;background:#f6fff9!important;color:#145c47!important;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:none!important}
+.pause-class-button[hidden]{display:none!important}.pause-class-button:disabled{opacity:.6}
+.class-timer.is-paused{background:rgba(245,196,91,.2);border-color:#e7b64b;color:#fff}
+#classStatus.is-paused{background:#fff2d6;border-color:#e7c56c;color:#795315}
+@media(max-width:600px){.pause-class-button{min-height:29px;padding:5px 7px;font-size:9px;border-radius:8px}.classroom-top{gap:4px}}
 </style>
 </head>
 <body>
-<header><div class="brand">Teach <span>&amp;</span> Earn</div><div class="classroom-top"><div id="classTimer" class="class-timer" role="timer" aria-live="off"><span class="timer-label">CLASS TIME</span><strong id="classTimerValue">60:00</strong></div><a href="/dashboard.html">Back to Dashboard</a></div></header>
+<header><div class="brand">Teach <span>&amp;</span> Earn</div><div class="classroom-top"><div id="classTimer" class="class-timer" role="timer" aria-live="off"><span class="timer-label">CLASS TIME</span><strong id="classTimerValue">60:00</strong></div><button type="button" id="pauseClassButton" class="pause-class-button" hidden>Ⅱ Pause</button><a href="/dashboard.html">Back to Dashboard</a></div></header>
 
 
 <main>
@@ -792,41 +798,55 @@ body>#learnerAfterClass #learnerRatingPanel{
   let polling=false;
   let classTimerInterval=null;
   let classTimerStartedAt=null;
+  let classPausedAt=null;
+  let classPausedTotalMs=0;
   const classTimer=document.getElementById("classTimer");
   const classTimerValue=document.getElementById("classTimerValue");
+  const pauseClassButton=document.getElementById("pauseClassButton");
   function updateClassTimer(){
     if(!classTimerStartedAt)return;
-    const elapsed=Math.max(0,Date.now()-classTimerStartedAt);
+    const paused=!!classPausedAt;
+    const effectiveNow=paused?Date.parse(classPausedAt):Date.now();
+    const elapsed=Math.max(0,effectiveNow-classTimerStartedAt-classPausedTotalMs);
     const remaining=Math.max(0,60*60*1000-elapsed);
     const totalSeconds=Math.floor((remaining>0?remaining:elapsed-60*60*1000)/1000);
     const minutes=String(Math.floor(totalSeconds/60)).padStart(2,"0");
     const seconds=String(totalSeconds%60).padStart(2,"0");
-    classTimerValue.textContent=remaining>0?minutes+":"+seconds:"60:00 +"+minutes+":"+seconds;
-    classTimer.classList.toggle("is-warning",remaining>0&&remaining<=10*60*1000);
-    classTimer.classList.toggle("is-finished",remaining<=0);
-    classTimer.setAttribute("aria-label",remaining>0?"One-hour class timer: "+minutes+" minutes "+seconds+" seconds remaining":"One-hour class completed; overtime "+minutes+" minutes "+seconds+" seconds");
+    classTimerValue.textContent=paused?"PAUSED · "+minutes+":"+seconds:(remaining>0?minutes+":"+seconds:"60:00 +"+minutes+":"+seconds);
+    classTimer.classList.toggle("is-paused",paused);
+    classTimer.classList.toggle("is-warning",!paused&&remaining>0&&remaining<=10*60*1000);
+    classTimer.classList.toggle("is-finished",!paused&&remaining<=0);
+    classTimer.setAttribute("aria-label",paused?"Class paused with "+minutes+" minutes "+seconds+" remaining":(remaining>0?"One-hour class timer: "+minutes+" minutes "+seconds+" seconds remaining":"One-hour class completed; overtime "+minutes+" minutes "+seconds+" seconds"));
     const confirmButton=document.getElementById("confirmCompletionButton");
     if(confirmButton&&!confirmButton.dataset.confirmed)confirmButton.disabled=currentUserRole==="tutor"&&remaining>0;
-    if(remaining<=0&&!document.getElementById("classStatus").textContent.includes("COMPLETED"))document.getElementById("classStatus").textContent="60 MINUTES COMPLETE — AWAITING END CLASS";
+    if(!paused&&remaining<=0&&!document.getElementById("classStatus").textContent.includes("COMPLETED"))document.getElementById("classStatus").textContent="60 MINUTES COMPLETE — AWAITING END CLASS";
   }
   function stopClassTimer(){
     if(classTimerInterval){clearInterval(classTimerInterval);classTimerInterval=null;}
   }
-  function startClassTimer(startAt,resetForSession=false){
+  function startClassTimer(startAt,resetForSession=false,pausedAt=null,pausedTotalMs=0){
     const parsed=Date.parse(startAt||"");
     if(!Number.isFinite(parsed))return;
-    // The server's original start time keeps both participants in sync.
     if(resetForSession&&classTimerStartedAt!==parsed){stopClassTimer();classTimerStartedAt=parsed;}
     if(classTimerStartedAt===null)classTimerStartedAt=parsed;
+    classPausedAt=pausedAt||null;
+    classPausedTotalMs=Math.max(0,Number(pausedTotalMs)||0);
     classTimer.hidden=false;
+    if(pauseClassButton)pauseClassButton.hidden=false;
     updateClassTimer();
     if(!classTimerInterval)classTimerInterval=window.setInterval(updateClassTimer,1000);
   }
-  // Recalculate after a mobile browser returns from the background.
-  document.addEventListener("visibilitychange",()=>{
-    if(document.visibilityState!=="visible"||!classTimerStartedAt)return;
-    updateClassTimer();
-    if(!classTimerInterval)classTimerInterval=window.setInterval(updateClassTimer,1000);
+  if(pauseClassButton)pauseClassButton.addEventListener("click",async()=>{
+    const action=classPausedAt?"resume":"pause";
+    pauseClassButton.disabled=true;
+    pauseClassButton.textContent=action==="pause"?"Pausing…":"Resuming…";
+    try{
+      const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/pause",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Unable to update the class.");
+      showError(data.message||"Class updated.");
+      await loadRoom();
+    }catch(error){showError(error.message);pauseClassButton.disabled=false;pauseClassButton.textContent=classPausedAt?"▶ Resume":"Ⅱ Pause";}
   });
 
   let selectedTeacherRating=0;
@@ -1344,12 +1364,15 @@ body>#learnerAfterClass #learnerRatingPanel{
         showError("");
         return;
       }
-      document.getElementById("classStatus").textContent=room.class_completed_at?"CLASS COMPLETED":(room.class_started_at?"CLASS IN PROGRESS":"READY TO START");
+      document.getElementById("classStatus").textContent=room.class_completed_at?"CLASS COMPLETED":(room.class_paused_at?"CLASS PAUSED":(room.class_started_at?"CLASS IN PROGRESS":"READY TO START"));
+      document.getElementById("classStatus").classList.toggle("is-paused",!!room.class_paused_at);
       const runningSession=(Array.isArray(data.sessions)?data.sessions:[]).find(item=>item.status==="started"&&item.started_at);
-      if(runningSession)startClassTimer(runningSession.started_at,true);
-      else if(room.class_started_at)startClassTimer(room.class_started_at);
+      if(runningSession)startClassTimer(runningSession.started_at,true,room.class_paused_at,room.class_paused_total_ms);
+      else if(room.class_started_at)startClassTimer(room.class_started_at,false,room.class_paused_at,room.class_paused_total_ms);
       const teacherDone=!!room.teacher_completed_at,learnerDone=!!room.learner_completed_at;
       const classEnded=teacherDone||learnerDone||!!room.class_completed_at;
+      const classIsPaused=!!room.class_paused_at;
+      if(pauseClassButton){pauseClassButton.hidden=!room.class_started_at||classEnded;pauseClassButton.disabled=false;pauseClassButton.textContent=classIsPaused?"▶ Resume":"Ⅱ Pause";}
       if(classEnded)stopClassTimer();
       if(afterClassPanel)afterClassPanel.hidden=currentUserRole!=="learner"||!room.class_started_at;
       const endClassAction=document.getElementById("endClassAction");
@@ -1410,10 +1433,10 @@ body>#learnerAfterClass #learnerRatingPanel{
        if(confirmCompletionButton){const alreadyConfirmed=currentUserRole==="tutor"?teacherDone:learnerDone;confirmCompletionButton.disabled=alreadyConfirmed||!!room.class_completed_at;confirmCompletionButton.textContent=room.class_completed_at?"Class Ended":(currentUserRole==="learner"?"End Class & Confirm Payment":(alreadyConfirmed?"Confirmation Saved":"Confirm Completion"));confirmCompletionButton.dataset.confirmed=alreadyConfirmed||!!room.class_completed_at?"true":"";}
        renderRecurringScheduling(room,data.sessions,data.scheduling_access);
       startLessonButton.style.display=currentUserRole==="tutor"&&!room.class_started_at?"inline-flex":"none";
-      document.getElementById("roomNote").textContent=room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.";
-      input.disabled=classEnded||!room.class_started_at;
-      sendButton.disabled=classEnded||!room.class_started_at;
-      input.placeholder=room.class_started_at?"Write a message to your teacher or learner…":"Chat unlocks when the teacher starts the class…";
+      document.getElementById("roomNote").textContent=classIsPaused?"⏸ Class paused. The lesson timer is stopped. Either participant can resume when ready.":(room.class_started_at?"Your private learning classroom is open. Start learning together.":"Your teacher has activated a package. The class can begin when the agreed start time arrives.");
+      input.disabled=classEnded||classIsPaused||!room.class_started_at;
+      sendButton.disabled=classEnded||classIsPaused||!room.class_started_at;
+      input.placeholder=classIsPaused?"Class paused — resume to continue chatting.":(room.class_started_at?"Write a message to your teacher or learner…":"Chat unlocks when the teacher starts the class…");
       chatLock.textContent="";
       chatLock.style.display="none";
       const preparationPanel=document.getElementById("preparationPanel");
