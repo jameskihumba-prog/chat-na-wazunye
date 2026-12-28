@@ -990,7 +990,7 @@ router.get("/activity", async (req,res)=>{
     if(search){values.push("%"+search+"%");where+=" AND (actor_name ILIKE $"+values.length+" OR COALESCE(actor_email,'') ILIKE $"+values.length+" OR route ILIKE $"+values.length+")";}
     const eventValues=[...values,limit];
     const [events,counts]=await Promise.all([
-      pool.query("SELECT id,actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,is_read,created_at FROM admin_activity_events WHERE TRUE"+where+" ORDER BY created_at DESC LIMIT $"+eventValues.length,eventValues),
+      pool.query("SELECT id,actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,location,is_read,created_at FROM admin_activity_events WHERE TRUE"+where+" ORDER BY created_at DESC LIMIT $"+eventValues.length,eventValues),
       pool.query("SELECT COUNT(*)::int AS total FROM admin_activity_events WHERE LOWER(COALESCE(actor_email,''))<>$1",[ownerEmail])
     ]);
     res.set("Cache-Control","no-store");res.json({events:events.rows,counts:counts.rows[0]});
