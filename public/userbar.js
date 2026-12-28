@@ -16,7 +16,7 @@
       if (!data || !data.loggedIn || !data.user) return;
 
       // Load the tutor-only mentorship shortcut on every signed-in tutor page.
-      if (String(data.user.role || "").toLowerCase() === "tutor" && !document.querySelector("script[data-te-mentorship]")) {
+      if (["tutor","teacher"].includes(String(data.user.role || "").toLowerCase()) && !document.querySelector("script[data-te-mentorship]")) {
         const mentorshipScript = document.createElement("script");
         mentorshipScript.src = "/mentorship.js";
         mentorshipScript.defer = true;
