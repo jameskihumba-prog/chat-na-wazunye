@@ -114,7 +114,8 @@ app.use(session({
     tableName: "user_sessions",
     createTableIfMissing: true,
     ttl: 7 * 24 * 60 * 60,
-    pruneSessionInterval: false
+    pruneSessionInterval: false,
+    pruneSessionRandomizedInterval: false
   }),
   secret: process.env.SESSION_SECRET,
   resave: false,
