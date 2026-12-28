@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "teach-and-earn-smoke",
-  "main": "worker-smoke2.js",
+  "main": "worker-smoke3.js",
   "compatibility_date": "2026-12-27",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
