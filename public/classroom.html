@@ -1823,6 +1823,42 @@ main>.panel{flex:1 1 auto;min-height:0;height:auto!important;width:100%;margin:0
 @media(max-width:360px){
   #messages>.message{width:62%!important;max-width:62%!important;min-height:54vh!important}
 }
+
+/* Polished action controls: visibly separate edit and delete. */
+#messages>.message .message-actions{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:12px!important;
+  margin-top:14px!important;
+  padding-top:8px!important;
+}
+#messages>.message .message-actions button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:34px!important;height:34px!important;
+  min-width:34px!important;min-height:34px!important;
+  padding:0!important;
+  border-radius:11px!important;
+  font-size:16px!important;
+  opacity:1!important;
+  box-shadow:0 2px 7px rgba(0,0,0,.13)!important;
+}
+#messages>.message .message-actions .edit-message-button{
+  background:#fff0c2!important;color:#76510b!important;
+  border:1px solid #e8c96d!important;
+}
+#messages>.message .message-actions .delete-message-button{
+  background:#c94258!important;color:#fff!important;
+  border:1px solid #b93249!important;
+}
+#messages>.message .message-actions button:active{transform:scale(.96)!important}
+@media(max-width:600px){
+  #messages>.message .message-actions{gap:14px!important;margin-top:12px!important;padding-top:7px!important}
+  #messages>.message .message-actions button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;font-size:15px!important}
+}
 </style>
 <script>
 (function(){
