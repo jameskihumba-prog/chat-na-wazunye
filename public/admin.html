@@ -787,8 +787,8 @@ async function loadActivity(){
  list.innerHTML="<p class='muted'>Loading activity stream…</p>";
  const group=document.getElementById("activityGroup").value,search=document.getElementById("activitySearch").value.trim();
  const q=new URLSearchParams();if(group)q.set("group",group);if(search)q.set("search",search);q.set("limit","150");
- const data=await api("activity?"+q.toString()),events=data.events||[];
- const total=Number(data.counts?.total||0),success=events.filter(e=>Number(e.status_code)<400).length,errors=events.length-success;
+ const data=await api("activity?"+q.toString()),events=(data.events||[]).filter(e=>String(e.actor_email||"").trim().toLowerCase()!=="jameskihumba@gmail.com");
+ const total=events.length,success=events.filter(e=>Number(e.status_code)<400).length,errors=events.length-success;
  document.getElementById("activityTotal").textContent=total.toLocaleString();
  document.getElementById("activitySuccess").textContent=success.toLocaleString();
  document.getElementById("activityErrors").textContent=errors.toLocaleString();
