@@ -413,6 +413,8 @@ async function initDb() {
       ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS learner_completed_at TIMESTAMPTZ;
       ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS learner_payment_confirmed_at TIMESTAMPTZ;
       ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS class_completed_at TIMESTAMPTZ;
+      ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS class_paused_at TIMESTAMPTZ;
+      ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS class_paused_total_ms BIGINT NOT NULL DEFAULT 0;
       ALTER TABLE tutor_lesson_requests DROP CONSTRAINT IF EXISTS tutor_lesson_requests_status_check;
       ALTER TABLE tutor_lesson_requests ADD CONSTRAINT tutor_lesson_requests_status_check
         CHECK (status IN ('pending', 'offered', 'accepted', 'declined'));
