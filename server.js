@@ -296,6 +296,7 @@ app.get("/admin.html", (req, res, next) => {
 // Privacy-conscious first-party analytics. Uses a random, HttpOnly visitor ID;
 // it does not store IP addresses, names, email addresses, or payment information.
 const analyticsSchemaReady = pool.query(
+  "ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS class_timer_started_at TIMESTAMPTZ; " +
   "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
   "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
   "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
@@ -2651,7 +2652,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   try {
     // Opening a classroom never starts the lesson; the teacher must start it explicitly after package verification.
     const roomResult = await pool.query(
-      `SELECT r.id, r.language, r.status, r.class_started_at, r.class_paused_at, r.class_paused_total_ms,
+      `SELECT r.id, r.language, r.status, r.class_started_at, r.class_timer_started_at, r.class_paused_at, r.class_paused_total_ms,
               r.teacher_completed_at, r.learner_completed_at, r.learner_payment_confirmed_at, r.class_completed_at,
               t.full_name AS teacher_name, l.full_name AS learner_name,
               t.profile_photo AS teacher_profile_photo, l.profile_photo AS learner_profile_photo,
@@ -2766,7 +2767,7 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
   try {
     await client.query("BEGIN");
     const roomResult = await client.query(
-      `SELECT r.id, r.tutor_id, r.learner_id, r.class_started_at, r.class_paused_at, r.teacher_completed_at, r.learner_completed_at, r.class_completed_at, r.language,
+      `SELECT r.id, r.tutor_id, r.learner_id, r.class_started_at, r.class_timer_started_at, r.class_paused_at, r.teacher_completed_at, r.learner_completed_at, r.class_completed_at, r.language,
               EXISTS (SELECT 1 FROM tutor_memberships m
                       WHERE m.tutor_id = r.tutor_id AND m.status = 'active'
                         AND m.expires_at > NOW()) AS package_active
@@ -2799,6 +2800,23 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
     }
 
     let classStartedNow = false;
+
+    const messageCounts = await client.query(
+      `SELECT
+         COUNT(*) FILTER (WHERE sender_id = $2) AS teacher_messages,
+         COUNT(*) FILTER (WHERE sender_id = $3) AS learner_messages
+       FROM lesson_chat_messages WHERE lesson_request_id = $1`,
+      [requestId, room.tutor_id, room.learner_id]
+    );
+    const teacherMessageCount = Number(messageCounts.rows[0].teacher_messages || 0);
+    const learnerMessageCount = Number(messageCounts.rows[0].learner_messages || 0);
+    if (role === "tutor" && teacherMessageCount >= 1 && learnerMessageCount === 0) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "Your first message has been sent. Please wait for the learner to reply before sending another message.",
+        waitingForLearner: true
+      });
+    }
     if (role === "tutor" && !room.class_started_at) {
       const started = await client.query(
         `UPDATE tutor_lesson_requests
@@ -2818,6 +2836,18 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
            "lesson_class_started", requestId]
         );
       }
+    }
+
+    let classTimerStartedNow = false;
+    if (role === "learner" && !room.class_timer_started_at && teacherMessageCount >= 1) {
+      const timerStart = await client.query(
+        `UPDATE tutor_lesson_requests
+         SET class_timer_started_at = NOW(), updated_at = NOW()
+         WHERE id = $1 AND class_timer_started_at IS NULL
+         RETURNING class_timer_started_at`,
+        [requestId]
+      );
+      classTimerStartedNow = timerStart.rows.length > 0;
     }
     const result = await client.query(
       `INSERT INTO lesson_chat_messages (lesson_request_id, sender_id, message)
@@ -2841,7 +2871,8 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
         sender_name: req.session.user.full_name || "You",
         sender_role: req.session.user.role
       },
-      classStartedNow
+      classStartedNow,
+      classTimerStartedNow
     });
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) {}
