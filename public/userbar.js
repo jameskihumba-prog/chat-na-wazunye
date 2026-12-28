@@ -47,10 +47,7 @@
       const bar = document.createElement("div");
       bar.id = "te-userbar";
       bar.setAttribute("role", "status");
-      bar.setAttribute("aria-label", "Signed-in account");
-
-      const label = document.createElement("span");
-      label.textContent = "Signed in as";
+      bar.setAttribute("aria-label", "Signed-in user");
 
       const name = document.createElement("strong");
       name.textContent = displayName;
@@ -77,7 +74,7 @@
           }
         }
       } catch (_) {}
-      bar.append(label, avatar, name);
+      bar.append(avatar, name);
 
       const bodyStyle = window.getComputedStyle(document.body);
       if (bodyStyle.display === "flex") {
