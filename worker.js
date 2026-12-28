@@ -49,5 +49,24 @@ export default {
   async fetch(request) {
     await ensureServer();
     return handleAsNodeRequest(3000, request);
+  },
+  async scheduled(_controller, _env, ctx) {
+    ctx.waitUntil((async () => {
+      try {
+        const response = await fetch("https://teach-and-earn-cloudflare.teachandearn.workers.dev/api/tutors");
+        let tutorCount = null;
+        try {
+          const data = await response.json();
+          tutorCount = Array.isArray(data?.tutors) ? data.tutors.length : null;
+        } catch (_) {}
+        console.log("TEACH_EARN_NEON_RUNTIME_CHECK", JSON.stringify({
+          status: response.status,
+          ok: response.ok,
+          tutorCount
+        }));
+      } catch (error) {
+        console.log("TEACH_EARN_NEON_RUNTIME_CHECK_ERROR", String(error));
+      }
+    })());
   }
 };
