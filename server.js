@@ -9,6 +9,7 @@ const { createRegisteredAccount } = require("./register-account");
 const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const adminRoutes = require("./admin");
 const supportRoutes = require("./support");
+const mentorshipRoutes = require("./mentorship");
 
 const PgSession = connectPgSimple(session);
 const app = express();
@@ -1172,6 +1173,7 @@ app.post("/api/admin/recovery/reset-password", async (req, res) => {
 });
 
 app.use("/api/admin", adminRoutes);
+app.use("/api/mentorship", mentorshipRoutes);
 
 // =====================================================
 // CURRENT SESSION AND LOGOUT
