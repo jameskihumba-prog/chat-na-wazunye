@@ -114,7 +114,7 @@ app.use(session({
     tableName: "user_sessions",
     createTableIfMissing: true,
     ttl: 7 * 24 * 60 * 60,
-    pruneSessionInterval: process.env.CLOUDFLARE_WORKER ? false : 15 * 60
+    pruneSessionInterval: false
   }),
   secret: process.env.SESSION_SECRET,
   resave: false,
