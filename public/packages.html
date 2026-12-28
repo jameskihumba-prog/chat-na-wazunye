@@ -1366,7 +1366,7 @@
   <header>
     <a href="/" class="logo">Teach <span>&</span> Earn</a>
 
-    <a href="/login.html" class="header-link" id="teacherDashboardLink">
+    <a href="/login.html" class="header-link" id="tutorDashboardLink">
       Dashboard / Login
     </a>
   </header>
@@ -1882,19 +1882,19 @@
         }
       });
 
-      // Show the teacher dashboard shortcut only to logged-in teachers.
-      const dashboardLink = document.getElementById("teacherDashboardLink");
+      // Show the tutor dashboard shortcut only to logged-in tutors.
+      const dashboardLink = document.getElementById("tutorDashboardLink");
       if (dashboardLink) {
         fetch("/api/me", { credentials: "same-origin", cache: "no-store", headers: { "Accept": "application/json" } })
           .then(function (response) { return response.ok ? response.json() : null; })
           .then(function (data) {
             if (data && data.user && String(data.user.role).toLowerCase() === "tutor") {
               dashboardLink.href = "/dashboard.html";
-              dashboardLink.textContent = "Teacher Dashboard";
-              dashboardLink.setAttribute("aria-label", "Open teacher dashboard");
+              dashboardLink.textContent = "Tutor Dashboard";
+              dashboardLink.setAttribute("aria-label", "Open tutor dashboard");
             }
           })
-          .catch(function (error) { console.error("Unable to check teacher session:", error); });
+          .catch(function (error) { console.error("Unable to check tutor session:", error); });
       }
     });
 
@@ -2386,7 +2386,7 @@
           const payButton = document.getElementById("mpesaPay");
           payButton.disabled = false;
           payButton.textContent = "Check status";
-          setMpesaStatus("Confirmation is taking longer than expected. Check your M-Pesa messages and teacher dashboard before starting another payment.", "error");
+          setMpesaStatus("Confirmation is taking longer than expected. Check your M-Pesa messages and tutor dashboard before starting another payment.", "error");
         }
       }, 4000);
     }
