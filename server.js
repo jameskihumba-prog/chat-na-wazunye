@@ -52,7 +52,44 @@ if (!process.env.SESSION_SECRET) {
 }
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "4mb" }));
+// Cloudflare's Node compatibility runtime does not support the body-parser
+// iconv-lite stream path used by express.json. Parse JSON directly from the
+// incoming Node request stream on Workers; retain Express's standard parser
+// unchanged on Render/regular Node deployments.
+if (process.env.CLOUDFLARE_WORKER === "1") {
+  app.use((req, res, next) => {
+    const contentType = String(req.headers["content-type"] || "").toLowerCase();
+    if (!/^application\/(?:[a-z0-9.+-]+\+)?json(?:\s*;|$)/i.test(contentType)) return next();
+
+    let body = "";
+    let tooLarge = false;
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => {
+      if (tooLarge) return;
+      body += chunk;
+      if (body.length > 4 * 1024 * 1024) {
+        tooLarge = true;
+        body = "";
+      }
+    });
+    req.on("end", () => {
+      if (tooLarge) return res.status(413).json({ error: "Request body too large." });
+      if (!body.trim()) {
+        req.body = {};
+        return next();
+      }
+      try {
+        req.body = JSON.parse(body);
+        return next();
+      } catch (_) {
+        return res.status(400).json({ error: "Invalid JSON request body." });
+      }
+    });
+    req.on("error", next);
+  });
+} else {
+  app.use(express.json({ limit: "4mb" }));
+}
 
 // Cloudflare Workers invoke this middleware within a request; Node/Render
 // uses the same idempotent initializer before protected routes.
