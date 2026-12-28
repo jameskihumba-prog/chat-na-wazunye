@@ -1232,22 +1232,22 @@ body>#learnerAfterClass #learnerRatingPanel{
     const panel=document.getElementById("recurringSchedulingPanel"),root=document.getElementById("recurringSchedulingContent");
     if(!panel||!root)return;
     const list=Array.isArray(sessions)?sessions:[];
-    if(!room.learner_completed_at){panel.hidden=true;root.replaceChildren();return;}
+    if(!room.learner_completed_at&&!room.class_completed_at){panel.hidden=true;root.replaceChildren();return;}
     panel.hidden=false;
     const safe=v=>String(v==null?"":v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
     let html="";
     if(currentUserRole==="learner"){
       html+='<p class="meta">Your first lesson is complete. You can now request your next lesson.</p>';
       const active=list.find(s=>["pending","scheduled"].includes(String(s.status||"").toLowerCase()));
-      if(active){html+='<div class="schedule-confirmed"><strong>Lesson '+active.session_number+' · '+(active.status==="scheduled"?"Confirmed":active.status==="started"?"In progress":"Awaiting teacher confirmation")+'</strong><p>'+safe(new Date(active.started_at||active.confirmed_start_at||active.proposed_start_at).toLocaleString())+'</p></div>';if(active.status==="started"){const remaining=60*60*1000-(Date.now()-new Date(active.started_at).getTime());html+='<button type="button" id="completeNextLesson" '+(remaining>0?'disabled':'')+'>End Class</button><p class="meta">'+(remaining>0?'You can mark this lesson complete after the full 60 minutes.':'Your one-hour lesson is complete. Please confirm completion.')+'</p>';}}
+      if(active){html+='<div class="schedule-confirmed"><strong>Lesson '+active.session_number+' · '+(active.status==="scheduled"?"Confirmed":active.status==="started"?"In progress":(active.teacher_proposed?"Waiting for your acceptance":"Awaiting teacher confirmation"))+'</strong><p>'+safe(new Date(active.started_at||active.confirmed_start_at||active.proposed_start_at).toLocaleString())+'</p></div>';if(active.status==="pending"&&active.teacher_proposed){html+='<p class="meta">Your teacher has suggested this time. Accept to confirm it, or decline to ask for another time.</p><div class="choice-buttons"><button type="button" data-learner-schedule-action="accept" data-session-id="'+active.id+'">Accept Time</button><button type="button" class="add-later-button" data-learner-schedule-action="decline" data-session-id="'+active.id+'">Decline</button></div>';}if(active.status==="started"){const remaining=60*60*1000-(Date.now()-new Date(active.started_at).getTime());html+='<button type="button" id="completeNextLesson" '+(remaining>0?'disabled':'')+'>End Class</button><p class="meta">'+(remaining>0?'You can mark this lesson complete after the full 60 minutes.':'Your one-hour lesson is complete. Please confirm completion.')+'</p>';}}
       else html+='<div class="next-class-choice"><p class="meta">Would you like to arrange your next class now?</p><div class="next-class-choice-actions"><button type="button" id="openNextLessonForm">Set Next Class</button><button type="button" id="addNextLessonLater" class="add-later-button">Add Later</button></div><p id="nextLessonLaterNote" class="meta" hidden>You can arrange your next class later from this classroom.</p></div><form id="nextLessonForm" class="schedule-card" hidden><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Schedule your next lesson</h3><p>Choose a future date and time. Your teacher must confirm the booking.</p></div></div><label for="nextLessonDate">Lesson date</label><input id="nextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="nextLessonTime">Start time</label><input id="nextLessonTime" type="time" name="lessonTime" required><div class="next-class-form-actions"><button type="submit">Request Next Lesson</button><button type="button" id="cancelNextLessonForm" class="add-later-button">Add Later</button></div></form>';
       if(!room.teacher_scheduling_enabled)html+='<p class="meta" style="color:#9a6410">Your teacher currently has Basic. Your request will remain pending until the teacher upgrades to Plus or Premium and confirms it.</p>';
     }else if(currentUserRole==="tutor"){
-      html+='<p class="meta">Choose the day and time for the learner’s next class. The chat will stay closed until the learner accepts.</p><div class="next-class-choice"><div class="next-class-choice-actions"><button type="button" id="openTeacherNextLessonForm">Set Next Class</button></div></div><form id="teacherNextLessonForm" class="schedule-card" hidden><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Set next class time</h3><p>Select a future date and start time. The learner must accept before the next class opens.</p></div></div><label for="teacherNextLessonDate">Class date</label><input id="teacherNextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="teacherNextLessonTime">Start time</label><input id="teacherNextLessonTime" type="time" name="lessonTime" required><div class="next-class-form-actions"><button type="submit">Send Request</button><button type="button" id="cancelTeacherNextLessonForm" class="add-later-button">Cancel</button></div></form>';
+      html+='<p class="meta">Choose the day and time for the learner’s next class. The chat will stay closed until the learner accepts.</p><div class="next-class-choice"><div class="next-class-choice-actions"><button type="button" id="openTeacherNextLessonForm">Set Next Class</button></div></div><form id="teacherNextLessonForm" class="schedule-card" hidden><div class="schedule-heading"><span class="schedule-icon">▦</span><div><h3>Set next class time</h3><p>Select a future date and start time. The learner must accept before the next class opens.</p></div></div><label for="teacherNextLessonDate">Class date</label><input id="teacherNextLessonDate" type="date" name="lessonDate" required min="'+localDateValue()+'"><label for="teacherNextLessonTime">Start time</label><input id="teacherNextLessonTime" type="time" name="lessonTime" required step="900"><div class="next-class-form-actions"><button type="submit">Send Schedule Request</button><button type="button" id="cancelTeacherNextLessonForm" class="add-later-button">Cancel</button></div></form>';
       if(!list.length)html+='<p class="meta">No next-class requests yet.</p>';
       list.forEach(s=>{
         html+='<div class="schedule-confirmed" style="margin-top:10px"><strong>Lesson '+s.session_number+' · '+safe(String(s.status||"").toUpperCase())+'</strong><p>Requested: '+safe(new Date(s.proposed_start_at).toLocaleString())+'</p>';
-        if(s.status==="pending")html+='<div class="choice-buttons"><button type="button" data-session-action="accept" data-session-id="'+s.id+'">Confirm Booking</button><button type="button" data-session-action="decline" data-session-id="'+s.id+'">Decline</button></div>';
+        if(s.status==="pending"&&s.teacher_proposed)html+='<p class="meta">Waiting for the learner to accept or decline this proposed time.</p>';else if(s.status==="pending")html+='<div class="choice-buttons"><button type="button" data-session-action="accept" data-session-id="'+s.id+'">Confirm Booking</button><button type="button" data-session-action="decline" data-session-id="'+s.id+'">Decline</button></div>';
         if(s.status==="scheduled"){html+='<p>Confirmed: '+safe(new Date(s.confirmed_start_at).toLocaleString())+'</p>';if(new Date(s.confirmed_start_at).getTime()<=Date.now())html+='<button type="button" data-session-start="'+s.id+'">Start Lesson</button>';}
         if(s.status==="started")html+='<p>Lesson in progress. The one-hour class timer is running.</p>';
         if(s.status==="completed")html+='<p>Completed by learner.</p>';
@@ -1282,11 +1282,21 @@ body>#learnerAfterClass #learnerRatingPanel{
         if(!response.ok){
           showError(data.error||"Unable to save the next class.");
           if(data.redirectTo){const link=document.createElement("a");link.href=data.redirectTo;link.textContent="Open Packages to activate Plus or Premium";link.style.cssText="display:inline-block;margin:8px 0;padding:9px 12px;background:#087b50;color:#fff;border-radius:9px;text-decoration:none;font-weight:800";teacherNextForm.appendChild(link);}
-          button.disabled=false;button.textContent="Save Next Class";return;
+          button.disabled=false;button.textContent="Send Schedule Request";return;
         }
-        showError(data.message||"Next class saved and learner notified.");await loadRoom();
+        showError(data.message||"Schedule request sent. Waiting for learner acceptance.");await loadRoom();
       }catch(error){showError(error.message||"Unable to save the next class.");button.disabled=false;button.textContent="Save Next Class";}
     });
+    root.querySelectorAll("[data-learner-schedule-action]").forEach(button=>button.addEventListener("click",async()=>{
+      const sessionId=button.dataset.sessionId,action=button.dataset.learnerScheduleAction;
+      button.disabled=true;
+      try{
+        const response=await fetch("/api/learner/class-sessions/"+encodeURIComponent(sessionId),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action})});
+        const data=await response.json();
+        if(!response.ok){showError(data.error||"Unable to update the proposed time.");button.disabled=false;return;}
+        showError(data.message||"Your response has been saved.");await loadRoom();
+      }catch(error){showError(error.message||"Unable to update the proposed time.");button.disabled=false;}
+    }));
     const nextForm=document.getElementById("nextLessonForm");
     const nextChoice=root.querySelector(".next-class-choice");
     const laterNote=document.getElementById("nextLessonLaterNote");
