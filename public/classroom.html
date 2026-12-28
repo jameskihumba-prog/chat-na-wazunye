@@ -652,7 +652,7 @@ body>#learnerAfterClass #learnerRatingPanel{
 .next-class-choice-actions,.next-class-form-actions{display:flex;gap:8px;flex-wrap:wrap}
 .next-class-choice-actions button,.next-class-form-actions button{flex:1 1 140px;min-height:40px;padding:9px 12px;border:0;border-radius:10px;background:#087b50;color:#fff;font-weight:750}
 .next-class-choice-actions .add-later-button,.next-class-form-actions .add-later-button{background:#edf3ef;color:#315a45;border:1px solid #d6e4db}
-#nextLessonForm[hidden],.next-class-choice[hidden]{display:none!important}
+#nextLessonForm[hidden],#teacherNextLessonForm[hidden],.next-class-choice[hidden]{display:none!important}
 .next-class-choice #nextLessonLaterNote{margin:9px 0 0;color:#547060;font-size:12px}
 @media(max-width:480px){.next-class-choice-actions,.next-class-form-actions{gap:6px}.next-class-choice-actions button,.next-class-form-actions button{min-height:38px;font-size:12px}}
 
@@ -776,7 +776,7 @@ body>#learnerAfterClass #learnerRatingPanel{
     const complete=introIndex>=introLessons.length;
     if(nextIntroButton){
       nextIntroButton.hidden=complete||activeIntroPrompt||!document.getElementById("classTimer").hidden;
-      nextIntroButton.textContent=complete?"Introduction complete":"Set Next Class";
+      nextIntroButton.textContent=complete?"Introduction complete":"Next Practice";
     }
     if(translationInput){
       translationInput.classList.toggle("active",activeIntroPrompt);
@@ -1347,7 +1347,7 @@ body>#learnerAfterClass #learnerRatingPanel{
     if(polling||!requestId||document.visibilityState==="hidden")return;
     // Do not replace the scheduling form while a native date/time picker is open.
     const focusedScheduleField=document.activeElement;
-    if(focusedScheduleField&&(focusedScheduleField.closest("#firstScheduleForm")||focusedScheduleField.classList.contains("message-edit-input")))return;
+    if(focusedScheduleField&&(focusedScheduleField.closest("#firstScheduleForm")||focusedScheduleField.closest(".schedule-card")||focusedScheduleField.classList.contains("message-edit-input")))return;
     polling=true;
     try{
       const response=initialResponse||await fetch("/api/classrooms/"+encodeURIComponent(requestId),{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
