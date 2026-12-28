@@ -331,22 +331,28 @@ app.get("/admin.html", (req, res, next) => {
 
 // Privacy-conscious first-party analytics. Uses a random, HttpOnly visitor ID;
 // it does not store IP addresses, names, email addresses, or payment information.
-const analyticsSchemaReady = pool.query(
-  "ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS class_timer_started_at TIMESTAMPTZ; " +
-  "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
-  "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
-  "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
-  "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
-  "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
-  "CREATE TABLE IF NOT EXISTS website_hourly_user_activity (hour_start TIMESTAMP NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK (role IN ('tutor','learner')), last_activity TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(hour_start,user_id)); " +
-  "CREATE INDEX IF NOT EXISTS website_hourly_user_activity_hour_idx ON website_hourly_user_activity(hour_start);" +
-  "CREATE TABLE IF NOT EXISTS payment_method_clicks (id BIGSERIAL PRIMARY KEY, method TEXT NOT NULL, clicked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
-  "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC); " +
-  "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
-).then(() => true).catch(err => {
-  console.error("Website analytics schema setup:", err.message);
-  return false;
-});
+let analyticsSchemaReady;
+function ensureAnalyticsSchema() {
+  if (!analyticsSchemaReady) {
+    analyticsSchemaReady = pool.query(
+      "ALTER TABLE tutor_lesson_requests ADD COLUMN IF NOT EXISTS class_timer_started_at TIMESTAMPTZ; " +
+      "CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, visitor_id TEXT, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+      "ALTER TABLE website_page_views ADD COLUMN IF NOT EXISTS visitor_id TEXT; " +
+      "CREATE INDEX IF NOT EXISTS website_page_views_viewed_at_idx ON website_page_views(viewed_at DESC); " +
+      "CREATE INDEX IF NOT EXISTS website_page_views_visitor_id_idx ON website_page_views(visitor_id); " +
+      "CREATE TABLE IF NOT EXISTS website_visitors (visitor_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), visit_count INTEGER NOT NULL DEFAULT 1); " +
+      "CREATE TABLE IF NOT EXISTS website_hourly_user_activity (hour_start TIMESTAMP NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK (role IN ('tutor','learner')), last_activity TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(hour_start,user_id)); " +
+      "CREATE INDEX IF NOT EXISTS website_hourly_user_activity_hour_idx ON website_hourly_user_activity(hour_start);" +
+      "CREATE TABLE IF NOT EXISTS payment_method_clicks (id BIGSERIAL PRIMARY KEY, method TEXT NOT NULL, clicked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); " +
+      "CREATE INDEX IF NOT EXISTS payment_method_clicks_clicked_at_idx ON payment_method_clicks(clicked_at DESC); " +
+      "CREATE INDEX IF NOT EXISTS website_visitors_last_seen_idx ON website_visitors(last_seen DESC)"
+    ).then(() => true).catch(err => {
+      console.error("Website analytics schema setup:", err.message);
+      return false;
+    });
+  }
+  return analyticsSchemaReady;
+}
 
 app.use(async (req, res, next) => {
   const pathName = String(req.path || "");
@@ -354,7 +360,7 @@ app.use(async (req, res, next) => {
       (pathName.includes(".") && !/\.html$/i.test(pathName)) ||
       ["/favicon.ico", "/robots.txt"].includes(pathName)) return next();
   try {
-    if (!await analyticsSchemaReady) return next();
+    if (!await ensureAnalyticsSchema()) return next();
     const cookieHeader = String(req.headers.cookie || "");
     const match = cookieHeader.match(/(?:^|;\s*)te_vid=([^;]+)/);
     let visitorId = "";
