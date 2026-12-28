@@ -25,21 +25,6 @@
       }
       if (!data || !data.user) return;
 
-      // Only a server-confirmed tutor account receives the mentorship shortcut.
-      const accountRole = String(
-        data.user.role || data.user.account_type || data.user.user_type ||
-        data.user.accountType || data.user.userRole || data.user.type || ""
-      ).trim().toLowerCase().replace(/\s+/g, "");
-      if (["tutor", "teacher", "tutors", "teachers"].includes(accountRole) &&
-          !document.querySelector("script[data-te-mentorship]") &&
-          !document.getElementById("teMentorFab")) {
-        const mentorshipScript = document.createElement("script");
-        mentorshipScript.src = "/mentorship.js?v=20261228-2";
-        mentorshipScript.defer = true;
-        mentorshipScript.dataset.teMentorship = "1";
-        document.head.appendChild(mentorshipScript);
-      }
-
       const displayName = String(data.user.full_name || "").trim();
       if (!displayName || document.getElementById("te-userbar")) return;
 
@@ -116,6 +101,42 @@
     } catch (error) {
       console.error("Unable to display signed-in account name:", error);
     }
+  }
+
+  // Mentorship runs independently of the Support widget and userbar rendering.
+  async function loadTutorMentorship() {
+    if (document.getElementById("teMentorFab") || document.querySelector("script[data-te-mentorship]")) return;
+    for (const delay of [0, 600, 1400]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      try {
+        const response = await fetch("/api/me", {
+          method: "GET", credentials: "same-origin", cache: "no-store",
+          headers: { "Accept": "application/json" }
+        });
+        if (!response.ok) continue;
+        const data = await response.json();
+        if (!data || !data.loggedIn || !data.user) continue;
+        const role = String(data.user.role || data.user.account_type || data.user.user_type ||
+          data.user.accountType || data.user.userRole || data.user.type || "")
+          .trim().toLowerCase().replace(/\\s+/g, "");
+        if (!["tutor", "teacher", "tutors", "teachers"].includes(role)) return;
+        if (document.getElementById("teMentorFab") || document.querySelector("script[data-te-mentorship]")) return;
+        const script = document.createElement("script");
+        script.src = "/mentorship.js?v=20261228-independent";
+        script.dataset.teMentorship = "1";
+        script.onerror = () => { delete script.dataset.teMentorship; script.remove(); };
+        document.head.appendChild(script);
+        return;
+      } catch (error) {
+        console.warn("Mentorship access check retry:", error);
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadTutorMentorship, { once: true });
+  } else {
+    loadTutorMentorship();
   }
 
   if (document.readyState === "loading") {
