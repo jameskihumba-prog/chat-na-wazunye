@@ -1,5 +1,7 @@
 import { handleAsNodeRequest } from "cloudflare:node";
 import express from "express";
+import bcrypt from "bcryptjs";
+void bcrypt;
 
 const app = express();
 app.get("/", (_request, response) => response.status(200).send("Teach & Earn Worker smoke test OK"));
