@@ -7,6 +7,8 @@ if (!env.HYPERDRIVE?.connectionString) {
   throw new Error("Missing HYPERDRIVE binding. Add the teach-and-earn-neon Hyperdrive binding.");
 }
 process.env.DATABASE_URL = env.HYPERDRIVE.connectionString;
+// Pass Cloudflare static assets to Express for protected HTML responses.
+globalThis.__TEACH_EARN_ASSETS = env.ASSETS;
 process.env.CLOUDFLARE_WORKER = "1";
 process.env.PORT = "3000";
 
