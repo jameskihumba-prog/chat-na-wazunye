@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "teach-and-earn-cloudflare",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-27",
+  "workers_dev": true,
+  "keep_vars": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "69b84793630f4790aa0846ff2a5e5b62"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
