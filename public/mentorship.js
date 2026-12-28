@@ -18,7 +18,7 @@ const style=document.createElement("style");style.textContent=\`
 @media(max-width:600px){.teMentorGrid{grid-template-columns:1fr}#teMentorFab{right:138px;bottom:14px;z-index:10000;padding:13px 15px;min-height:48px;font-size:14px;border:2px solid #fff;box-shadow:0 5px 0 #e7b64b,0 8px 22px #09251999}}
 \`;document.head.append(style);
 const fab=document.createElement("button");fab.id="teMentorFab";fab.type="button";fab.textContent="🤝 Mentorship";document.body.append(fab);
-fetch("/api/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.loggedIn||!["tutor","teacher"].includes(String(d.user?.role||"").toLowerCase()))fab.hidden=true;}).catch(()=>{fab.hidden=true;});
+// This file is injected only after userbar.js confirms a signed-in tutor account. Keep the floating shortcut visible without a second authentication request.
 const overlay=document.createElement("div");overlay.id="teMentorOverlay";overlay.innerHTML='<section id="teMentorPanel"><div class="teMentorTop"><h2>🤝 Mentorship Centre</h2><button type="button" class="light" id="teMentorClose">Close ✕</button></div><div id="teMentorContent">Loading…</div></section>';document.body.append(overlay);
 const $=s=>overlay.querySelector(s),api=async(path,opt={})=>{const r=await fetch("/api/mentorship"+path,{credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(opt.headers||{})},...opt});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Something went wrong.");return d;};
 let requests=[],current=null;
