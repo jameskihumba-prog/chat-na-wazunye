@@ -1682,24 +1682,22 @@ body>#learnerAfterClass #learnerRatingPanel{
     event.preventDefault();
     const message=input.value.trim();
     const replyContext=selectedReply?("↪ Reply to "+selectedReply.name+": "+selectedReply.text+"\n\n"):"";
-    const messageToSend=replyContext+message;
     const translation=translationInput&&currentUserRole==="tutor"?translationInput.value.trim():"";
     if(!message)return;
     if(currentUserRole==="tutor"&&activeIntroPrompt&&!translation){showError("Please translate the scripted prompt into "+classLanguageLabel()+" before sending both.");translationInput.focus();return;}
-    sendButton.disabled=true;sendButton.textContent=translation?"Sending both…":"Sending…";showError("");
+    // Keep the English sentence and its translation together in one chat message/bubble.
+    const messageToSend=replyContext+message+(translation?"\\n\\n🌐 "+classLanguageLabel()+": "+translation:"");
+    sendButton.disabled=true;sendButton.textContent=translation?"Sending…":"Sending…";showError("");
     try{
       const sendOne=async text=>{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:text})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to send message.");};
       await sendOne(messageToSend);
-      if(currentUserRole==="tutor"&&translationInput&&translation){
-        await sendOne("🌐 "+classLanguageLabel()+": "+translation);
-      }
       if(currentUserRole==="tutor"&&activeIntroPrompt){
         if(introIndex<introLessons.length){introIndex++;localStorage.setItem("teachEarnIntroStep:"+requestId,String(introIndex));}
         activeIntroPrompt=false;
       }
       input.value="";if(translationInput)translationInput.value="";renderIntroPrompt();clearMessageReply();
       await loadRoom();
-    }catch(error){showError(error.message||"Unable to send message. If only one language appeared, send the missing translation separately.");}
+    }catch(error){showError(error.message||"Unable to send the message.");}
     finally{sendButton.textContent=currentUserRole==="tutor"?"Send":"Send";if(!input.disabled)sendButton.disabled=false;if(!input.disabled)input.focus();}
   });
   async function start(){
