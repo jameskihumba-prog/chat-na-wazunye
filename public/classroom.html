@@ -773,6 +773,12 @@ body>#learnerAfterClass #learnerRatingPanel{
   let translationInput=null;
   let activeIntroPrompt=false;
   let nextIntroButton=null;
+  let currentClassLanguage="Kiswahili";
+  function classLanguageLabel(){
+    const value=String(currentClassLanguage||"").trim();
+    if(!value)return "the class language";
+    return value.charAt(0).toUpperCase()+value.slice(1);
+  }
   let teacherPlusActive=false;
   function renderIntroPrompt(){
     if(currentUserRole!=="tutor")return;
@@ -784,7 +790,8 @@ body>#learnerAfterClass #learnerRatingPanel{
     if(translationInput){
       translationInput.classList.toggle("active",activeIntroPrompt);
       translationInput.required=activeIntroPrompt;
-      translationInput.placeholder="Teacher: translate this English message into Kiswahili…";
+      translationInput.placeholder="Translate to "+classLanguageLabel()+"…";
+      translationInput.setAttribute("aria-label","Translation to "+classLanguageLabel());
     }
   }
 
@@ -1375,6 +1382,8 @@ body>#learnerAfterClass #learnerRatingPanel{
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to open this classroom.");
       const room=data.classroom||{};
+      currentClassLanguage=String(room.language||"Kiswahili").trim()||"Kiswahili";
+      if(translationInput){translationInput.placeholder="Translate to "+classLanguageLabel()+"…";translationInput.setAttribute("aria-label","Translation to "+classLanguageLabel());}
       const classroomMessages=Array.isArray(data.messages)?data.messages:[];
       const waitingForLearnerReply=currentUserRole==="tutor"&&classroomMessages.some(item=>Number(item.sender_id)===Number(currentUserId))&&!classroomMessages.some(item=>Number(item.sender_id)!==Number(currentUserId));
       teacherPlusActive=room.teacher_plus_active===true;
@@ -1645,13 +1654,13 @@ body>#learnerAfterClass #learnerRatingPanel{
     const messageToSend=replyContext+message;
     const translation=translationInput&&currentUserRole==="tutor"?translationInput.value.trim():"";
     if(!message)return;
-    if(currentUserRole==="tutor"&&activeIntroPrompt&&!translation){showError("Please translate the English message into Kiswahili before sending both.");translationInput.focus();return;}
+    if(currentUserRole==="tutor"&&activeIntroPrompt&&!translation){showError("Please translate the message into "+classLanguageLabel()+" before sending both.");translationInput.focus();return;}
     sendButton.disabled=true;sendButton.textContent="Sending both…";showError("");
     try{
       const sendOne=async text=>{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:text})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to send message.");};
       if(currentUserRole==="tutor"&&activeIntroPrompt&&translationInput){
-        await sendOne("🇬🇧 English: "+messageToSend);
-        await sendOne("🇰🇪 Kiswahili: "+translation);
+        await sendOne(messageToSend);
+        await sendOne("🌐 "+classLanguageLabel()+": "+translation);
         if(introIndex<introLessons.length){introIndex++;localStorage.setItem("teachEarnIntroStep:"+requestId,String(introIndex));}
         activeIntroPrompt=false;input.value="";translationInput.value="";renderIntroPrompt();clearMessageReply();
       } else {await sendOne(messageToSend);input.value="";clearMessageReply();}
@@ -1682,7 +1691,7 @@ body>#learnerAfterClass #learnerRatingPanel{
       if(currentUserRole==="tutor"){
         const savedStep=Number(localStorage.getItem("teachEarnIntroStep:"+requestId));
         if(Number.isInteger(savedStep)&&savedStep>=0&&savedStep<=introLessons.length)introIndex=savedStep;
-        translationInput=document.createElement("textarea");translationInput.id="translationInput";translationInput.maxLength=3000;translationInput.setAttribute("aria-label","Kiswahili translation");translationInput.placeholder="Teacher: translate this English message into Kiswahili…";
+        translationInput=document.createElement("textarea");translationInput.id="translationInput";translationInput.maxLength=3000;translationInput.setAttribute("aria-label","Translation to "+classLanguageLabel());translationInput.placeholder="Translate to "+classLanguageLabel()+"…";
         document.getElementById("messageForm").insertBefore(translationInput,sendButton);document.getElementById("messageForm").classList.add("teacher-translation");sendButton.textContent="Send";
         const lessonControls=document.createElement("div");lessonControls.className="lesson-controls";
         nextIntroButton=document.createElement("button");nextIntroButton.type="button";nextIntroButton.className="next-lesson-button";nextIntroButton.textContent="Set Next Class";nextIntroButton.hidden=true;
