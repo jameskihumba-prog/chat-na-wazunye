@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "teach-and-earn-cloudflare",
   "main": "worker.js",
-  "compatibility_date": "2026-12-29",
+  "compatibility_date": "2026-12-27",
   "workers_dev": true,
   "keep_vars": true,
   "assets": {
