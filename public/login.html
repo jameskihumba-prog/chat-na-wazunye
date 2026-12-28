@@ -404,8 +404,8 @@ form.addEventListener("submit", async function(event) {
     message.style.color = "#087b50";
     message.textContent = "Login successful! Redirecting...";
 
-    // Teachers should always land on their teacher dashboard after login.
-    // Do not let an old "next" URL send a teacher to the welcome page.
+    // Tutors should always land on their tutor dashboard after login.
+    // Do not let an old "next" URL send a tutor to the welcome page.
     if (String(result.user && result.user.role || "").toLowerCase() === "tutor") {
       window.location.assign("/dashboard.html");
       return;
@@ -441,7 +441,7 @@ if (safeNext && !["/login.html", "/register.html", "/admin-login.html"].includes
   return;
 }
 
-// Learners and other non-teacher users keep the normal dashboard flow.
+// Learners and other non-tutor users keep the normal dashboard flow.
 window.location.assign("/dashboard.html");
 
   } catch (error) {
