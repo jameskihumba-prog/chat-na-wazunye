@@ -978,6 +978,33 @@ router.patch("/withdrawals/:id/review", async (req,res) => {
   finally{client.release();}
 });
 
+// Owner-only backend activity feed. Only event metadata is retained; request bodies are never logged.
+router.get("/activity", async (req,res)=>{
+  try {
+    const group=String(req.query.group||"").trim().slice(0,60);
+    const search=String(req.query.search||"").trim().slice(0,120);
+    const limit=Math.min(250,Math.max(20,Number(req.query.limit)||100));
+    const values=[];let where="";
+    if(group){values.push(group);where+=" AND event_group=$"+values.length;}
+    if(search){values.push("%"+search+"%");where+=" AND (actor_name ILIKE $"+values.length+" OR COALESCE(actor_email,'') ILIKE $"+values.length+" OR route ILIKE $"+values.length+")";}
+    values.push(limit);
+    const [events,counts]=await Promise.all([
+      pool.query("SELECT id,actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,is_read,created_at FROM admin_activity_events WHERE TRUE"+where+" ORDER BY created_at DESC LIMIT $"+values.length,values),
+      pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE is_read=FALSE)::int AS unread FROM admin_activity_events")
+    ]);
+    res.set("Cache-Control","no-store");res.json({events:events.rows,counts:counts.rows[0]});
+  }catch(error){console.error("Admin activity feed:",error.message);res.status(500).json({error:"Unable to load website activity."});}
+});
+router.patch("/activity/:id/read",async(req,res)=>{
+  const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:"Invalid activity event."});
+  try{const result=await pool.query("UPDATE admin_activity_events SET is_read=TRUE WHERE id=$1 RETURNING id",[id]);if(!result.rowCount)return res.status(404).json({error:"Activity event not found."});return res.json({success:true});}
+  catch(error){console.error("Mark activity read:",error.message);return res.status(500).json({error:"Unable to update activity."});}
+});
+router.post("/activity/mark-read",async(req,res)=>{
+  try{await pool.query("UPDATE admin_activity_events SET is_read=TRUE WHERE is_read=FALSE");return res.json({success:true});}
+  catch(error){console.error("Mark all activity read:",error.message);return res.status(500).json({error:"Unable to update activity."});}
+});
+
 module.exports = router;
 module.exports.requireAdmin = requireAdmin;
 module.exports.requireOwner = requireOwner;
