@@ -79,24 +79,24 @@ header {
   cursor: pointer;
 }
 
-.header-actions #teacherAccountLink {
+.header-actions #tutorAccountLink {
   background: linear-gradient(135deg, #f3ca70, #e7b64b);
   color: #243c2d;
   box-shadow: 0 3px 9px rgba(231, 182, 75, .22);
 }
 
-.header-actions #teacherAccountLink:hover {
+.header-actions #tutorAccountLink:hover {
   background: linear-gradient(135deg, #f7d98e, #e7b64b);
   transform: translateY(-1px);
 }
 
-.header-actions #teacherMarketplaceLink {
+.header-actions #tutorMarketplaceLink {
   background: linear-gradient(135deg, #0b9662, #05613f);
   color: #fff;
   box-shadow: 0 3px 9px rgba(5, 97, 63, .2);
 }
 
-.header-actions #teacherMarketplaceLink:hover {
+.header-actions #tutorMarketplaceLink:hover {
   background: linear-gradient(135deg, #087b50, #034d33);
   transform: translateY(-1px);
 }
@@ -775,14 +775,14 @@ th {
 }
 
 /* NARROW LEARNER LESSON REQUESTS PANEL */
-#teacherRequestsPanel{
+#tutorRequestsPanel{
   width:min(100%,520px);
   margin-left:auto;
   margin-right:auto;
   border:1px solid #d8ebdf;
   border-top:3px solid var(--green);
 }
-#teacherRequestsPanel .teacher-requests-title{
+#tutorRequestsPanel .tutor-requests-title{
   width:max-content;
   max-width:100%;
   margin:0 0 12px;
@@ -794,8 +794,8 @@ th {
   line-height:1.3;
 }
 @media(max-width:520px){
-  #teacherRequestsPanel{width:min(100%,520px);padding:13px}
-  #teacherRequestsPanel .teacher-requests-title{font-size:15px}
+  #tutorRequestsPanel{width:min(100%,520px);padding:13px}
+  #tutorRequestsPanel .tutor-requests-title{font-size:15px}
 }
 
 /* TEACHER REQUEST DETAILS POPUPS */
@@ -831,20 +831,20 @@ th {
 .request-detail small{display:block;color:var(--muted);font-size:10px;font-weight:700;margin-bottom:3px}
 .request-detail p{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
 
-.teacher-arrangements{margin-top:13px;padding:14px;border:1px solid #dcebe1;border-radius:12px;background:linear-gradient(145deg,#fff 0%,#f5fbf7 100%)}
-.teacher-arrangements h3{font-size:15px;color:var(--dark);margin-bottom:4px}
-.teacher-arrangements-intro{font-size:11px;color:var(--muted);margin-bottom:12px}
-.teacher-arrangement-field{padding:11px 0;border-top:1px solid #dcebe1}
-.teacher-arrangement-field:first-of-type{border-top:0}
-.teacher-arrangement-label{display:block;font-size:12px;font-weight:800;color:var(--dark);margin-bottom:8px}
-.teacher-arrangement-tabs{display:flex;flex-wrap:wrap;gap:7px}
-.teacher-arrangement-tab{border:1px solid #d7e5dc;border-radius:999px;background:#f7fbf8;color:var(--text);padding:8px 11px;font-size:11px;font-weight:750;cursor:pointer;min-height:35px}.teacher-arrangement-tab[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#fff;box-shadow:0 2px 7px #087b5026}
-.teacher-arrangement-actions{border-top:1px solid #dcebe1;padding-top:12px;margin-top:3px}
-.teacher-arrangement-submit{width:100%;border:0;border-radius:9px;background:var(--green);color:#fff;padding:11px 14px;font-size:12px;font-weight:850;cursor:pointer}
-.teacher-arrangement-submit:disabled{opacity:.6;cursor:wait}
-.teacher-arrangement-status{font-size:11px;margin-top:8px;color:var(--green)}
-.teacher-arrangement-status.error{color:#9b2c2c}
-@media(max-width:520px){.teacher-arrangements{padding:12px}.teacher-arrangement-tab{flex:0 0 auto;max-width:100%;white-space:normal;text-align:center}}
+.tutor-arrangements{margin-top:13px;padding:14px;border:1px solid #dcebe1;border-radius:12px;background:linear-gradient(145deg,#fff 0%,#f5fbf7 100%)}
+.tutor-arrangements h3{font-size:15px;color:var(--dark);margin-bottom:4px}
+.tutor-arrangements-intro{font-size:11px;color:var(--muted);margin-bottom:12px}
+.tutor-arrangement-field{padding:11px 0;border-top:1px solid #dcebe1}
+.tutor-arrangement-field:first-of-type{border-top:0}
+.tutor-arrangement-label{display:block;font-size:12px;font-weight:800;color:var(--dark);margin-bottom:8px}
+.tutor-arrangement-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.tutor-arrangement-tab{border:1px solid #d7e5dc;border-radius:999px;background:#f7fbf8;color:var(--text);padding:8px 11px;font-size:11px;font-weight:750;cursor:pointer;min-height:35px}.tutor-arrangement-tab[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#fff;box-shadow:0 2px 7px #087b5026}
+.tutor-arrangement-actions{border-top:1px solid #dcebe1;padding-top:12px;margin-top:3px}
+.tutor-arrangement-submit{width:100%;border:0;border-radius:9px;background:var(--green);color:#fff;padding:11px 14px;font-size:12px;font-weight:850;cursor:pointer}
+.tutor-arrangement-submit:disabled{opacity:.6;cursor:wait}
+.tutor-arrangement-status{font-size:11px;margin-top:8px;color:var(--green)}
+.tutor-arrangement-status.error{color:#9b2c2c}
+@media(max-width:520px){.tutor-arrangements{padding:12px}.tutor-arrangement-tab{flex:0 0 auto;max-width:100%;white-space:normal;text-align:center}}
 
 .request-modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 .request-confirm-actions{display:flex;gap:9px;margin-top:16px}
@@ -906,18 +906,18 @@ th {
 }
 .request-modal .request-detail small{margin:2px 0 0;font-size:10px}
 .request-modal .request-detail p{font-size:12px;line-height:1.4}
-.teacher-arrangements{
+.tutor-arrangements{
   margin-top:10px;
   padding:11px;
   border-color:#d5e7dc;
   background:#fbfefc;
 }
-.teacher-arrangements h3{font-size:14px;margin-bottom:2px}
-.teacher-arrangements-intro{font-size:10px;margin-bottom:7px;line-height:1.4}
-.teacher-arrangement-field{padding:8px 0}
-.teacher-arrangement-label{font-size:11px;margin-bottom:6px}
-.teacher-arrangement-tabs{gap:6px}
-.teacher-arrangement-tab{
+.tutor-arrangements h3{font-size:14px;margin-bottom:2px}
+.tutor-arrangements-intro{font-size:10px;margin-bottom:7px;line-height:1.4}
+.tutor-arrangement-field{padding:8px 0}
+.tutor-arrangement-label{font-size:11px;margin-bottom:6px}
+.tutor-arrangement-tabs{gap:6px}
+.tutor-arrangement-tab{
   min-height:32px;
   padding:7px 10px;
   border-radius:8px;
@@ -925,16 +925,16 @@ th {
   line-height:1.25;
   transition:background .15s ease,border-color .15s ease,transform .15s ease;
 }
-.teacher-arrangement-tab:focus-visible,
-.teacher-arrangement-submit:focus-visible,
+.tutor-arrangement-tab:focus-visible,
+.tutor-arrangement-submit:focus-visible,
 .request-modal button:focus-visible{
   outline:3px solid #087b5040;
   outline-offset:2px;
 }
-.teacher-arrangement-tab:hover{border-color:var(--green)}
-.teacher-arrangement-actions{padding-top:9px;margin-top:2px}
-.teacher-arrangement-submit{padding:10px 12px;font-size:11px}
-.teacher-arrangement-status{font-size:10px;line-height:1.4}
+.tutor-arrangement-tab:hover{border-color:var(--green)}
+.tutor-arrangement-actions{padding-top:9px;margin-top:2px}
+.tutor-arrangement-submit{padding:10px 12px;font-size:11px}
+.tutor-arrangement-status{font-size:10px;line-height:1.4}
 .request-modal-actions{margin-top:9px}
 .learner-request-card{padding:10px 11px;border-color:#dcebe1;background:#fff}
 .learner-request-card h3{font-size:13px}
@@ -944,14 +944,14 @@ th {
   .request-modal{width:100%;max-height:88vh;padding:12px;border-radius:14px 14px 10px 10px}
   .request-modal .request-detail{grid-template-columns:1fr;gap:2px;padding:7px 8px}
   .request-modal .request-detail small{margin:0}
-  .teacher-arrangements{padding:10px}
-  .teacher-arrangement-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .teacher-arrangement-tab{width:100%;min-height:34px}
-  .teacher-arrangement-tab:last-child:nth-child(odd){grid-column:1/-1}
+  .tutor-arrangements{padding:10px}
+  .tutor-arrangement-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tutor-arrangement-tab{width:100%;min-height:34px}
+  .tutor-arrangement-tab:last-child:nth-child(odd){grid-column:1/-1}
   .request-modal-actions .button{flex:1}
 }
 @media(prefers-reduced-motion:reduce){
-  .teacher-arrangement-tab{transition:none}
+  .tutor-arrangement-tab{transition:none}
 }
 
 /* FOOTER */
@@ -1324,11 +1324,11 @@ footer {
 
 
 /* COLOURFUL, COMPACT TEACHER DASHBOARD */
-#teacherDashboard { color:#18372b; }
-body:has(#teacherDashboard:not([hidden])) {
+#tutorDashboard { color:#18372b; }
+body:has(#tutorDashboard:not([hidden])) {
   background:linear-gradient(145deg,#f2f8ff 0%,#f4fbf6 48%,#fff8ed 100%);
 }
-#teacherDashboard .panel {
+#tutorDashboard .panel {
   padding:13px;
   margin-bottom:10px;
   border:1px solid #e1eaf3;
@@ -1336,110 +1336,110 @@ body:has(#teacherDashboard:not([hidden])) {
   border-radius:13px;
   box-shadow:0 4px 13px rgba(38,73,112,.07);
 }
-#teacherDashboard .instant-payment-policy {
+#tutorDashboard .instant-payment-policy {
   display:flex;align-items:flex-start;gap:12px;
   border:1px solid #b9e7ce;border-top:3px solid #12a66a;
   background:linear-gradient(135deg,#effff5 0%,#fffdf4 100%);
   padding:14px;margin-bottom:10px;border-radius:13px;
   box-shadow:0 5px 16px rgba(8,123,80,.08);
 }
-#teacherDashboard .instant-payment-policy-icon {
+#tutorDashboard .instant-payment-policy-icon {
   display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;
   border-radius:12px;background:#087b50;color:#fff;font-size:21px;
 }
-#teacherDashboard .instant-payment-policy h2 {
+#tutorDashboard .instant-payment-policy h2 {
   color:#075b3b;font-size:16px;margin:0 0 5px;
 }
-#teacherDashboard .instant-payment-policy p {
+#tutorDashboard .instant-payment-policy p {
   color:#254c39;font-size:12px;line-height:1.5;margin:0 0 5px;
 }
-#teacherDashboard .instant-payment-policy .muted {
+#tutorDashboard .instant-payment-policy .muted {
   color:#64776c;font-size:10px;margin:0;
 }
 @media(max-width:480px){
-  #teacherDashboard .instant-payment-policy{gap:9px;padding:11px}
-  #teacherDashboard .instant-payment-policy-icon{width:32px;height:32px;flex-basis:32px;font-size:18px}
+  #tutorDashboard .instant-payment-policy{gap:9px;padding:11px}
+  #tutorDashboard .instant-payment-policy-icon{width:32px;height:32px;flex-basis:32px;font-size:18px}
 }
-#teacherDashboard #teacherRequestsPanel {
+#tutorDashboard #tutorRequestsPanel {
   border-top-color:#16a085;
   background:linear-gradient(145deg,#fff 0%,#f0fbf7 100%);
 }
-#teacherDashboard .membership-panel {
+#tutorDashboard .membership-panel {
   border-top-color:#e7b64b;
   background:linear-gradient(145deg,#fff 0%,#fffaf0 100%);
 }
-#teacherDashboard .reward-panel {
+#tutorDashboard .reward-panel {
   border-top-color:#9b78dc;
   background:linear-gradient(145deg,#fff 0%,#f8f4ff 100%);
 }
-#teacherDashboard .panel h2,
-#teacherDashboard .section-title { font-size:15px; margin-bottom:7px; }
-#teacherDashboard .muted { font-size:11px; line-height:1.4; }
-#teacherDashboard .membership-grid { gap:7px; }
-#teacherDashboard .membership-item {
+#tutorDashboard .panel h2,
+#tutorDashboard .section-title { font-size:15px; margin-bottom:7px; }
+#tutorDashboard .muted { font-size:11px; line-height:1.4; }
+#tutorDashboard .membership-grid { gap:7px; }
+#tutorDashboard .membership-item {
   padding:9px;
   border-radius:10px;
   border-color:#dce9f1;
   background:linear-gradient(145deg,#fff,#f2f8ff);
 }
-#teacherDashboard .membership-item:nth-child(2) { background:linear-gradient(145deg,#fff,#f2f0ff); border-color:#e4dcfa; }
-#teacherDashboard .membership-item:nth-child(3) { background:linear-gradient(145deg,#fff,#effaf5); border-color:#d7eee2; }
-#teacherDashboard .membership-item:nth-child(4) { background:linear-gradient(145deg,#fff,#fff7e9); border-color:#f1e4c9; }
-#teacherDashboard .membership-item small { font-size:9px; }
-#teacherDashboard .membership-item strong { font-size:12px; }
-#teacherDashboard .membership-bottom { gap:8px; margin-top:8px; }
-#teacherDashboard .membership-bottom .notice { padding:8px 10px; font-size:10px; }
-#teacherDashboard .button { padding:7px 10px; font-size:11px; border-radius:8px; }
-#teacherDashboard .section-title { margin:12px 0 7px; }
-#teacherDashboard .wallet-grid { gap:7px; }
-#teacherDashboard .wallet-card {
+#tutorDashboard .membership-item:nth-child(2) { background:linear-gradient(145deg,#fff,#f2f0ff); border-color:#e4dcfa; }
+#tutorDashboard .membership-item:nth-child(3) { background:linear-gradient(145deg,#fff,#effaf5); border-color:#d7eee2; }
+#tutorDashboard .membership-item:nth-child(4) { background:linear-gradient(145deg,#fff,#fff7e9); border-color:#f1e4c9; }
+#tutorDashboard .membership-item small { font-size:9px; }
+#tutorDashboard .membership-item strong { font-size:12px; }
+#tutorDashboard .membership-bottom { gap:8px; margin-top:8px; }
+#tutorDashboard .membership-bottom .notice { padding:8px 10px; font-size:10px; }
+#tutorDashboard .button { padding:7px 10px; font-size:11px; border-radius:8px; }
+#tutorDashboard .section-title { margin:12px 0 7px; }
+#tutorDashboard .wallet-grid { gap:7px; }
+#tutorDashboard .wallet-card {
   padding:10px;
   border-radius:11px;
   border-color:#dce8f2;
   background:linear-gradient(145deg,#fff,#f1f7ff);
 }
-#teacherDashboard .wallet-card.available { background:linear-gradient(145deg,#e9fbf1,#d9f5e5); border-color:#bce6ce; }
-#teacherDashboard .wallet-card:nth-child(2) { background:linear-gradient(145deg,#f2efff,#fff); border-color:#ddd4f5; }
-#teacherDashboard .wallet-card:nth-child(3) { background:linear-gradient(145deg,#fff6e7,#fff); border-color:#f0dfbd; }
-#teacherDashboard .wallet-label { font-size:10px; }
-#teacherDashboard .wallet-value { font-size:18px; }
-#teacherDashboard .wallet-description { font-size:9px; line-height:1.35; }
-#teacherDashboard .reward-grid { gap:7px; }
-#teacherDashboard .reward-item {
+#tutorDashboard .wallet-card.available { background:linear-gradient(145deg,#e9fbf1,#d9f5e5); border-color:#bce6ce; }
+#tutorDashboard .wallet-card:nth-child(2) { background:linear-gradient(145deg,#f2efff,#fff); border-color:#ddd4f5; }
+#tutorDashboard .wallet-card:nth-child(3) { background:linear-gradient(145deg,#fff6e7,#fff); border-color:#f0dfbd; }
+#tutorDashboard .wallet-label { font-size:10px; }
+#tutorDashboard .wallet-value { font-size:18px; }
+#tutorDashboard .wallet-description { font-size:9px; line-height:1.35; }
+#tutorDashboard .reward-grid { gap:7px; }
+#tutorDashboard .reward-item {
   padding:9px;
   border-radius:10px;
   background:linear-gradient(145deg,#fff,#f2edff);
   border:1px solid #e4dcf7;
 }
-#teacherDashboard .reward-item:nth-child(2) { background:linear-gradient(145deg,#fff,#fff4e7); border-color:#f1dfc4; }
-#teacherDashboard .reward-item small { font-size:9px; }
-#teacherDashboard .reward-value { font-size:15px; }
-#teacherDashboard .notice { padding:8px 10px; margin-bottom:8px; font-size:10px; }
-#teacherDashboard .empty { padding:12px; font-size:11px; border-radius:10px; }
-#teacherDashboard .marketplace-link {
+#tutorDashboard .reward-item:nth-child(2) { background:linear-gradient(145deg,#fff,#fff4e7); border-color:#f1dfc4; }
+#tutorDashboard .reward-item small { font-size:9px; }
+#tutorDashboard .reward-value { font-size:15px; }
+#tutorDashboard .notice { padding:8px 10px; margin-bottom:8px; font-size:10px; }
+#tutorDashboard .empty { padding:12px; font-size:11px; border-radius:10px; }
+#tutorDashboard .marketplace-link {
   padding:11px 13px;
   margin:10px 0;
   border-radius:12px;
   background:linear-gradient(110deg,#087b50,#147db5 58%,#7654bd);
   box-shadow:0 5px 14px rgba(32,93,140,.16);
 }
-#teacherDashboard .marketplace-icon { font-size:23px; }
-#teacherDashboard .marketplace-title { font-size:13px; }
-#teacherDashboard .marketplace-description { font-size:10px; line-height:1.4; }
+#tutorDashboard .marketplace-icon { font-size:23px; }
+#tutorDashboard .marketplace-title { font-size:13px; }
+#tutorDashboard .marketplace-description { font-size:10px; line-height:1.4; }
 @media(max-width:520px) {
-  #teacherDashboard .panel { padding:10px; margin-bottom:8px; border-radius:11px; }
-  #teacherDashboard .panel h2,
-  #teacherDashboard .section-title { font-size:13px; margin-bottom:6px; }
-  #teacherDashboard .membership-grid { gap:6px; }
-  #teacherDashboard .membership-item { padding:7px; }
-  #teacherDashboard .membership-item small { font-size:8px; }
-  #teacherDashboard .membership-item strong { font-size:11px; }
-  #teacherDashboard .wallet-grid { gap:6px; }
-  #teacherDashboard .wallet-card { padding:8px; }
-  #teacherDashboard .wallet-value { font-size:16px; }
-  #teacherDashboard .wallet-description { font-size:8px; }
-  #teacherDashboard .membership-bottom .button { align-self:flex-start; }
-  #teacherDashboard .reward-item { padding:7px; }
+  #tutorDashboard .panel { padding:10px; margin-bottom:8px; border-radius:11px; }
+  #tutorDashboard .panel h2,
+  #tutorDashboard .section-title { font-size:13px; margin-bottom:6px; }
+  #tutorDashboard .membership-grid { gap:6px; }
+  #tutorDashboard .membership-item { padding:7px; }
+  #tutorDashboard .membership-item small { font-size:8px; }
+  #tutorDashboard .membership-item strong { font-size:11px; }
+  #tutorDashboard .wallet-grid { gap:6px; }
+  #tutorDashboard .wallet-card { padding:8px; }
+  #tutorDashboard .wallet-value { font-size:16px; }
+  #tutorDashboard .wallet-description { font-size:8px; }
+  #tutorDashboard .membership-bottom .button { align-self:flex-start; }
+  #tutorDashboard .reward-item { padding:7px; }
 }
 
 
@@ -1499,17 +1499,17 @@ body:has(#teacherDashboard:not([hidden])) {
 
 
 /* MOBILE FIX: keep learner names readable beside request actions */
-#teacherRequestsPanel .request-summary-person{
+#tutorRequestsPanel .request-summary-person{
   flex:1 1 100%;
   width:100%;
   min-width:0;
 }
-#teacherRequestsPanel .request-summary-copy{
+#tutorRequestsPanel .request-summary-copy{
   flex:1 1 auto;
   width:0;
   min-width:0;
 }
-#teacherRequestsPanel .request-summary-copy strong{
+#tutorRequestsPanel .request-summary-copy strong{
   display:block;
   max-width:100%;
   white-space:normal;
@@ -1517,24 +1517,24 @@ body:has(#teacherDashboard:not([hidden])) {
   word-break:normal;
 }
 @media(max-width:520px){
-  #teacherRequestsPanel .request-summary{
+  #tutorRequestsPanel .request-summary{
     display:flex;
     flex-direction:column;
     align-items:stretch;
     gap:10px;
     padding:12px;
   }
-  #teacherRequestsPanel .request-summary-person{
+  #tutorRequestsPanel .request-summary-person{
     flex:0 0 auto;
     align-items:center;
     gap:10px;
   }
-  #teacherRequestsPanel .request-summary-copy{
+  #tutorRequestsPanel .request-summary-copy{
     flex:1 1 0;
     width:auto;
     min-width:0;
   }
-  #teacherRequestsPanel .request-summary-actions{
+  #tutorRequestsPanel .request-summary-actions{
     display:flex;
     flex-direction:row;
     flex-wrap:wrap;
@@ -1543,14 +1543,14 @@ body:has(#teacherDashboard:not([hidden])) {
     gap:7px;
     width:100%;
   }
-  #teacherRequestsPanel .request-summary-actions .button,
-  #teacherRequestsPanel .request-summary-actions .teacher-arrangement-submit{
+  #tutorRequestsPanel .request-summary-actions .button,
+  #tutorRequestsPanel .request-summary-actions .tutor-arrangement-submit{
     width:auto;
     min-width:0;
     flex:0 1 auto;
     white-space:normal;
   }
-  #teacherRequestsPanel .request-summary-actions .teacher-arrangement-submit{
+  #tutorRequestsPanel .request-summary-actions .tutor-arrangement-submit{
     padding:9px 12px;
   }
 }
@@ -1564,9 +1564,9 @@ body:has(#teacherDashboard:not([hidden])) {
   <div class="brand">Teach <span>&</span> Earn</div>
 
   <div class="header-actions">
-    <a href="#accountCard" id="teacherAccountLink" hidden>Teacher Account</a>
-    <a href="/#teach-earn-marketplace" id="teacherMarketplaceLink" hidden>Find Learner</a>
-    <a href="/teacher-learning-hub.html" id="teacherLearningHubLink" hidden>Teacher Learning Hub</a>
+    <a href="#accountCard" id="tutorAccountLink" hidden>Tutor Account</a>
+    <a href="/#teach-earn-marketplace" id="tutorMarketplaceLink" hidden>Find Learner</a>
+    <a href="/tutor-learning-hub.html" id="tutorLearningHubLink" hidden>Tutor Learning Hub</a>
     <a href="/admin.html" id="backToAdminLink" hidden>↩ Back to Admin</a>
     <a href="/">Home</a>
     <button type="button" id="logoutButton">Log Out</button>
@@ -1585,7 +1585,7 @@ body:has(#teacherDashboard:not([hidden])) {
       <div class="account-avatar" id="accountAvatar" style="overflow:hidden"><span id="accountAvatarInitial">T</span><img id="accountAvatarPhoto" alt="Profile photo" hidden style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></div>
 
       <div class="account-details">
-        <h1>Hello, <span id="accountName">Teacher</span>!</h1>
+        <h1>Hello, <span id="accountName">Tutor</span>!</h1>
         <p id="accountRole">Teach & Earn Account</p>
 
         <div class="account-meta">
@@ -1751,7 +1751,7 @@ body:has(#teacherDashboard:not([hidden])) {
     <div class="learner-grid">
       <div class="learner-card">
         <h3>🔎 Find a Tutor</h3>
-        <p>Discover teachers who can help you learn a new language.</p>
+        <p>Discover tutors who can help you learn a new language.</p>
         <a href="/tutors.html" class="button">Browse Tutors</a>
       </div>
 
@@ -1787,13 +1787,13 @@ body:has(#teacherDashboard:not([hidden])) {
   </section>
 
   <!-- TEACHER DASHBOARD ONLY -->
-  <section id="teacherPendingApproval" class="panel" hidden style="max-width:620px;margin:24px auto;text-align:center;padding:30px 18px;border:1px solid #e7b64b;background:#fffaf0">
+  <section id="tutorPendingApproval" class="panel" hidden style="max-width:620px;margin:24px auto;text-align:center;padding:30px 18px;border:1px solid #e7b64b;background:#fffaf0">
     <h1 style="color:#94630d;font-size:26px;letter-spacing:1px">PENDING...</h1>
     <p style="margin-top:10px;font-weight:700;color:#604b24">Your account is awaiting administrator approval.</p>
     <p class="muted" style="margin-top:6px">Paid services are temporarily unavailable.</p>
   </section>
 
-  <section id="teacherDashboard" hidden>
+  <section id="tutorDashboard" hidden>
 
     <section class="panel instant-payment-policy" aria-labelledby="instantPaymentPolicyTitle">
       <div class="instant-payment-policy-icon" aria-hidden="true">⚡</div>
@@ -1804,10 +1804,10 @@ body:has(#teacherDashboard:not([hidden])) {
       </div>
     </section>
 
-    <section class="panel" id="teacherRequestsPanel">
-      <h2 class="teacher-requests-title">Learner Lesson Requests</h2>
+    <section class="panel" id="tutorRequestsPanel">
+      <h2 class="tutor-requests-title">Learner Lesson Requests</h2>
       <p class="muted">View, accept or decline lesson requests from learners.</p>
-      <div id="teacherRequestsList" class="empty">Loading learner requests...</div>
+      <div id="tutorRequestsList" class="empty">Loading learner requests...</div>
     </section>
 
     <!-- MEMBERSHIP -->
@@ -1928,7 +1928,7 @@ body:has(#teacherDashboard:not([hidden])) {
           Find Learners
         </span>
         <span class="marketplace-description">
-          Discover learners looking for language teachers and connect with people ready to learn.
+          Discover learners looking for language tutors and connect with people ready to learn.
         </span>
       </span>
 
@@ -2011,7 +2011,7 @@ body:has(#teacherDashboard:not([hidden])) {
     <div class="request-modal-head">
       <div>
         <h2 id="learnerRequestsTitle">📨 My Lesson Requests</h2>
-        <p class="muted">All requests you have sent to teachers and their latest status.</p>
+        <p class="muted">All requests you have sent to tutors and their latest status.</p>
       </div>
       <button class="request-modal-close" type="button" data-close-learner-requests aria-label="Close">×</button>
     </div>
@@ -2121,7 +2121,7 @@ function renderAccount(user, role) {
 
   setText("accountName", name);
 
-  // Login email is shown on learner profiles only, never on teacher profiles.
+  // Login email is shown on learner profiles only, never on tutor profiles.
   const emailDisplay = document.getElementById("accountEmail");
   emailDisplay.hidden = role !== "learner";
   emailDisplay.textContent = role === "learner" ? "Email: " + email : "";
@@ -2130,7 +2130,7 @@ function renderAccount(user, role) {
 
   setText(
     "accountRole",
-    role === "tutor" ? "Teacher Account" : "Learner Account"
+    role === "tutor" ? "Tutor Account" : "Learner Account"
   );
 
   // Keep the avatar's image and initials elements intact. Setting textContent
@@ -2377,11 +2377,11 @@ function showLearnerDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
   backToAdminLink.hidden = !(user?.admin_viewing === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
-  document.getElementById("teacherAccountLink").hidden = true;
-  document.getElementById("teacherMarketplaceLink").hidden = true;
-  document.getElementById("teacherLearningHubLink").hidden = true;
+  document.getElementById("tutorAccountLink").hidden = true;
+  document.getElementById("tutorMarketplaceLink").hidden = true;
+  document.getElementById("tutorLearningHubLink").hidden = true;
   document.getElementById("learnerDashboard").hidden = false;
-  document.getElementById("teacherDashboard").hidden = true;
+  document.getElementById("tutorDashboard").hidden = true;
   document.getElementById("profilePaymentSettings").hidden = true;
   document.getElementById("togglePaymentSettings").hidden = true;
 
@@ -2409,19 +2409,19 @@ if (adminReturnLink) {
     }
   });
 }
-function showTeacherDashboard(user) {
+function showTutorDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
   backToAdminLink.hidden = !(user?.admin_viewing === true || user?.is_platform_owner === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
   const frozen = user?.account_frozen === true;
-  // A freeze suspends package-paid features only. Keep the normal teacher
+  // A freeze suspends package-paid features only. Keep the normal tutor
   // dashboard, profile, wallet, marketplace browsing and account pages available.
-  document.getElementById("teacherAccountLink").hidden = false;
-  document.getElementById("teacherMarketplaceLink").hidden = false;
-  document.getElementById("teacherLearningHubLink").hidden = frozen;
+  document.getElementById("tutorAccountLink").hidden = false;
+  document.getElementById("tutorMarketplaceLink").hidden = false;
+  document.getElementById("tutorLearningHubLink").hidden = frozen;
   document.getElementById("learnerDashboard").hidden = true;
-  document.getElementById("teacherPendingApproval").hidden = true;
-  document.getElementById("teacherDashboard").hidden = false;
+  document.getElementById("tutorPendingApproval").hidden = true;
+  document.getElementById("tutorDashboard").hidden = false;
   document.getElementById("profilePaymentSettings").hidden = true;
   document.getElementById("togglePaymentSettings").hidden = false;
 
@@ -2590,7 +2590,7 @@ function renderTransactions(transactions) {
 
 /* TEACHER DATA */
 
-function renderTeacherData(data, loggedInUser) {
+function renderTutorData(data, loggedInUser) {
   data = data || {};
 
   const user = data.user || loggedInUser || {};
@@ -2602,7 +2602,7 @@ function renderTeacherData(data, loggedInUser) {
 
   const membership = data.membership;
   const active = Boolean(data.membershipActive && membership);
-  teacherMembershipActive = active;
+  tutorMembershipActive = active;
 
   const membershipStatus =
     document.getElementById("membershipStatus");
@@ -2644,7 +2644,7 @@ function renderTeacherData(data, loggedInUser) {
   } else {
     membershipNotice.className = "notice warning";
     membershipNotice.textContent =
-      "Your membership is not active. You can browse the marketplace, but paid teacher features require a package.";
+      "Your membership is not active. You can browse the marketplace, but paid tutor features require a package.";
   }
 
   const wallet = data.wallet || {};
@@ -2654,7 +2654,7 @@ function renderTeacherData(data, loggedInUser) {
   setText("availableBalanceSecondary", formatMoney(wallet.available_balance));
   setText("reservedBalance", formatMoney(wallet.reserved_balance));
 
-  // Keep the withdrawal form synced with the teacher's current withdrawable balance.
+  // Keep the withdrawal form synced with the tutor's current withdrawable balance.
   const withdrawable = Math.max(0, Number(wallet.available_balance) || 0);
   const withdrawalAvailable = document.getElementById("withdrawalAvailable");
   const withdrawalAmountInput = document.getElementById("withdrawalAmount");
@@ -2816,10 +2816,10 @@ withdrawalConfirmSubmit.addEventListener("click",async()=>{
 
 /* DIRECT LESSON REQUESTS */
 function appendRequestText(parent,tag,value){const node=document.createElement(tag);node.textContent=value||"";parent.appendChild(node);return node;}
-let teacherMembershipActive=false;
-let selectedTeacherRequest=null;
+let tutorMembershipActive=false;
+let selectedTutorRequest=null;
 
-function closeLearnerRequestModal(){document.getElementById("learnerRequestModal").hidden=true;selectedTeacherRequest=null;}
+function closeLearnerRequestModal(){document.getElementById("learnerRequestModal").hidden=true;selectedTutorRequest=null;}
 function closePackageConfirmModal(){document.getElementById("packageConfirmModal").hidden=true;}
 function openPackageConfirmModal(){document.getElementById("packageConfirmModal").hidden=false;}
 function createRequestProfilePhoto(request,sizeClass=""){
@@ -2847,13 +2847,13 @@ function addRequestDetail(parent,label,value){
 function openPrivateClassroom(requestId){
   window.location.href="/classroom.html?requestId="+encodeURIComponent(requestId);
 }
-function startTeacherClass(request,button){
+function startTutorClass(request,button){
   if(!request || request.status!=="accepted")return;
   openPrivateClassroom(request.id);
 }
 
 function openLearnerRequestModal(request){
-  selectedTeacherRequest=request;
+  selectedTutorRequest=request;
   const details=document.getElementById("requestModalDetails");
   const actions=document.getElementById("requestModalActions");
   details.replaceChildren();actions.replaceChildren();
@@ -2899,7 +2899,7 @@ function openLearnerRequestModal(request){
         const result=await response.json();
         if(!response.ok)throw new Error(result.error||"Unable to accept request.");
         closeLearnerRequestModal();
-        await loadTeacherLessonRequests();
+        await loadTutorLessonRequests();
         showMessage("Request accepted. The private learning chatroom is ready.","success");
       }catch(error){accept.disabled=false;accept.textContent="Accept Request";showMessage(error.message,"warning");}
     });
@@ -2917,7 +2917,7 @@ function openLearnerRequestModal(request){
         });
         const result=await update.json();
         if(!update.ok)throw new Error(result.error||"Could not decline request.");
-        closeLearnerRequestModal();await loadTeacherLessonRequests();
+        closeLearnerRequestModal();await loadTutorLessonRequests();
         showMessage("Request declined.","success");
       }catch(error){decline.disabled=false;showMessage(error.message,"warning");}
     });
@@ -2937,12 +2937,12 @@ async function loadLearnerLessonRequests(){
     root.className="learner-requests-list";
     requests.forEach(request=>{
       const card=document.createElement("article");card.className="learner-request-card";
-      appendRequestText(card,"h3",request.teacher_name||"Teacher");
+      appendRequestText(card,"h3",request.tutor_name||"Tutor");
       appendRequestText(card,"p","Language: "+(request.language||"Not specified"));
       if(request.budget_usd !== null && request.budget_usd !== undefined && request.budget_usd !== "") {
         appendRequestText(card,"p","Your budget: $"+Number(request.budget_usd).toFixed(2)+" USD");
       }
-      if(request.teacher_country)appendRequestText(card,"p","Country: "+request.teacher_country);
+      if(request.tutor_country)appendRequestText(card,"p","Country: "+request.tutor_country);
       if(request.learning_goals)appendRequestText(card,"p","Goals: "+request.learning_goals);
       if(request.preferred_schedule)appendRequestText(card,"p","Preferred schedule: "+request.preferred_schedule);
       if(Array.isArray(request.availability_options)&&request.availability_options.length)appendRequestText(card,"p","Availability: "+request.availability_options.join(", "));
@@ -2950,7 +2950,7 @@ async function loadLearnerLessonRequests(){
       const status=appendRequestText(card,"span",String(request.status||"pending").toUpperCase());
       status.className="request-status "+String(request.status||"pending").toLowerCase();
       if(request.status==="offered"){
-        appendRequestText(card,"p","Please review the teacher's conditions and choose whether to accept or decline.");
+        appendRequestText(card,"p","Please review the tutor's conditions and choose whether to accept or decline.");
         const actions=document.createElement("div");actions.className="request-summary-actions";
         const accept=document.createElement("button");accept.type="button";accept.className="button primary";accept.textContent="Accept conditions";
         const decline=document.createElement("button");decline.type="button";decline.className="button secondary";decline.textContent="Decline";
@@ -2971,7 +2971,7 @@ async function loadLearnerLessonRequests(){
         decline.addEventListener("click",()=>respond("declined"));
         actions.append(accept,decline);card.appendChild(actions);
       } else if(request.status==="accepted") {
-        appendRequestText(card,"p","Your teacher accepted your class request. Your private learning chatroom is ready.");
+        appendRequestText(card,"p","Your tutor accepted your class request. Your private learning chatroom is ready.");
         const classroomButton=document.createElement("button");
         classroomButton.type="button";classroomButton.className="button primary";
         classroomButton.textContent="Open Classroom";
@@ -2996,8 +2996,8 @@ document.querySelectorAll("[data-close-learner-requests]").forEach(button=>butto
 document.getElementById("learnerRequestsModal").addEventListener("click",event=>{
   if(event.target.id==="learnerRequestsModal")event.currentTarget.hidden=true;
 });
-async function loadTeacherLessonRequests(){
-  const root=document.getElementById("teacherRequestsList");
+async function loadTutorLessonRequests(){
+  const root=document.getElementById("tutorRequestsList");
   try{
     const response=await fetch("/api/tutor/lesson-requests",{credentials:"same-origin",cache:"no-store"});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
@@ -3017,10 +3017,10 @@ async function loadTeacherLessonRequests(){
       const view=document.createElement("button");view.type="button";view.className="button secondary";view.textContent="View learner";
       view.addEventListener("click",()=>openLearnerRequestModal(request));actions.appendChild(view);
       if(request.status==="accepted"){
-        const start=document.createElement("button");start.type="button";start.className="teacher-arrangement-submit";
+        const start=document.createElement("button");start.type="button";start.className="tutor-arrangement-submit";
         start.textContent="Open Classroom";
         start.disabled=false;
-        start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTeacherClass(request,start):openLearnerRequestModal(request));
+        start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTutorClass(request,start):openLearnerRequestModal(request));
         actions.appendChild(start);
         if(!request.class_started_at){
           const cancel=document.createElement("button");cancel.type="button";cancel.className="button secondary";
@@ -3036,7 +3036,7 @@ async function loadTeacherLessonRequests(){
               });
               const result=await response.json();
               if(!response.ok)throw new Error(result.error||"Unable to cancel request.");
-              await loadTeacherLessonRequests();
+              await loadTutorLessonRequests();
               showMessage("Accepted learner request cancelled. The learner has been notified.","success");
             }catch(error){
               cancel.disabled=false;cancel.textContent="Cancel request";
@@ -3052,7 +3052,7 @@ async function loadTeacherLessonRequests(){
     if (Number.isSafeInteger(requestedId) && requestedId > 0) {
       const requested = data.requests.find(item => Number(item.id) === requestedId);
       if (requested) {
-        document.getElementById("teacherRequestsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+        document.getElementById("tutorRequestsPanel").scrollIntoView({behavior:"smooth",block:"start"});
         openLearnerRequestModal(requested);
       }
     }
@@ -3101,7 +3101,7 @@ async function loadDashboard() {
       return;
     }
 
-    showTeacherDashboard(loggedInUser);
+    showTutorDashboard(loggedInUser);
     hideMessage();
 
     const dashboardResponse = await fetch("/api/tutor/dashboard", {
@@ -3122,12 +3122,12 @@ async function loadDashboard() {
       }
 
       throw new Error(
-        dashboardData.error || "Unable to load teacher dashboard."
+        dashboardData.error || "Unable to load tutor dashboard."
       );
     }
 
-    renderTeacherData(dashboardData, loggedInUser);
-    await loadTeacherLessonRequests();
+    renderTutorData(dashboardData, loggedInUser);
+    await loadTutorLessonRequests();
     hideMessage();
 
   } catch (error) {
