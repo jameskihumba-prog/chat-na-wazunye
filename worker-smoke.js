@@ -1,11 +1,15 @@
-import "./worker-env.js";
-import "./server.js";
+import { handleAsNodeRequest } from "cloudflare:node";
+import express from "express";
 
+const app = express();
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
+app.get("/", (_request, response) => response.status(200).send("Express body parser smoke test OK"));
+
+let server;
 export default {
-  async fetch() {
-    return new Response("Teach & Earn server module imported successfully.", {
-      status: 200,
-      headers: { "content-type": "text/plain; charset=utf-8" }
-    });
+  async fetch(request) {
+    if (!server) server = app.listen(3000);
+    return handleAsNodeRequest(3000, request);
   }
 };
