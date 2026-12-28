@@ -15,6 +15,30 @@ const PgSession = connectPgSimple(session);
 const app = express();
 const port = process.env.PORT || 3000;
 
+async function sendPublicAsset(res, filename) {
+  const assets = globalThis.__TEACH_EARN_ASSETS;
+  if (assets && typeof assets.fetch === "function") {
+    try {
+      const assetResponse = await assets.fetch(
+        new Request("https://teach-and-earn-assets.local/" + filename)
+      );
+      if (!assetResponse.ok) {
+        return res.status(assetResponse.status).send("Page not found.");
+      }
+      const contentType = assetResponse.headers.get("content-type");
+      if (contentType) res.set("Content-Type", contentType);
+      res.set("Cache-Control", "no-store");
+      return res.status(assetResponse.status).send(
+        Buffer.from(await assetResponse.arrayBuffer())
+      );
+    } catch (error) {
+      console.error("Cloudflare asset response failed:", error.message);
+      return res.status(500).send("Unable to load this page.");
+    }
+  }
+  return res.sendFile(path.join(process.cwd(), "public", filename));
+}
+
 const SESSION_LIFETIME = 7 * 24 * 60 * 60 * 1000;
 
 const PACKAGES = {
@@ -269,7 +293,7 @@ app.post("/api/payment-method-interest", async (req, res) => {
 app.get("/admin-support.html", (req, res, next) => {
   if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
   return adminRoutes.requireAdmin(req, res, () => {
-    res.sendFile(path.join(__dirname, "public", "admin-support.html"));
+    sendPublicAsset(res, "admin-support.html");
   });
 });
 
@@ -286,7 +310,7 @@ app.get("/admin-preview.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "admin-preview.html"));
+  return sendPublicAsset(res, "admin-preview.html");
 });
 
 app.get("/admin-learner-profile.html", (req, res) => {
@@ -295,7 +319,7 @@ app.get("/admin-learner-profile.html", (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    return res.sendFile(path.join(__dirname, "public", "admin-learner-profile.html"));
+    return sendPublicAsset(res, "admin-learner-profile.html");
   });
 });
 
@@ -303,14 +327,14 @@ app.get("/admin-login.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "admin-login.html"));
+  return sendPublicAsset(res, "admin-login.html");
 });
 
 app.get("/admin-mentorship.html", (req, res, next) => {
   if (!req.session || !req.session.user) return res.redirect("/admin-login.html");
   return adminRoutes.requireAdmin(req, res, () => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    res.sendFile(path.join(__dirname, "public", "admin-mentorship.html"));
+    sendPublicAsset(res, "admin-mentorship.html");
   });
 });
 
@@ -324,7 +348,7 @@ app.get("/admin.html", (req, res, next) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    res.sendFile(path.join(__dirname, "public", "admin.html"));
+    sendPublicAsset(res, "admin.html");
   });
 });
 
@@ -416,7 +440,7 @@ app.get("/teacher-learning-hub.html", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     res.set("Pragma", "no-cache");
     res.set("Expires", "0");
-    return res.sendFile(path.join(__dirname, "public", "teacher-learning-hub.html"));
+    return sendPublicAsset(res, "teacher-learning-hub.html");
   } catch (error) {
     console.error("Teacher Learning Hub access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -440,7 +464,7 @@ app.get("/teacher-learning-templates.html", async (req, res) => {
       return res.redirect("/packages.html?required=premium-learning-templates");
     }
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-    return res.sendFile(path.join(__dirname, "public", "teacher-learning-templates.html"));
+    return sendPublicAsset(res, "teacher-learning-templates.html");
   } catch (error) {
     console.error("Learning Templates page access check:", error.message);
     return res.status(500).send("Unable to verify your package. Please try again.");
@@ -458,7 +482,7 @@ app.get("/learning-library.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "learning-library.html"));
+  return sendPublicAsset(res, "learning-library.html");
 });
 
 // Packages page: visitors must sign in before viewing membership options.
@@ -470,7 +494,7 @@ app.get("/packages.html", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.set("Expires", "0");
-  return res.sendFile(path.join(__dirname, "public", "packages.html"));
+  return sendPublicAsset(res, "packages.html");
 });
 
 // The chat-na-wazunye Render hostname is retained for the official admin portal,
@@ -481,7 +505,7 @@ function servePublicHomepage(req, res) {
   if (req.hostname === "chat-na-wazunye.onrender.com") {
     return res.redirect(302, ORIGINAL_SITE_URL + req.originalUrl);
   }
-  return res.sendFile(path.join(__dirname, "public", "index.html"));
+  return sendPublicAsset(res, "index.html");
 }
 app.get("/", servePublicHomepage);
 app.get("/index.html", servePublicHomepage);
@@ -489,7 +513,19 @@ app.get("/index.html", servePublicHomepage);
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.use(express.static(path.join(__dirname, "public")));
+// Serve HTML through the Worker so role checks and protected-page routes run first.
+app.use(async (req, res, next) => {
+  const requestedPath = String(req.path || "/");
+  if (req.method !== "GET" || !(requestedPath === "/" || /\\.html$/i.test(requestedPath))) {
+    return next();
+  }
+  const filename = requestedPath === "/" ? "index.html" : requestedPath.replace(/^\\//, "");
+  return sendPublicAsset(res, filename);
+});
+
+// Node/Render continues to serve local public assets; Cloudflare serves non-HTML
+// assets directly through its ASSETS binding before this fallback is reached.
+app.use(express.static(path.join(process.cwd(), "public")));
 
 // =====================================================
 // GENERAL HELPERS
