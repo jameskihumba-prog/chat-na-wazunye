@@ -662,6 +662,16 @@ body>#learnerAfterClass #learnerRatingPanel{
 .class-timer.is-paused{background:rgba(245,196,91,.2);border-color:#e7b64b;color:#fff}
 #classStatus.is-paused{background:#fff2d6;border-color:#e7c56c;color:#795315}
 @media(max-width:600px){.pause-class-button{min-height:29px;padding:5px 7px;font-size:9px;border-radius:8px}.classroom-top{gap:4px}}
+
+/* Always-visible next-message coaching panel for tutors during an active class. */
+.teacher-next-message{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;margin:7px 9px 5px;padding:9px 11px;border:1px solid #b9dcd1;border-left:4px solid #087b70;border-radius:11px;background:linear-gradient(120deg,#eaf8f2,#f1f2ff);color:#20364b}
+.teacher-next-message[hidden]{display:none!important}
+.teacher-next-message-heading{grid-column:1/-1;font-size:9px;font-weight:900;letter-spacing:.09em;color:#087b70}
+.teacher-next-message-title{font-size:12px;line-height:1.3;color:#164b58}
+.teacher-next-message-body{grid-column:1/-1;margin:0;font-size:12px;line-height:1.45;color:#334b59;overflow-wrap:anywhere}
+.teacher-use-next-message{grid-column:1/-1;justify-self:start;min-height:32px;padding:7px 12px;border-radius:8px;background:#087b70!important;color:#fff!important;font-size:11px;font-weight:800}
+.teacher-use-next-message:disabled{opacity:.65}
+@media(max-width:600px){.teacher-next-message{margin:5px 6px;padding:8px 9px;gap:4px}.teacher-next-message-title{font-size:11px}.teacher-next-message-body{font-size:11px;line-height:1.4}.teacher-use-next-message{min-height:30px;padding:6px 10px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -780,12 +790,32 @@ body>#learnerAfterClass #learnerRatingPanel{
     return value.charAt(0).toUpperCase()+value.slice(1);
   }
   let teacherPlusActive=false;
+  let nextMessagePanel=null;
+  let nextMessageTitle=null;
+  let nextMessageBody=null;
+  let useNextMessageButton=null;
   function renderIntroPrompt(){
     if(currentUserRole!=="tutor")return;
     const complete=introIndex>=introLessons.length;
+    const classActive=!document.getElementById("classTimer").hidden;
     if(nextIntroButton){
-      nextIntroButton.hidden=!document.getElementById("classTimer").hidden;
+      nextIntroButton.hidden=!(classActive&&complete);
       nextIntroButton.textContent="Set Next Class";
+    }
+    if(nextMessagePanel){
+      nextMessagePanel.hidden=!classActive;
+      if(complete){
+        nextMessageTitle.textContent="Final step — complete the class";
+        nextMessageBody.textContent="The 10 guided lesson prompts have been sent. Review what the learner has learned, invite questions, give encouragement, then ask the learner to end the class and complete the rating and payment-confirmation steps.";
+        useNextMessageButton.textContent="Use closing message";
+        useNextMessageButton.disabled=false;
+      }else{
+        const lesson=introLessons[introIndex];
+        nextMessageTitle.textContent="Next message · Step "+(introIndex+1)+" of "+introLessons.length+" — "+lesson.topic;
+        nextMessageBody.textContent=lesson.en;
+        useNextMessageButton.textContent=activeIntroPrompt?"Message ready — translate below":"Use next message";
+        useNextMessageButton.disabled=activeIntroPrompt;
+      }
     }
     if(translationInput){
       // Keep the optional translation composer available to tutors for any message.
@@ -1698,6 +1728,24 @@ body>#learnerAfterClass #learnerRatingPanel{
         translationInput=document.createElement("textarea");translationInput.id="translationInput";translationInput.maxLength=3000;translationInput.setAttribute("aria-label","Translation to "+classLanguageLabel());translationInput.placeholder="Translate to "+classLanguageLabel()+"…";
         document.getElementById("messageForm").insertBefore(translationInput,sendButton);document.getElementById("messageForm").classList.add("teacher-translation");sendButton.textContent="Send";
         const lessonControls=document.createElement("div");lessonControls.className="lesson-controls";
+        nextMessagePanel=document.createElement("section");nextMessagePanel.className="teacher-next-message";nextMessagePanel.setAttribute("aria-live","polite");nextMessagePanel.hidden=true;
+        const nextMessageHeading=document.createElement("div");nextMessageHeading.className="teacher-next-message-heading";nextMessageHeading.textContent="TEACHER GUIDE";
+        nextMessageTitle=document.createElement("strong");nextMessageTitle.className="teacher-next-message-title";
+        nextMessageBody=document.createElement("p");nextMessageBody.className="teacher-next-message-body";
+        useNextMessageButton=document.createElement("button");useNextMessageButton.type="button";useNextMessageButton.className="teacher-use-next-message";useNextMessageButton.textContent="Use next message";
+        useNextMessageButton.addEventListener("click",()=>{
+          if(introIndex>=introLessons.length){
+            input.value="We have completed today's lesson. What questions do you have? Please tell me three things you learned, and I will give you feedback.";
+          }else{
+            input.value=introLessons[introIndex].en;
+            activeIntroPrompt=true;
+          }
+          renderIntroPrompt();
+          input.focus();
+          input.scrollIntoView({behavior:"smooth",block:"nearest"});
+        });
+        nextMessagePanel.append(nextMessageHeading,nextMessageTitle,nextMessageBody,useNextMessageButton);
+        lessonControls.appendChild(nextMessagePanel);
         nextIntroButton=document.createElement("button");nextIntroButton.type="button";nextIntroButton.className="next-lesson-button";nextIntroButton.textContent="Set Next Class";nextIntroButton.hidden=true;
         nextIntroButton.addEventListener("click",()=>{
           const openSchedule=document.getElementById("openTeacherNextLessonForm");
