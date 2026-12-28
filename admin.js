@@ -984,13 +984,14 @@ router.get("/activity", async (req,res)=>{
     const group=String(req.query.group||"").trim().slice(0,60);
     const search=String(req.query.search||"").trim().slice(0,120);
     const limit=Math.min(250,Math.max(20,Number(req.query.limit)||100));
-    const values=[];let where="";
+    const ownerEmail="jameskihumba@gmail.com";
+    const values=[ownerEmail];let where=" AND LOWER(COALESCE(actor_email,''))<>$1";
     if(group){values.push(group);where+=" AND event_group=$"+values.length;}
     if(search){values.push("%"+search+"%");where+=" AND (actor_name ILIKE $"+values.length+" OR COALESCE(actor_email,'') ILIKE $"+values.length+" OR route ILIKE $"+values.length+")";}
-    values.push(limit);
+    const eventValues=[...values,limit];
     const [events,counts]=await Promise.all([
-      pool.query("SELECT id,actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,is_read,created_at FROM admin_activity_events WHERE TRUE"+where+" ORDER BY created_at DESC LIMIT $"+values.length,values),
-      pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE is_read=FALSE)::int AS unread FROM admin_activity_events")
+      pool.query("SELECT id,actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,is_read,created_at FROM admin_activity_events WHERE TRUE"+where+" ORDER BY created_at DESC LIMIT $"+eventValues.length,eventValues),
+      pool.query("SELECT COUNT(*)::int AS total FROM admin_activity_events WHERE LOWER(COALESCE(actor_email,''))<>$1",[ownerEmail])
     ]);
     res.set("Cache-Control","no-store");res.json({events:events.rows,counts:counts.rows[0]});
   }catch(error){console.error("Admin activity feed:",error.message);res.status(500).json({error:"Unable to load website activity."});}
