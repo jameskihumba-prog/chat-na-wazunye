@@ -1,8 +1,19 @@
-import { httpServerHandler } from "cloudflare:node";
+import { handleAsNodeRequest } from "cloudflare:node";
 
-// Import order matters: worker-env.js sets DATABASE_URL before server.js
-// creates the PostgreSQL pool at module load.
+// Set environment and bindings before the Express application is imported.
 import "./worker-env.js";
-import "./server.js";
+import serverModule from "./server.js";
 
-export default httpServerHandler({ port: 3000 });
+const { app } = serverModule;
+let server;
+
+export default {
+  async fetch(request) {
+    // Workers do not allow opening the Node HTTP server during global startup.
+    // Start it lazily inside the first request, then route requests to it.
+    if (!server) {
+      server = app.listen(3000);
+    }
+    return handleAsNodeRequest(3000, request);
+  }
+};
