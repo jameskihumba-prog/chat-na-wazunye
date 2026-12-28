@@ -1491,7 +1491,7 @@ body>#learnerAfterClass #learnerRatingPanel{
       if(preparationPanel)preparationPanel.style.display="none";
       const messages=Array.isArray(data.messages)?data.messages:[];
       if(currentUserRole==="tutor")renderIntroPrompt();
-      if(nextIntroButton)nextIntroButton.hidden=!(currentUserRole==="tutor"&&!!room.class_started_at&&introIndex<introLessons.length&&!activeIntroPrompt);
+      if(nextIntroButton)nextIntroButton.hidden=!(currentUserRole==="tutor"&&!!room.class_started_at&&(!!room.class_completed_at||!!room.learner_completed_at));
       latestMessageId=messages.reduce((max,item)=>Math.max(max,Number(item.id)||0),latestMessageId);
       renderMessages(messages);
       // Show a durable end-of-class summary in both accounts after the learner ends the lesson.
