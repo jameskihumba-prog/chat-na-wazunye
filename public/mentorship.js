@@ -1,4 +1,4 @@
-(()=>{"use strict";
+(()=>{"use strict";if(document.getElementById("teMentorFab"))return;
 const style=document.createElement("style");style.textContent=\`
 #teMentorFab{position:fixed;right:160px;bottom:16px;z-index:9998;border:0;border-radius:28px;background:linear-gradient(135deg,#e7b64b,#f6d57e);color:#163b2a;padding:12px 16px;font-weight:800;box-shadow:0 7px 22px #1238;cursor:grab;touch-action:none;font-size:13px}
 #teMentorOverlay{position:fixed;inset:0;z-index:9999;background:#092519a8;display:none;align-items:center;justify-content:center;padding:12px}
