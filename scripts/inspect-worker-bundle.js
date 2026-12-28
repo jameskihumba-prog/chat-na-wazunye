@@ -1,3 +1,4 @@
+// Temporary diagnostic helper used only by the isolated Neon deployment branch.
 const fs = require("node:fs");
 const path = require("node:path");
 
