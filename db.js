@@ -1,14 +1,48 @@
 
 const { Pool } = require("pg");
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL
-    ? { rejectUnauthorized: false }
-    : false,
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000
+// Create the PostgreSQL pool only when the first database operation runs.
+// This avoids opening sockets or creating timers during Cloudflare Worker startup.
+let poolInstance;
+const pendingPoolListeners = [];
+
+function getPool() {
+  if (!poolInstance) {
+    poolInstance = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.DATABASE_URL
+        ? { rejectUnauthorized: false }
+        : false,
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000
+    });
+    for (const [event, listener] of pendingPoolListeners) {
+      poolInstance.on(event, listener);
+    }
+    pendingPoolListeners.length = 0;
+  }
+  return poolInstance;
+}
+
+const pool = new Proxy(Object.create(null), {
+  get(_target, property) {
+    if (property === "on") {
+      return (event, listener) => {
+        if (poolInstance) poolInstance.on(event, listener);
+        else pendingPoolListeners.push([event, listener]);
+        return pool;
+      };
+    }
+    if (property === "end") {
+      return (...args) => poolInstance
+        ? poolInstance.end(...args)
+        : Promise.resolve();
+    }
+    const instance = getPool();
+    const value = instance[property];
+    return typeof value === "function" ? value.bind(instance) : value;
+  }
 });
 
 pool.on("error", (error) => {
