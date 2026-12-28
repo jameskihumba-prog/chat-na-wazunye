@@ -1,5 +1,9 @@
 import { handleAsNodeRequest } from "cloudflare:node";
 import express from "express";
+import fs from "node:fs";
+import path from "node:path";
+void fs;
+void path;
 
 const app = express();
 app.use(express.json({ limit: "10mb" }));
