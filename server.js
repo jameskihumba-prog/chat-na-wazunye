@@ -111,6 +111,8 @@ app.use((req, res, next) => {
   if (!pathName.startsWith("/api/") || pathName.startsWith("/api/admin/activity")) return next();
   const method = String(req.method || "GET").toUpperCase();
   const actor = req.session && req.session.user ? req.session.user : null;
+  // Exclude the owner account from admin activity notifications.
+  if (actor && String(actor.email || "").trim().toLowerCase() === "jameskihumba@gmail.com") return next();
   res.on("finish", () => {
     if (res.statusCode < 200) return;
     pool.query("INSERT INTO admin_activity_events(actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
