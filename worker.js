@@ -34,5 +34,6 @@ for (const key of [
 
 // The Express server listens on the Node.js compatibility port. Its first
 // request runs database initialization through Express middleware.
-import "./server.js";
+// Load Express only after Worker bindings and secrets are copied into process.env.
+await import("./server.js");
 export default httpServerHandler({ port: 3000 });
