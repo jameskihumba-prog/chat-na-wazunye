@@ -519,7 +519,7 @@ app.use(async (req, res, next) => {
   if (req.method !== "GET" || !(requestedPath === "/" || /\\.html$/i.test(requestedPath))) {
     return next();
   }
-  const filename = requestedPath === "/" ? "index.html" : requestedPath.replace(/^\\//, "");
+  const filename = requestedPath === "/" ? "index.html" : requestedPath.startsWith("/") ? requestedPath.slice(1) : requestedPath;
   return sendPublicAsset(res, filename);
 });
 
