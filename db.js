@@ -673,9 +673,11 @@ async function initDb() {
         route VARCHAR(240) NOT NULL,
         status_code INTEGER NOT NULL,
         event_group VARCHAR(60) NOT NULL DEFAULT 'Website activity',
+        location TEXT NOT NULL DEFAULT 'Location unavailable',
         is_read BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE admin_activity_events ADD COLUMN IF NOT EXISTS location TEXT NOT NULL DEFAULT 'Location unavailable';
       CREATE INDEX IF NOT EXISTS admin_activity_created_idx ON admin_activity_events(created_at DESC);
       CREATE INDEX IF NOT EXISTS admin_activity_unread_idx ON admin_activity_events(is_read, created_at DESC);
 
