@@ -1686,7 +1686,7 @@ body>#learnerAfterClass #learnerRatingPanel{
     if(!message)return;
     if(currentUserRole==="tutor"&&activeIntroPrompt&&!translation){showError("Please translate the scripted prompt into "+classLanguageLabel()+" before sending both.");translationInput.focus();return;}
     // Keep the English sentence and its translation together in one chat message/bubble.
-    const messageToSend=replyContext+message+(translation?"\\n\\n🌐 "+classLanguageLabel()+": "+translation:"");
+    const messageToSend=replyContext+message+(translation?"\\n\\ntrans• "+translation:"");
     sendButton.disabled=true;sendButton.textContent=translation?"Sending…":"Sending…";showError("");
     try{
       const sendOne=async text=>{const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:text})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to send message.");};
