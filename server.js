@@ -2650,6 +2650,7 @@ app.get("/api/classrooms/:requestId", requireLogin, async (req, res) => {
   }
 
   try {
+    await analyticsSchemaReady;
     // Opening a classroom never starts the lesson; the teacher must start it explicitly after package verification.
     const roomResult = await pool.query(
       `SELECT r.id, r.language, r.status, r.class_started_at, r.class_timer_started_at, r.class_paused_at, r.class_paused_total_ms,
@@ -2763,6 +2764,7 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
     return res.status(403).json({ error: "Only the assigned teacher and learner can send classroom messages." });
   }
 
+  await analyticsSchemaReady;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -2810,7 +2812,17 @@ app.post("/api/classrooms/:requestId/messages", requireLogin, async (req, res) =
     );
     const teacherMessageCount = Number(messageCounts.rows[0].teacher_messages || 0);
     const learnerMessageCount = Number(messageCounts.rows[0].learner_messages || 0);
-    if (role === "tutor" && teacherMessageCount >= 1 && learnerMessageCount === 0) {
+    let isPairedFirstTranslation = false;
+    if (role === "tutor" && teacherMessageCount === 1 && learnerMessageCount === 0 &&
+        message.startsWith("🇰🇪 Kiswahili:")) {
+      const firstTeacherMessage = await client.query(
+        "SELECT message FROM lesson_chat_messages WHERE lesson_request_id=$1 AND sender_id=$2 ORDER BY id ASC LIMIT 1",
+        [requestId, room.tutor_id]
+      );
+      isPairedFirstTranslation = !!firstTeacherMessage.rows[0] &&
+        String(firstTeacherMessage.rows[0].message || "").startsWith("🇬🇧 English:");
+    }
+    if (role === "tutor" && teacherMessageCount >= 1 && learnerMessageCount === 0 && !isPairedFirstTranslation) {
       await client.query("ROLLBACK");
       return res.status(409).json({
         error: "Your first message has been sent. Please wait for the learner to reply before sending another message.",
