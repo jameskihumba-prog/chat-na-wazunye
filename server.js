@@ -1,6 +1,6 @@
 const express = require("express");
 const path = require("path");
-const crypto = require("crypto");
+function getNodeCrypto() { return require("crypto"); }
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const { pool, initDb } = require("./db");
@@ -211,7 +211,7 @@ const DEVICE_COOKIE_OPTIONS = {
 };
 
 function hashDeviceToken(token) {
-  return crypto.createHash("sha256").update(String(token)).digest("hex");
+  return getNodeCrypto().createHash("sha256").update(String(token)).digest("hex");
 }
 
 app.use((req, res, next) => {
@@ -433,7 +433,7 @@ app.use(async (req, res, next) => {
     let visitorId = "";
     try { visitorId = match ? decodeURIComponent(match[1]) : ""; } catch (_) {}
     const validVisitorId = /^[a-f0-9-]{36}$/i.test(visitorId);
-    if (!validVisitorId) visitorId = crypto.randomUUID();
+    if (!validVisitorId) visitorId = getNodeCrypto().randomUUID();
     if (!validVisitorId) {
       res.cookie("te_vid", visitorId, {
         httpOnly: true, secure: req.secure, sameSite: "lax",
@@ -591,7 +591,7 @@ function validId(value) {
 }
 
 function makeReference(prefix) {
-  return prefix + "-" + crypto.randomUUID();
+  return prefix + "-" + getNodeCrypto().randomUUID();
 }
 
 function cleanLanguages(value) {
@@ -1134,7 +1134,7 @@ app.post("/api/login", async (req, res) => {
         });
       }
 
-      const deviceToken = crypto.randomBytes(32).toString("hex");
+      const deviceToken = getNodeCrypto().randomBytes(32).toString("hex");
       req.session.user = safeUser;
       req.session.deviceHash = hashDeviceToken(deviceToken);
       res.cookie(DEVICE_COOKIE, deviceToken, DEVICE_COOKIE_OPTIONS);
@@ -1194,7 +1194,7 @@ app.post("/api/admin/recovery/request-code", async (req, res) => {
       return res.status(429).json({ error: "Please wait one minute before requesting another code." });
     }
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
-    const codeHash = crypto.createHash("sha256").update(email + ":" + code).digest("hex");
+    const codeHash = getNodeCrypto().createHash("sha256").update(email + ":" + code).digest("hex");
     await pool.query(
       `INSERT INTO admin_email_recovery(email,code_hash,expires_at,attempts,last_sent_at,used_at,created_at)
        VALUES($1,$2,NOW()+INTERVAL '10 minutes',0,NOW(),NULL,NOW())
@@ -1237,7 +1237,7 @@ app.post("/api/admin/recovery/reset-password", async (req, res) => {
     await client.query("BEGIN");
     const recovery = await client.query("SELECT * FROM admin_email_recovery WHERE email=$1 FOR UPDATE", [email]);
     const row = recovery.rows[0];
-    const suppliedHash = crypto.createHash("sha256").update(email + ":" + code).digest("hex");
+    const suppliedHash = getNodeCrypto().createHash("sha256").update(email + ":" + code).digest("hex");
     const valid = row && !row.used_at && new Date(row.expires_at) > new Date() && row.attempts < 5 &&
       crypto.timingSafeEqual(Buffer.from(suppliedHash, "hex"), Buffer.from(row.code_hash, "hex"));
     if (!valid) {
@@ -4468,7 +4468,7 @@ app.post("/api/membership/checkout", requireTutor, requireApprovedAccount, async
       AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL
    `,[tutorId]);
   }
- const u=await pool.query("SELECT phone FROM users WHERE id=$1",[tutorId]),token="MANUAL-MPESA-"+crypto.randomUUID();
+ const u=await pool.query("SELECT phone FROM users WHERE id=$1",[tutorId]),token="MANUAL-MPESA-"+getNodeCrypto().randomUUID();
   const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,phone,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,$5,'pending','mpesa_manual','KES',$6) RETURNING id",[tutorId,packageName,info.amount,u.rows[0]?.phone||null,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
   const instructions="Your Teach & Earn "+packageName+" package payment details:\n\nPlease find your local Teach & Earn support agent in your region and make your package payment with their assistance. Use the details below:\nSend Money number: 0136349871\nAmount: KES "+info.amount+"\n\nAfter paying, return to Packages and paste the full M-PESA confirmation message for verification. Your package will be activated only after the payment is confirmed by an administrator. Enter 0136349871 as the Send Money recipient number. Never share your M-PESA PIN.";
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,instructions]);
@@ -4508,7 +4508,7 @@ app.post("/api/membership/binance/checkout",requireTutor,requireApprovedAccount,
       AND NULLIF(BTRIM(COALESCE(manual_proof_text,'')),'') IS NULL
    `,[tutorId]);
   }
- const token="BINANCE-USDT-TRC20-"+crypto.randomUUID();
+ const token="BINANCE-USDT-TRC20-"+getNodeCrypto().randomUUID();
   const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,'pending','binance_pay_manual','USD',$5) RETURNING id",[tutorId,packageName,info.amount,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
   await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,"Your Binance USDT (TRC20) payment for "+packageName+" is pending. Send exactly the package amount in USDT over the TRON (TRC20) network to deposit address TQET35kC7T1KouaJizR4YTnydhvWyA5Cin. Submit the blockchain transaction ID (TxID). Your package activates only after administrator verification."]);
   return res.status(201).json({paymentId:ins.rows[0].id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName,asset:"USDT",network:"TRON (TRC20)",depositAddress:"TQET35kC7T1KouaJizR4YTnydhvWyA5Cin"});
