@@ -886,4 +886,61 @@ document.getElementById("createLearnerForm")?.addEventListener("submit",async e=
 })();
 </script>
 
+
+<script>
+/* Draggable floating Support shortcut; remember its position on this device */
+(function(){
+ const button=document.getElementById("adminSupportFloat");
+ if(!button)return;
+ button.style.touchAction="none";
+ button.style.cursor="grab";
+ let dragging=false,moved=false,startX=0,startY=0,originX=0,originY=0;
+ const key="teachEarnAdminSupportPosition";
+ function clamp(x,y){
+  const r=button.getBoundingClientRect();
+  return {x:Math.max(4,Math.min(window.innerWidth-r.width-4,x)),y:Math.max(4,Math.min(window.innerHeight-r.height-4,y))};
+ }
+ function place(x,y,save){
+  const p=clamp(x,y);
+  button.style.left=p.x+"px";button.style.top=p.y+"px";
+  button.style.right="auto";button.style.bottom="auto";
+  if(save){try{localStorage.setItem(key,JSON.stringify(p));}catch(_){}}
+ }
+ try{
+  const saved=JSON.parse(localStorage.getItem(key)||"null");
+  if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))place(saved.x,saved.y,false);
+ }catch(_){}
+ button.addEventListener("pointerdown",function(e){
+  if(e.button!==undefined&&e.button!==0)return;
+  const r=button.getBoundingClientRect();
+  dragging=true;moved=false;startX=e.clientX;startY=e.clientY;originX=r.left;originY=r.top;
+  button.style.cursor="grabbing";
+  try{button.setPointerCapture(e.pointerId);}catch(_){}
+ });
+ button.addEventListener("pointermove",function(e){
+  if(!dragging)return;
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+  if(moved)place(originX+dx,originY+dy,false);
+ });
+ function finish(){
+  if(!dragging)return;
+  dragging=false;button.style.cursor="grab";
+  if(moved){
+   const r=button.getBoundingClientRect();place(r.left,r.top,true);
+   button.dataset.dragged="yes";
+   setTimeout(()=>{delete button.dataset.dragged;},250);
+  }
+ }
+ button.addEventListener("pointerup",finish);
+ button.addEventListener("pointercancel",finish);
+ button.addEventListener("click",function(e){
+  if(button.dataset.dragged==="yes"){e.preventDefault();e.stopPropagation();}
+ },true);
+ window.addEventListener("resize",function(){
+  const r=button.getBoundingClientRect();
+  if(button.style.left)place(r.left,r.top,true);
+ });
+})();
+</script>
 </body></html>
