@@ -355,7 +355,7 @@
       #te-notification-empty{padding:25px 18px;text-align:center;color:#718078;font-size:12px}
       @media(max-width:480px){#te-notification-widget{top:max(8px,env(safe-area-inset-top));right:8px}#te-notification-toggle{min-height:38px;padding:7px 11px;font-size:11px;gap:6px}#te-notification-panel{top:45px;width:calc(100vw - 16px);max-height:min(68vh,540px);border-radius:16px}#te-notification-heading{padding:12px 13px;font-size:12px}.te-notice-item{padding:10px 11px;margin:5px 1px}.te-notice-actions button{flex:1;min-height:38px}}
       @media(prefers-reduced-motion:reduce){#te-notification-panel.open{animation:none}#te-notification-toggle,.te-notice-actions button{transition:none}}
-    ;
+    `;
     document.head.appendChild(style);
     const root=document.createElement("div");root.id="te-notification-widget";
     root.innerHTML='<button id="te-notification-toggle" type="button" aria-expanded="false" aria-label="Open notifications">🔔 <span>Notifications</span><span id="te-notification-count" aria-live="polite"></span></button><section id="te-notification-panel" aria-label="Notifications"><div id="te-notification-heading">Your notifications</div><div id="te-notification-list"><div id="te-notification-empty">Loading notifications…</div></div></section>';
