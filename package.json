@@ -5,7 +5,7 @@
   "description": "Teach & Earn learning platform",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node render-server.js",
     "test": "node --test",
     "postinstall": "node scripts/fix-cloudflare-iconv.js"
   },
