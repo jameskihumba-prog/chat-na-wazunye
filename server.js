@@ -516,7 +516,7 @@ app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register
 // Serve HTML through the Worker so role checks and protected-page routes run first.
 app.use(async (req, res, next) => {
   const requestedPath = String(req.path || "/");
-  if (req.method !== "GET" || !(requestedPath === "/" || /\\.html$/i.test(requestedPath))) {
+  if (req.method !== "GET" || !(requestedPath === "/" || requestedPath.toLowerCase().endsWith(".html"))) {
     return next();
   }
   const filename = requestedPath === "/" ? "index.html" : requestedPath.startsWith("/") ? requestedPath.slice(1) : requestedPath;
