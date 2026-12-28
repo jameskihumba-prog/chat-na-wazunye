@@ -115,7 +115,13 @@ app.use((req, res, next) => {
   if (actor && String(actor.email || "").trim().toLowerCase() === "jameskihumba@gmail.com") return next();
   res.on("finish", () => {
     if (res.statusCode < 200) return;
-    const country = String(req.headers["cf-ipcountry"] || req.headers["x-country-code"] || "").trim().slice(0,80);
+    const countryCode = String(req.headers["cf-ipcountry"] || req.headers["x-country-code"] || "").trim().toUpperCase();
+    let country = countryCode;
+    if (/^[A-Z]{2}$/.test(countryCode)) {
+      try {
+        country = new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode) || countryCode;
+      } catch (_) {}
+    }
     const city = String(req.headers["cf-ipcity"] || req.headers["x-vercel-ip-city"] || req.headers["x-appengine-city"] || "").trim().slice(0,100);
     const location = [city, country].filter(Boolean).join(", ") || "Location unavailable";
     pool.query("INSERT INTO admin_activity_events(actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,location) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
