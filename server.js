@@ -3,15 +3,64 @@ const path = require("path");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
-const connectPgSimple = require("connect-pg-simple");
 const { pool, initDb } = require("./db");
+
+class PostgresSessionStore extends session.Store {
+  constructor({ pool, ttl = 7 * 24 * 60 * 60 }) {
+    super();
+    this.pool = pool;
+    this.ttl = ttl;
+  }
+
+  get(sid, callback) {
+    this.pool.query(
+      "SELECT sess, expire FROM user_sessions WHERE sid = $1 LIMIT 1",
+      [sid]
+    ).then(({ rows }) => {
+      if (!rows.length) return callback(null, null);
+      const row = rows[0];
+      if (new Date(row.expire).getTime() <= Date.now()) {
+        return this.destroy(sid, error => callback(error || null, null));
+      }
+      callback(null, row.sess);
+    }).catch(callback);
+  }
+
+  set(sid, sess, callback) {
+    const cookieExpiry = sess?.cookie?.expires;
+    const expire = cookieExpiry
+      ? new Date(cookieExpiry)
+      : new Date(Date.now() + this.ttl * 1000);
+    this.pool.query(
+      "INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2::json, $3) " +
+      "ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess, expire = EXCLUDED.expire",
+      [sid, JSON.stringify(sess), expire]
+    ).then(() => callback?.(null)).catch(error => callback?.(error));
+  }
+
+  destroy(sid, callback) {
+    this.pool.query("DELETE FROM user_sessions WHERE sid = $1", [sid])
+      .then(() => callback?.(null))
+      .catch(error => callback?.(error));
+  }
+
+  touch(sid, sess, callback) {
+    const cookieExpiry = sess?.cookie?.expires;
+    const expire = cookieExpiry
+      ? new Date(cookieExpiry)
+      : new Date(Date.now() + this.ttl * 1000);
+    this.pool.query(
+      "UPDATE user_sessions SET expire = $2 WHERE sid = $1",
+      [sid, expire]
+    ).then(() => callback?.(null)).catch(error => callback?.(error));
+  }
+}
 const { createRegisteredAccount } = require("./register-account");
 const { SPECIAL_OWNER_EMAIL } = require("./account-approval");
 const adminRoutes = require("./admin");
 const supportRoutes = require("./support");
 const mentorshipRoutes = require("./mentorship");
 
-const PgSession = connectPgSimple(session);
 const app = express();
 const port = process.env.PORT || 3000;
 
@@ -109,14 +158,7 @@ app.use((req, res, next) => {
 // Do not redirect it to the admin hostname; doing so would create a redirect loop.
 app.use(session({
   name: "teachEarn.sid",
-  store: new PgSession({
-    pool,
-    tableName: "user_sessions",
-    createTableIfMissing: true,
-    ttl: 7 * 24 * 60 * 60,
-    pruneSessionInterval: false,
-    pruneSessionRandomizedInterval: false
-  }),
+  store: new PostgresSessionStore({ pool, ttl: 7 * 24 * 60 * 60 }),
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
