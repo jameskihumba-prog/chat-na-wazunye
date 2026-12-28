@@ -15,6 +15,15 @@
       const data = await response.json();
       if (!data || !data.loggedIn || !data.user) return;
 
+      // Load the tutor-only mentorship shortcut on every signed-in tutor page.
+      if (String(data.user.role || "").toLowerCase() === "tutor" && !document.querySelector("script[data-te-mentorship]")) {
+        const mentorshipScript = document.createElement("script");
+        mentorshipScript.src = "/mentorship.js";
+        mentorshipScript.defer = true;
+        mentorshipScript.dataset.teMentorship = "1";
+        document.head.appendChild(mentorshipScript);
+      }
+
       const displayName = String(data.user.full_name || "").trim();
       if (!displayName || document.getElementById("te-userbar")) return;
 
