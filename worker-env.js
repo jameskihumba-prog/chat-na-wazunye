@@ -8,6 +8,7 @@ process.env.PORT = "3000";
 for (const key of [
   "SESSION_SECRET",
   "ADMIN_EMAILS",
+  "SPECIAL_OWNER_EMAIL",
   "ADMIN_RECOVERY_FROM",
   "CALLBACK_URL",
   "DARAJA_CONSUMER_KEY",
