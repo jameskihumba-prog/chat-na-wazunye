@@ -2440,6 +2440,80 @@ app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (r
   } finally { client.release(); }
 });
 
+
+/* Teacher sets the next lesson after learner completion; saving requires Plus/Premium. */
+app.post("/api/classrooms/:requestId/teacher-next-session", requireLogin, async (req, res) => {
+  const requestId = validId(req.params.requestId);
+  const userId = Number(req.session.user.id);
+  const role = String(req.session.user.role || "").toLowerCase();
+  const proposed = new Date(req.body && req.body.startAt);
+  if (!requestId || role !== "tutor") return res.status(403).json({ error: "Only the assigned teacher can set the next class." });
+  if (!req.body || !req.body.startAt || Number.isNaN(proposed.getTime()) || proposed.getTime() <= Date.now()) {
+    return res.status(400).json({ error: "Choose a valid future day and time." });
+  }
+  const membership = await getMembership(userId);
+  const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
+  if (!membership || !["plus", "premium"].includes(packageName)) {
+    return res.status(403).json({
+      error: "To use the reschedule feature, you must have an active Plus or Premium package. Your selected day and time have not been saved.",
+      redirectTo: "/packages.html?required=lesson-scheduling"
+    });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const room = await client.query(
+      `SELECT id, learner_id, learner_completed_at
+       FROM tutor_lesson_requests
+       WHERE id=$1 AND tutor_id=$2 AND status='accepted'
+       FOR UPDATE`,
+      [requestId, userId]
+    );
+    if (!room.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Accepted classroom not found." });
+    }
+    if (!room.rows[0].learner_completed_at) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "The learner must complete the current class before the next class can be scheduled." });
+    }
+    const active = await client.query(
+      "SELECT id FROM lesson_class_sessions WHERE lesson_request_id=$1 AND status IN ('pending','scheduled','started') LIMIT 1",
+      [requestId]
+    );
+    if (active.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "A next lesson is already pending, scheduled, or in progress." });
+    }
+    const nextNumber = await client.query(
+      "SELECT COALESCE(MAX(session_number),1)+1 AS next_number FROM lesson_class_sessions WHERE lesson_request_id=$1",
+      [requestId]
+    );
+    const created = await client.query(
+      `INSERT INTO lesson_class_sessions
+       (lesson_request_id,session_number,proposed_start_at,confirmed_start_at,status)
+       VALUES($1,$2,$3,$3,'scheduled')
+       RETURNING id,session_number,proposed_start_at,confirmed_start_at,status,created_at`,
+      [requestId, Number(nextNumber.rows[0].next_number), proposed.toISOString()]
+    );
+    await client.query(
+      `INSERT INTO notifications(user_id,title,message,notification_type,related_id)
+       VALUES($1,$2,$3,$4,$5)`,
+      [room.rows[0].learner_id, "Your next class is scheduled",
+       "Your teacher has set lesson " + created.rows[0].session_number + " for " + proposed.toLocaleString() + ". Open your classroom to view the confirmed time.",
+       "lesson_schedule", requestId]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ session: created.rows[0], message: "Next class saved successfully. Your learner has been notified." });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (_) {}
+    console.error("Teacher set next class error:", error.message);
+    return res.status(500).json({ error: "Unable to save the next class. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
 // Subsequent lesson bookings unlock only after the learner marks the first lesson complete.
 app.post("/api/classrooms/:requestId/sessions", requireLogin, async (req, res) => {
   const requestId = validId(req.params.requestId);
