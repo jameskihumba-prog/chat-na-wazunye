@@ -482,6 +482,7 @@ async function initDb() {
         UNIQUE (lesson_request_id, session_number)
       );
       ALTER TABLE lesson_class_sessions ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
+      ALTER TABLE lesson_class_sessions ADD COLUMN IF NOT EXISTS teacher_proposed BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE lesson_class_sessions DROP CONSTRAINT IF EXISTS lesson_class_sessions_status_check;
       ALTER TABLE lesson_class_sessions ADD CONSTRAINT lesson_class_sessions_status_check
         CHECK (status IN ('pending','scheduled','started','completed','declined'));
