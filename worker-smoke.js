@@ -3,6 +3,11 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import session from "express-session";
 import "./db.js";
+import "./register-account.js";
+import "./account-approval.js";
+import "./admin.js";
+import "./support.js";
+import "./mentorship.js";
 void session;
 void bcrypt;
 
