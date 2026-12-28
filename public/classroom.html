@@ -1257,6 +1257,25 @@ body>#learnerAfterClass #learnerRatingPanel{
       });
     }
     root.innerHTML=html;
+    const teacherNextForm=document.getElementById("teacherNextLessonForm");
+    if(teacherNextForm)teacherNextForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const date=teacherNextForm.elements.lessonDate.value,time=teacherNextForm.elements.lessonTime.value;
+      if(!date||!time){showError("Please choose both the next class day and start time.");return;}
+      const selected=new Date(date+"T"+time);
+      if(Number.isNaN(selected.getTime())||selected.getTime()<=Date.now()){showError("Choose a future date and time.");return;}
+      const button=teacherNextForm.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Saving…";
+      try{
+        const response=await fetch("/api/classrooms/"+encodeURIComponent(requestId)+"/teacher-next-session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({startAt:selected.toISOString()})});
+        const data=await response.json();
+        if(!response.ok){
+          showError(data.error||"Unable to save the next class.");
+          if(data.redirectTo){const link=document.createElement("a");link.href=data.redirectTo;link.textContent="Open Packages to activate Plus or Premium";link.style.cssText="display:inline-block;margin:8px 0;padding:9px 12px;background:#087b50;color:#fff;border-radius:9px;text-decoration:none;font-weight:800";teacherNextForm.appendChild(link);}
+          button.disabled=false;button.textContent="Save Next Class";return;
+        }
+        showError(data.message||"Next class saved and learner notified.");await loadRoom();
+      }catch(error){showError(error.message||"Unable to save the next class.");button.disabled=false;button.textContent="Save Next Class";}
+    });
     const nextForm=document.getElementById("nextLessonForm");
     const nextChoice=root.querySelector(".next-class-choice");
     const laterNote=document.getElementById("nextLessonLaterNote");
