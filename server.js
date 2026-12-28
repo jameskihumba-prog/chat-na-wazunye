@@ -104,6 +104,22 @@ app.use(session({
   }
 }));
 
+// Record backend API activity for the administrator's activity centre.
+// Request bodies, passwords, tokens, message contents and payment credentials are never stored.
+app.use((req, res, next) => {
+  const pathName = String(req.path || "");
+  if (!pathName.startsWith("/api/") || pathName.startsWith("/api/admin/activity")) return next();
+  const method = String(req.method || "GET").toUpperCase();
+  const actor = req.session && req.session.user ? req.session.user : null;
+  res.on("finish", () => {
+    if (res.statusCode < 200) return;
+    pool.query("INSERT INTO admin_activity_events(actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+      [actor && actor.id || null, actor && actor.full_name || (actor ? "Signed-in user" : "Guest visitor"), actor && actor.email || null, actor && actor.role || "guest", method, pathName.slice(0,240), res.statusCode,
+       /register|login|logout|password/i.test(pathName) ? "Accounts" : /lesson|class|booking|schedule|request/i.test(pathName) ? "Lessons & scheduling" : /payment|package|withdraw|wallet|earning/i.test(pathName) ? "Payments & earnings" : /support/i.test(pathName) ? "Support" : "Website activity"]
+    ).catch(error => console.error("Admin activity tracking:", error.message));
+  });
+  next();
+});
 // Bind each authenticated session to a random, HttpOnly browser cookie.
 // A copied URL never carries this cookie; a different browser must authenticate.
 const DEVICE_COOKIE = "teachEarn.device";
@@ -351,22 +367,6 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Record successful backend API activity for the administrator's activity centre.
-// Request bodies, passwords, tokens, message contents and payment credentials are never stored.
-app.use((req, res, next) => {
-  const pathName = String(req.path || "");
-  if (!pathName.startsWith("/api/") || pathName.startsWith("/api/admin/activity")) return next();
-  const method = String(req.method || "GET").toUpperCase();
-  const actor = req.session && req.session.user ? req.session.user : null;
-  res.on("finish", () => {
-    if (res.statusCode < 200 || res.statusCode >= 500) return;
-    pool.query("INSERT INTO admin_activity_events(actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
-      [actor && actor.id || null, actor && actor.full_name || (actor ? "Signed-in user" : "Guest visitor"), actor && actor.email || null, actor && actor.role || "guest", method, pathName.slice(0,240), res.statusCode,
-       /register|login|logout|password/i.test(pathName) ? "Accounts" : /lesson|class|booking|schedule|request/i.test(pathName) ? "Lessons & scheduling" : /payment|package|withdraw|wallet|earning/i.test(pathName) ? "Payments & earnings" : /support/i.test(pathName) ? "Support" : "Website activity"]
-    ).catch(error => console.error("Admin activity tracking:", error.message));
-  });
-  next();
-});
 // Teacher Learning Hub: available only to teachers with an active package.
 app.get("/teacher-learning-hub.html", async (req, res) => {
   if (!req.session || !req.session.user) {
