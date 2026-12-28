@@ -2454,9 +2454,9 @@ app.post("/api/classrooms/:requestId/teacher-next-session", requireLogin, async 
   }
   const membership = await getMembership(userId);
   const packageName = String(membership && membership.package_name || "").trim().toLowerCase();
-  if (!membership || !["plus", "premium"].includes(packageName)) {
+  if (!membership || !["basic", "plus", "premium"].includes(packageName)) {
     return res.status(403).json({
-      error: "To use the reschedule feature, you must have an active Plus or Premium package. Your selected day and time have not been saved.",
+      error: "An active Basic, Plus or Premium package is required to propose a next class time.",
       redirectTo: "/packages.html?required=lesson-scheduling"
     });
   }
