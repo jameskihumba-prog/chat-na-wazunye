@@ -1698,3 +1698,53 @@ body.chat-panel-collapsed .chat-tools{padding-bottom:5px;border-top:1px solid #e
   updateRoomHead();
 })();
 </script>
+
+
+<style>
+/* Soft-glass message bubbles: bright accents, calm transparency, readable text */
+.message,
+.message.sent,
+.message.received {
+  background: linear-gradient(135deg, rgba(255,255,255,.78), rgba(225,226,255,.48)) !important;
+  border: 1px solid rgba(130,112,226,.34) !important;
+  color: #20304a !important;
+  box-shadow: 0 5px 16px rgba(65,72,130,.08), inset 0 1px 0 rgba(255,255,255,.62) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(145%);
+}
+.message.mine,
+.message.sent {
+  background: linear-gradient(135deg, rgba(105,232,197,.24), rgba(86,190,224,.19)) !important;
+  border-color: rgba(20,166,143,.42) !important;
+  color: #123b3b !important;
+  box-shadow: 0 5px 16px rgba(8,123,112,.10), inset 0 1px 0 rgba(255,255,255,.48) !important;
+}
+.message:not(.mine):not(.sent),
+.message.received {
+  background: linear-gradient(135deg, rgba(188,177,255,.20), rgba(255,255,255,.58)) !important;
+  border-color: rgba(128,105,211,.35) !important;
+  color: #28304b !important;
+}
+.message .sender { color: #57459b !important; }
+.message.mine .sender,
+.message.sent .sender { color: #08715f !important; }
+.message .message-text { color: #20304a !important; text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.message .time { color: #526477 !important; }
+.message.mine .time,
+.message.sent .time { color: #285d58 !important; }
+.message .message-head .sender { font-weight: 800; }
+@media (max-width:600px) {
+  .message, .message.sent, .message.received {
+    -webkit-backdrop-filter: blur(9px) saturate(140%);
+    backdrop-filter: blur(9px) saturate(140%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .message, .message.sent, .message.received {
+    background: #f1efff !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .message.mine, .message.sent { background: #dcf8f0 !important; }
+}
+</style>
