@@ -1535,32 +1535,23 @@
       </div>
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
       <div class="payment-method-tabs" role="group" aria-label="Payment methods">
-        <button type="button" id="chooseBinance">Direct USDT Wallet · USDT (BEP20)</button>
-        
+        <button type="button" id="chooseBinancePay">Binance Pay</button>
+        <button type="button" id="chooseDirectWallet">Direct USDT · BEP20</button>
         <button type="button" id="choosePayPal">PayPal</button>
-        <button type="button" id="chooseOtherPayment" aria-expanded="false" aria-controls="otherPaymentPanel">Other</button>
       </div>
-      <section id="otherPaymentPanel" class="other-payment-panel" hidden>
-        <h3>Other payment methods</h3>
-        <div class="other-payment-grid">
-          <button type="button" data-payment-method="wise">Wise</button><button type="button" data-payment-method="payoneer">Payoneer</button><button type="button" data-payment-method="skrill">Skrill</button>
-          <button type="button" data-payment-method="bank_transfer">Bank transfer</button><button type="button" data-payment-method="international_mobile_money">International mobile money</button>
-          <button type="button" data-payment-method="bitcoin">Bitcoin</button><button type="button" data-payment-method="usdt_trc20">USDT (TRC20)</button><button type="button" data-payment-method="usdt_erc20">USDT (ERC20)</button><button type="button" data-payment-method="usdc">USDC</button><button type="button" data-payment-method="stripe">Stripe (interest only)</button>
-        </div>
-        <p>Contact our support team through Support messages to confirm which options are available for your package payment and receive instructions.</p>
-      </section>
       <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
     </div>
   </section>
 
-  <!-- BINANCE USDT TRC20 MANUAL CRYPTO DEPOSIT -->
+  <!-- BINANCE PAY AND DIRECT USDT WALLET CHECKOUT -->
   <section class="mpesa-modal" id="binanceModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="binanceTitle">
       <button type="button" class="mpesa-close" id="binanceClose" aria-label="Close Binance crypto deposit">×</button>
       <h2 id="binanceTitle">Direct USDT Wallet · USDT Deposit</h2>
-      <div id="binancePayOption" hidden><p><strong>Pay with Binance Pay:</strong> Tap the button to open your Binance payment request. On your phone, Binance may open directly if the app is installed. Check the recipient and enter the exact USDT amount shown below before confirming.</p>
+      <div id="binancePayOption" hidden><p><strong>Pay with Binance Pay:</strong> Open the secure Teach &amp; Earn payment request in Binance and complete the payment using the exact amount shown below. After payment, return here and submit your Binance transaction reference for verification.</p>
       <p style="text-align:center;margin:10px 0"><a href="https://app.binance.com/uni-qr/9X34o5RX" target="_self" rel="noopener noreferrer" aria-label="Open Teach and Earn Binance Pay payment request in the Binance app" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:320px;background:#f0b90b;color:#1b1b1b;padding:15px 18px;border-radius:11px;font-weight:900;text-decoration:none;box-shadow:0 4px 12px #f0b90b44">₿ Open Binance &amp; Pay</a></p>
-      <p style="font-size:11px;text-align:center;color:#5c6874">If Binance does not open automatically, the link will open its payment page in your browser. Choose “Open Binance App” there.</p></div>
+      <p style="font-size:11px;text-align:center;color:#5c6874">Check the recipient and amount inside Binance before confirming.</p></div>
+      <div id="directWalletInstructions">
       <p><strong>Manual transfer:</strong> Send the exact USDT amount shown below to the <strong>receiving address</strong>. Select <strong>BNB Smart Chain (BEP20)</strong> in your compatible wallet app. You must review the address and network before confirming.</p>
       <div style="text-align:center;padding:12px;background:#fff;border:1px solid #e4e9e5;border-radius:12px">
         <img id="binanceDepositQr" alt="Direct USDT Wallet BEP20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=0x815a13112bfa97ace1fae1d1f2ef2e86d7a60289">
@@ -1577,7 +1568,8 @@
       <p style="padding:10px;background:#fff4e5;border-radius:9px;color:#784b12"><strong>Network warning:</strong> Do not send USDT through ERC20, TRC20, Solana or any other network. Only BNB Smart Chain (BEP20) deposits are accepted at this address. Sending another asset or using the wrong network may result in permanent loss.</p>
       <label class="mpesa-field-label" for="binanceProofText">Transaction ID (TxID)</label>
       <textarea id="binanceProofText" rows="4" maxlength="2000" placeholder="Paste the BEP20 transaction hash / TxID after sending USDT"></textarea>
-      <p style="font-size:11px;background:#eef8f1;padding:10px;border-radius:9px">After sending, return here and paste the transaction ID (TxID) below. Your package activates after the payment is verified. Never share your Binance password, OTP, API key or recovery phrase.</p>
+      </div>
+      <p style="font-size:11px;background:#eef8f1;padding:10px;border-radius:9px">After completing your transfer, return here and submit the transaction reference below. Your package activates after the payment is verified. Never share your Binance password, OTP, API key or recovery phrase.</p>
       <div class="mpesa-actions"><button type="button" id="binanceCancel">Close</button><button type="button" id="binanceRetry" hidden>Try again</button><button type="button" id="binanceSubmit">Submit TxID</button></div>
       <p id="binanceStatus" role="status" aria-live="polite"></p>
     </div>
@@ -1670,8 +1662,9 @@
       document.getElementById("copyMpesaTill").addEventListener("click", function () { copyMpesaValue("0136349871", "Send Money number copied."); });
       document.getElementById("copyMpesaAmount").addEventListener("click", function () { copyMpesaValue(document.getElementById("mpesaAmountKes").dataset.amount || "", "Amount copied."); });
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
-      // M-Pesa checkout is temporarily hidden and disabled.
-      document.getElementById("chooseBinance").addEventListener("click", function () { openBinanceCheckout("wallet"); });
+      // Three package checkout methods: Binance Pay, Direct USDT Wallet, and PayPal.
+      document.getElementById("chooseBinancePay").addEventListener("click", function () { openBinanceCheckout("binance"); });
+      document.getElementById("chooseDirectWallet").addEventListener("click", function () { openBinanceCheckout("wallet"); });
       document.getElementById("binanceRetry").addEventListener("click", function () { openBinanceCheckout(binancePaymentMode); });
       document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
       document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("0x815a13112bfa97ace1fae1d1f2ef2e86d7a60289", "binanceCopyStatus", "Address copied."); });
@@ -2015,8 +2008,10 @@
       closePaymentChoiceModal();
       const modal=document.getElementById("binanceModal");
       const directWallet = paymentMode === "wallet";
-      document.getElementById("binanceTitle").textContent = "Direct USDT Wallet · USDT Payment";
-      document.getElementById("binancePayOption").hidden = true;
+      const isBinancePay = paymentMode === "binance";
+      document.getElementById("binanceTitle").textContent = isBinancePay ? "Binance Pay" : "Direct USDT Wallet · USDT Payment";
+      document.getElementById("binancePayOption").hidden = !isBinancePay;
+      document.getElementById("directWalletInstructions").hidden = isBinancePay;
       document.getElementById("binanceStatus").textContent = "Preparing your Direct USDT Wallet payment…";
       document.getElementById("binancePackageName").textContent=selectedPackage+" package";
       document.getElementById("binanceAmount").textContent="USDT "+packagePrices[selectedPackage];
@@ -2026,6 +2021,9 @@
       document.getElementById("binanceProofText").value="";
       document.getElementById("binanceStatus").textContent="Preparing your deposit reference…";
       document.getElementById("binanceSubmit").dataset.paymentId="";
+      document.querySelector('label[for="binanceProofText"]').textContent = isBinancePay ? "Binance transaction reference" : "Transaction ID (TxID)";
+      document.getElementById("binanceProofText").placeholder = isBinancePay ? "Paste the Binance Pay transaction reference" : "Paste the BEP20 transaction hash / TxID after sending USDT";
+      document.getElementById("binanceSubmit").textContent = isBinancePay ? "Submit payment reference" : "Submit TxID";
       modal.hidden=false;modal.setAttribute("aria-hidden","false");document.body.classList.add("mpesa-modal-open");
       checkoutInProgress=true;
       try{
