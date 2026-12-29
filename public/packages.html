@@ -1557,7 +1557,7 @@
   <section class="mpesa-modal" id="binanceModal" hidden aria-hidden="true">
     <div class="mpesa-dialog" role="dialog" aria-modal="true" aria-labelledby="binanceTitle">
       <button type="button" class="mpesa-close" id="binanceClose" aria-label="Close Binance crypto deposit">×</button>
-      <h2 id="binanceTitle">Trust Wallet · USDT Deposit</h2>
+      <h2 id="binanceTitle">Direct USDT Wallet · USDT Deposit</h2>
       <div id="binancePayOption" hidden><p><strong>Pay with Binance Pay:</strong> Tap the button to open your Binance payment request. On your phone, Binance may open directly if the app is installed. Check the recipient and enter the exact USDT amount shown below before confirming.</p>
       <p style="text-align:center;margin:10px 0"><a href="https://app.binance.com/uni-qr/9X34o5RX" target="_self" rel="noopener noreferrer" aria-label="Open Teach and Earn Binance Pay payment request in the Binance app" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:320px;background:#f0b90b;color:#1b1b1b;padding:15px 18px;border-radius:11px;font-weight:900;text-decoration:none;box-shadow:0 4px 12px #f0b90b44">₿ Open Binance &amp; Pay</a></p>
       <p style="font-size:11px;text-align:center;color:#5c6874">If Binance does not open automatically, the link will open its payment page in your browser. Choose “Open Binance App” there.</p></div>
@@ -2035,7 +2035,7 @@
         const exactAmount=String(d.amountUsd || packagePrices[selectedPackage]);
         document.getElementById("binanceAmount").textContent="USDT "+exactAmount;
         document.getElementById("binanceAmount").dataset.amount=exactAmount;
-        document.getElementById("binanceStatus").textContent = "Ready. Send exactly " + exactAmount + " USDT from Trust Wallet using BNB Smart Chain (BEP20), then paste the transaction TxID below. Your package activates after admin verification.";
+        document.getElementById("binanceStatus").textContent = "Ready. Send exactly " + exactAmount + " USDT using a compatible wallet on BNB Smart Chain (BEP20), then paste the transaction TxID below. Your package activates after admin verification.";
       }catch(e){const message=e.message||"Unable to prepare Binance crypto deposit.";
         const submittedForReview=/already been submitted|submitted for administrator approval|awaiting administrator review/i.test(message);
         document.getElementById("binanceStatus").textContent=submittedForReview
