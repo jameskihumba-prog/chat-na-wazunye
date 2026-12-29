@@ -1699,12 +1699,12 @@
       <div id="binancePayOption"><p><strong>Pay with Binance Pay:</strong> Tap the button to open your Binance payment request. On your phone, Binance may open directly if the app is installed. Check the recipient and enter the exact USDT amount shown below before confirming.</p>
       <p style="text-align:center;margin:10px 0"><a href="https://app.binance.com/uni-qr/9X34o5RX" target="_self" rel="noopener noreferrer" aria-label="Open Teach and Earn Binance Pay payment request in the Binance app" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:320px;background:#f0b90b;color:#1b1b1b;padding:15px 18px;border-radius:11px;font-weight:900;text-decoration:none;box-shadow:0 4px 12px #f0b90b44">₿ Open Binance &amp; Pay</a></p>
       <p style="font-size:11px;text-align:center;color:#5c6874">If Binance does not open automatically, the link will open its payment page in your browser. Choose “Open Binance App” there.</p></div>
-      <p><strong>Manual transfer:</strong> Send the exact USDT amount shown below to the receiving address. Select <strong>TRON (TRC20)</strong> in Binance or your other wallet. You must review the address and network before confirming.</p>
+      <p><strong>Manual transfer:</strong> Send the exact USDT amount shown below to the receiving address. Select <strong>BNB Smart Chain (BEP20)</strong> in Binance or your other wallet. You must review the address and network before confirming.</p>
       <div style="text-align:center;padding:12px;background:#fff;border:1px solid #e4e9e5;border-radius:12px">
-        <img id="binanceDepositQr" alt="USDT TRC20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=TQET35kC7T1KouaJizR4YTnydhvWyA5Cin">
-        <strong style="display:block;margin-top:8px">USDT · TRON (TRC20)</strong>
-        <div id="binanceDepositAddress" style="overflow-wrap:anywhere;font-weight:800;margin:8px 0">TQET35kC7T1KouaJizR4YTnydhvWyA5Cin</div>
-        <button type="button" id="copyBinanceAddress" class="details-copy-button">Copy deposit address</button>
+        <img id="binanceDepositQr" alt="USDT BEP20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243">
+        <strong style="display:block;margin-top:8px">USDT · BNB Smart Chain (BEP20)</strong>
+        <div id="binanceDepositAddress" style="overflow-wrap:anywhere;font-weight:800;margin:8px 0">0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243</div>
+        <button type="button" id="copyBinanceAddress" class="details-copy-button">Copy Trust Wallet address</button>
         <span id="binanceCopyStatus" class="details-copy-status" role="status"></span>
       </div>
       <div class="mpesa-summary"><strong id="binancePackageName">Selected package</strong><span id="binanceAmount">USDT —</span></div>
@@ -1712,9 +1712,9 @@
         <button type="button" id="copyBinanceAmount" class="details-copy-button">Copy exact USDT amount</button>
         <span id="binanceAmountCopyStatus" class="details-copy-status" role="status" aria-live="polite"></span>
       </div>
-      <p style="padding:10px;background:#fff4e5;border-radius:9px;color:#784b12"><strong>Network warning:</strong> Do not send USDT through ERC20, BEP20, Solana or any other network. Only TRC20 deposits are accepted at this address. Sending another asset or using the wrong network may result in permanent loss.</p>
+      <p style="padding:10px;background:#fff4e5;border-radius:9px;color:#784b12"><strong>Network warning:</strong> Do not send USDT through ERC20, TRC20, Solana or any other network. Only BNB Smart Chain (BEP20) deposits are accepted at this address. Sending another asset or using the wrong network may result in permanent loss.</p>
       <label class="mpesa-field-label" for="binanceProofText">Transaction ID (TxID)</label>
-      <textarea id="binanceProofText" rows="4" maxlength="2000" placeholder="Paste the transaction hash / TxID after sending USDT"></textarea>
+      <textarea id="binanceProofText" rows="4" maxlength="2000" placeholder="Paste the BEP20 transaction hash / TxID after sending USDT"></textarea>
       <p style="font-size:11px;background:#eef8f1;padding:10px;border-radius:9px">After sending, return here and paste the transaction ID (TxID) below. Your package activates after the payment is verified. Never share your Binance password, OTP, API key or recovery phrase.</p>
       <div class="mpesa-actions"><button type="button" id="binanceCancel">Close</button><button type="button" id="binanceRetry" hidden>Try again</button><button type="button" id="binanceSubmit">Submit TxID</button></div>
       <p id="binanceStatus" role="status" aria-live="polite"></p>
@@ -1815,7 +1815,7 @@
       document.getElementById("chooseDirectUsdt").addEventListener("click", function () { openBinanceCheckout("wallet"); });
       document.getElementById("binanceRetry").addEventListener("click", function () { openBinanceCheckout(binancePaymentMode); });
       document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
-      document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("TQET35kC7T1KouaJizR4YTnydhvWyA5Cin", "binanceCopyStatus", "Address copied."); });
+      document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243", "binanceCopyStatus", "Address copied."); });
       document.getElementById("copyBinanceAmount").addEventListener("click", function () { copyBinanceValue(document.getElementById("binanceAmount").dataset.amount || "", "binanceAmountCopyStatus", "USDT amount copied."); });
       document.getElementById("binanceClose").addEventListener("click", closeBinanceModal);
       document.getElementById("binanceCancel").addEventListener("click", closeBinanceModal);
@@ -2180,7 +2180,7 @@
         const exactAmount=String(d.amountUsd || packagePrices[selectedPackage]);
         document.getElementById("binanceAmount").textContent="USDT "+exactAmount;
         document.getElementById("binanceAmount").dataset.amount=exactAmount;
-        document.getElementById("binanceStatus").textContent = directWallet ? "Ready. Send exactly " + exactAmount + " USDT from any compatible wallet using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification." : "Ready. Send exactly " + exactAmount + " USDT using TRON (TRC20), then paste the transaction TxID below. Your package activates after admin verification.";
+        document.getElementById("binanceStatus").textContent = directWallet ? "Ready. Send exactly " + exactAmount + " USDT from any compatible wallet using BNB Smart Chain (BEP20), then paste the transaction TxID below. Your package activates after admin verification." : "Ready. Send exactly " + exactAmount + " USDT using BNB Smart Chain (BEP20), then paste the transaction TxID below. Your package activates after admin verification.";
       }catch(e){const message=e.message||"Unable to prepare Binance crypto deposit.";
         const submittedForReview=/already been submitted|submitted for administrator approval|awaiting administrator review/i.test(message);
         document.getElementById("binanceStatus").textContent=submittedForReview
