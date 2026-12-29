@@ -827,7 +827,7 @@ document.getElementById("activityGroup").addEventListener("change",()=>loadActiv
 document.getElementById("activitySearch").addEventListener("keydown",e=>{if(e.key==="Enter")loadActivity()});
 setInterval(()=>{if(currentView==="activity"&&!document.hidden)loadActivity().catch(()=>{})},10000);
 
-(async()=>{try{await loadOverview();await loadAutoApprovalSetting();await loadView("users")}catch(e){notice.textContent=e.message;notice.style.display="block"}})();
+(async()=>{try{await loadOverview();await loadView("users")}catch(e){notice.textContent=e.message;notice.style.display="block";tableArea.textContent="Unable to load records: "+e.message}})();
 
 let newLearnerPhotoData="";
 const addLearnerButton=document.getElementById("addLearnerButton");
