@@ -392,7 +392,7 @@ router.get("/users", async (req, res) => {
        ) w ON w.tutor_id=u.id
        WHERE ($1::text IS NULL OR u.role=$1)
          AND ($2::text IS NULL OR u.full_name ILIKE '%'||$2||'%' OR u.email ILIKE '%'||$2||'%' OR u.phone ILIKE '%'||$2||'%' OR u.teacher_code ILIKE $2)
-       ORDER BY u.created_at DESC LIMIT 500`,
+       ORDER BY u.created_at DESC`,
       [role, q || null]
     );
     res.json({ users: result.rows });
