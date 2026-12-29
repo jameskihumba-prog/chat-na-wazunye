@@ -1563,9 +1563,9 @@
       <p style="font-size:11px;text-align:center;color:#5c6874">If Binance does not open automatically, the link will open its payment page in your browser. Choose “Open Binance App” there.</p></div>
       <p><strong>Manual transfer:</strong> Send the exact USDT amount shown below to the <strong>receiving address</strong>. Select <strong>BNB Smart Chain (BEP20)</strong> in your compatible wallet app. You must review the address and network before confirming.</p>
       <div style="text-align:center;padding:12px;background:#fff;border:1px solid #e4e9e5;border-radius:12px">
-        <img id="binanceDepositQr" alt="Direct USDT Wallet BEP20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243">
+        <img id="binanceDepositQr" alt="Direct USDT Wallet BEP20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=0x815a13112bfa97ace1fae1d1f2ef2e86d7a60289">
         <strong style="display:block;margin-top:8px">USDT · BNB Smart Chain (BEP20)</strong>
-        <div id="binanceDepositAddress" style="overflow-wrap:anywhere;font-weight:800;margin:8px 0">0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243</div>
+        <div id="binanceDepositAddress" style="overflow-wrap:anywhere;font-weight:800;margin:8px 0">0x815a13112bfa97ace1fae1d1f2ef2e86d7a60289</div>
         <button type="button" id="copyBinanceAddress" class="details-copy-button">Copy receiving address</button>
         <span id="binanceCopyStatus" class="details-copy-status" role="status"></span>
       </div>
@@ -1674,7 +1674,7 @@
       document.getElementById("chooseBinance").addEventListener("click", function () { openBinanceCheckout("wallet"); });
       document.getElementById("binanceRetry").addEventListener("click", function () { openBinanceCheckout(binancePaymentMode); });
       document.getElementById("binanceSubmit").addEventListener("click", submitBinanceProof);
-      document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243", "binanceCopyStatus", "Address copied."); });
+      document.getElementById("copyBinanceAddress").addEventListener("click", function () { copyBinanceValue("0x815a13112bfa97ace1fae1d1f2ef2e86d7a60289", "binanceCopyStatus", "Address copied."); });
       document.getElementById("copyBinanceAmount").addEventListener("click", function () { copyBinanceValue(document.getElementById("binanceAmount").dataset.amount || "", "binanceAmountCopyStatus", "USDT amount copied."); });
       document.getElementById("binanceClose").addEventListener("click", closeBinanceModal);
       document.getElementById("binanceCancel").addEventListener("click", closeBinanceModal);
