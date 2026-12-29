@@ -3,7 +3,7 @@ const { getInitialApprovalStatus } = require("./account-approval");
 async function createRegisteredAccount(client, account) {
   await client.query("BEGIN");
   try {
-    const approvalStatus = getInitialApprovalStatus(account.email, true);
+    const approvalStatus = account.approvalStatus || getInitialApprovalStatus(account.email, true, account.role);
 
     const result = await client.query(
       `INSERT INTO users

@@ -2996,65 +2996,84 @@ document.querySelectorAll("[data-close-learner-requests]").forEach(button=>butto
 document.getElementById("learnerRequestsModal").addEventListener("click",event=>{
   if(event.target.id==="learnerRequestsModal")event.currentTarget.hidden=true;
 });
+let tutorRequestCache=[];
+let tutorRequestFilter="pending";
+let tutorRequestSearch="";
+let tutorRequestPage=1;
+const TUTOR_REQUEST_PAGE_SIZE=6;
+function setupTutorRequestTools(){
+  const panel=document.getElementById("tutorRequestsPanel");
+  const root=document.getElementById("tutorRequestsList");
+  if(!panel||!root||document.getElementById("tutorRequestTools"))return;
+  const tools=document.createElement("div");
+  tools.id="tutorRequestTools";
+  tools.innerHTML='<div class="tutor-request-counts" id="tutorRequestCounts" aria-live="polite"></div><div class="tutor-request-toolbar"><input id="tutorRequestSearch" type="search" placeholder="Search learner or language…" aria-label="Search learner requests"><button type="button" class="button secondary" id="tutorRequestRefresh">↻ Refresh</button></div><div class="tutor-request-filters" role="tablist" aria-label="Filter learner requests"><button type="button" data-request-filter="pending" class="active">Pending <b id="tutorPendingCount">0</b></button><button type="button" data-request-filter="accepted">Accepted <b id="tutorAcceptedCount">0</b></button><button type="button" data-request-filter="other">History <b id="tutorOtherCount">0</b></button><button type="button" data-request-filter="all">All <b id="tutorAllCount">0</b></button></div>';
+  root.parentNode.insertBefore(tools,root);
+  const style=document.createElement("style");
+  style.id="tutorRequestToolsStyle";
+  style.textContent='#tutorRequestTools{margin:12px 0}.tutor-request-counts{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.tutor-request-counts span{background:#e8f5ed;color:#075b3d;padding:6px 9px;border-radius:18px;font-size:11px;font-weight:800}.tutor-request-toolbar{display:flex;gap:8px;margin:10px 0}.tutor-request-toolbar input{min-width:0;flex:1;border:1px solid #d5e4da;border-radius:9px;padding:10px;font:inherit;font-size:13px}.tutor-request-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}.tutor-request-filters button{flex:0 0 auto;border:1px solid #d8e7dd;border-radius:20px;padding:7px 11px;background:#fff;color:#31513e;font-size:11px;font-weight:800}.tutor-request-filters button.active{background:#087b50;color:#fff;border-color:#087b50}.tutor-request-filters b{margin-left:3px}.tutor-request-pagination{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:#607568}.tutor-request-pagination button{border:1px solid #d8e7dd;border-radius:8px;padding:8px 12px;background:#fff;color:#075b3d;font-weight:800}.tutor-request-pagination button:disabled{opacity:.4}.request-summary{cursor:pointer}.request-summary:focus-within,.request-summary:hover{border-color:#a9d4b9}.request-summary-person{min-width:0;flex:1}.request-summary-actions{flex-wrap:wrap;justify-content:flex-end}.request-summary-actions .button{white-space:nowrap}@media(max-width:520px){.tutor-request-toolbar{gap:5px}.tutor-request-toolbar .button{padding:8px;font-size:11px}.request-summary{align-items:flex-start}.request-summary-actions{flex-direction:column;align-items:stretch}.request-summary-actions .button{min-width:94px}}';
+  document.head.append(style);
+  tools.querySelector("#tutorRequestSearch").addEventListener("input",e=>{tutorRequestSearch=e.target.value.trim().toLowerCase();tutorRequestPage=1;renderTutorRequestList();});
+  tools.querySelector("#tutorRequestRefresh").addEventListener("click",loadTutorLessonRequests);
+  tools.querySelectorAll("[data-request-filter]").forEach(button=>button.addEventListener("click",()=>{tutorRequestFilter=button.dataset.requestFilter;tutorRequestPage=1;tools.querySelectorAll("[data-request-filter]").forEach(x=>x.classList.toggle("active",x===button));renderTutorRequestList();}));
+}
+function renderTutorRequestList(){
+  const root=document.getElementById("tutorRequestsList");
+  const tools=document.getElementById("tutorRequestTools");
+  if(!root||!tools)return;
+  const counts={
+    pending:tutorRequestCache.filter(r=>r.status==="pending").length,
+    accepted:tutorRequestCache.filter(r=>r.status==="accepted").length,
+    other:tutorRequestCache.filter(r=>!["pending","accepted"].includes(String(r.status||"").toLowerCase())).length,
+    all:tutorRequestCache.length
+  };
+  tools.querySelector("#tutorPendingCount").textContent=counts.pending;
+  tools.querySelector("#tutorAcceptedCount").textContent=counts.accepted;
+  tools.querySelector("#tutorOtherCount").textContent=counts.other;
+  tools.querySelector("#tutorAllCount").textContent=counts.all;
+  tools.querySelector("#tutorRequestCounts").innerHTML='<span>'+counts.pending+' pending</span><span>'+counts.accepted+' accepted</span><span>'+counts.all+' total requests</span>';
+  let rows=tutorRequestCache.filter(r=>tutorRequestFilter==="all"||(tutorRequestFilter==="other"?!["pending","accepted"].includes(String(r.status||"").toLowerCase()):r.status===tutorRequestFilter));
+  if(tutorRequestSearch)rows=rows.filter(r=>[r.learner_name,r.language,r.learner_country,r.learning_goals].some(v=>String(v||"").toLowerCase().includes(tutorRequestSearch)));
+  const total=rows.length,pages=Math.max(1,Math.ceil(total/TUTOR_REQUEST_PAGE_SIZE));
+  tutorRequestPage=Math.min(tutorRequestPage,pages);
+  const visible=rows.slice((tutorRequestPage-1)*TUTOR_REQUEST_PAGE_SIZE,tutorRequestPage*TUTOR_REQUEST_PAGE_SIZE);
+  root.replaceChildren();
+  if(!visible.length){root.className="empty";root.textContent=total?"No requests match this search. Try another name or filter.":"No "+(tutorRequestFilter==="all"?"learner":tutorRequestFilter==="other"?"previous":" "+tutorRequestFilter)+" requests yet.";return;}
+  root.className="request-list";
+  visible.forEach(request=>{
+    const card=document.createElement("article");card.className="request-summary";
+    const person=document.createElement("div");person.className="request-summary-person";
+    person.appendChild(createRequestProfilePhoto(request));
+    const copy=document.createElement("div");copy.className="request-summary-copy";
+    appendRequestText(copy,"strong",request.learner_name||"Learner");
+    appendRequestText(copy,"span",(request.language||"Language not specified")+" · "+formatDate(request.created_at));
+    person.appendChild(copy);
+    const actions=document.createElement("div");actions.className="request-summary-actions";
+    const status=document.createElement("span");status.className="request-status "+String(request.status||"pending").toLowerCase();status.textContent=String(request.status||"pending").toUpperCase();actions.appendChild(status);
+    const view=document.createElement("button");view.type="button";view.className="button secondary";view.textContent="View request";
+    view.addEventListener("click",()=>openLearnerRequestModal(request));actions.appendChild(view);
+    card.addEventListener("click",event=>{if(!event.target.closest("button"))openLearnerRequestModal(request);});
+    card.append(person,actions);root.appendChild(card);
+  });
+  const pager=document.createElement("div");pager.className="tutor-request-pagination";
+  const previous=document.createElement("button");previous.type="button";previous.textContent="← Previous";previous.disabled=tutorRequestPage<=1;previous.addEventListener("click",()=>{tutorRequestPage--;renderTutorRequestList();});
+  const label=document.createElement("span");label.textContent="Page "+tutorRequestPage+" of "+pages+" · "+total+" shown";
+  const next=document.createElement("button");next.type="button";next.textContent="Next →";next.disabled=tutorRequestPage>=pages;next.addEventListener("click",()=>{tutorRequestPage++;renderTutorRequestList();});
+  pager.append(previous,label,next);root.appendChild(pager);
+}
 async function loadTutorLessonRequests(){
   const root=document.getElementById("tutorRequestsList");
+  setupTutorRequestTools();
   try{
-    const response=await fetch("/api/tutor/lesson-requests",{credentials:"same-origin",cache:"no-store"});
+    const response=await fetch("/api/tutor/lesson-requests",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load requests.");
-    root.replaceChildren();
-    if(!data.requests||!data.requests.length){root.className="empty";root.textContent="No learner requests yet. New requests will appear here.";return;}
-    root.className="request-list";
-    data.requests.forEach(request=>{
-      const card=document.createElement("article");card.className="request-summary";
-      const person=document.createElement("div");person.className="request-summary-person";
-      person.appendChild(createRequestProfilePhoto(request));
-      const copy=document.createElement("div");copy.className="request-summary-copy";
-      appendRequestText(copy,"strong",request.learner_name||"Learner");
-      appendRequestText(copy,"span",(request.language||"Language not specified")+" · "+formatDate(request.created_at));
-      person.appendChild(copy);
-      const actions=document.createElement("div");actions.className="request-summary-actions";
-      const status=document.createElement("span");status.className="request-status "+String(request.status||"pending");status.textContent=String(request.status||"pending").toUpperCase();actions.appendChild(status);
-      const view=document.createElement("button");view.type="button";view.className="button secondary";view.textContent="View learner";
-      view.addEventListener("click",()=>openLearnerRequestModal(request));actions.appendChild(view);
-      if(request.status==="accepted"){
-        const start=document.createElement("button");start.type="button";start.className="tutor-arrangement-submit";
-        start.textContent="Open Classroom";
-        start.disabled=false;
-        start.addEventListener("click",()=>request.payment_method&&request.payment_terms?startTutorClass(request,start):openLearnerRequestModal(request));
-        actions.appendChild(start);
-        if(!request.class_started_at){
-          const cancel=document.createElement("button");cancel.type="button";cancel.className="button secondary";
-          cancel.textContent="Cancel request";
-          cancel.addEventListener("click",async()=>{
-            if(!window.confirm("Cancel this accepted learner request? The learner will be notified."))return;
-            cancel.disabled=true;cancel.textContent="Cancelling…";
-            try{
-              const response=await fetch("/api/tutor/lesson-requests/"+encodeURIComponent(request.id)+"/cancel",{
-                method:"PATCH",credentials:"same-origin",cache:"no-store",
-                headers:{"Content-Type":"application/json","Accept":"application/json"},
-                body:JSON.stringify({})
-              });
-              const result=await response.json();
-              if(!response.ok)throw new Error(result.error||"Unable to cancel request.");
-              await loadTutorLessonRequests();
-              showMessage("Accepted learner request cancelled. The learner has been notified.","success");
-            }catch(error){
-              cancel.disabled=false;cancel.textContent="Cancel request";
-              showMessage(error.message||"Unable to cancel request.","warning");
-            }
-          });
-          actions.appendChild(cancel);
-        }
-      }
-      card.append(person,actions);root.appendChild(card);
-    });
-    const requestedId = Number(new URLSearchParams(window.location.search).get("openRequest"));
-    if (Number.isSafeInteger(requestedId) && requestedId > 0) {
-      const requested = data.requests.find(item => Number(item.id) === requestedId);
-      if (requested) {
-        document.getElementById("tutorRequestsPanel").scrollIntoView({behavior:"smooth",block:"start"});
-        openLearnerRequestModal(requested);
-      }
+    tutorRequestCache=Array.isArray(data.requests)?data.requests:[];
+    tutorRequestCache.sort((a,b)=>{const ap=a.status==="pending"?0:1,bp=b.status==="pending"?0:1;return ap-bp||new Date(b.created_at||0)-new Date(a.created_at||0);});
+    renderTutorRequestList();
+    const requestedId=Number(new URLSearchParams(window.location.search).get("openRequest"));
+    if(Number.isSafeInteger(requestedId)&&requestedId>0){
+      const requested=tutorRequestCache.find(item=>Number(item.id)===requestedId);
+      if(requested){document.getElementById("tutorRequestsPanel").scrollIntoView({behavior:"smooth",block:"start"});openLearnerRequestModal(requested);}
     }
   }catch(error){root.className="empty";root.textContent=error.message;}
 }

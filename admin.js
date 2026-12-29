@@ -365,7 +365,7 @@ router.post("/learners", async (req, res) => {
     const { createRegisteredAccount } = require("./register-account");
     const user = await createRegisteredAccount(client, {
       name, email, phone, country, passwordHash, role: "learner",
-      languages, bio, intendedBudgetUsd, profilePhoto
+      languages, bio, intendedBudgetUsd, profilePhoto, approvalStatus: "approved"
     });
     console.warn("[ADMIN LEARNER CREATED]", JSON.stringify({ admin: req.session.user.email, learnerId: user.id, learnerEmail: user.email, at: new Date().toISOString() }));
     return res.status(201).json({ message: "Learner account created successfully.", learner: { id: user.id, full_name: user.full_name, email: user.email } });
@@ -384,6 +384,7 @@ router.get("/users", async (req, res) => {
     const role = ["tutor", "learner"].includes(req.query.role) ? req.query.role : null;
     const result = await pool.query(
       `SELECT u.id,u.full_name,u.email,u.phone,u.country,u.role,u.teacher_code,u.created_at,
+              u.approval_status,u.approval_reviewed_at,u.approval_reviewed_by,
               CASE WHEN u.role='tutor' THEN COALESCE(w.available_balance,0) ELSE NULL END AS available_balance
        FROM users u
        LEFT JOIN (
@@ -399,6 +400,36 @@ router.get("/users", async (req, res) => {
   } catch (error) {
     console.error("Admin users:", error.message);
     res.status(500).json({ error: "Unable to load users." });
+  }
+});
+
+router.patch("/users/:id/approval", async (req, res) => {
+  const id = Number(req.params.id);
+  const status = String(req.body && req.body.status || "").trim().toLowerCase();
+  if (!Number.isSafeInteger(id) || id < 1 || !["approved", "rejected"].includes(status)) {
+    return res.status(400).json({ error: "Choose approve or decline for this learner." });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE users
+       SET approval_status=$1, approval_reviewed_at=NOW(), approval_reviewed_by=$2
+       WHERE id=$3 AND role='learner' AND approval_status='pending'
+       RETURNING id,full_name,email,role,approval_status,approval_reviewed_at,approval_reviewed_by`,
+      [status, String(req.session.user.email || ""), id]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Pending learner registration not found. It may already have been reviewed." });
+    await pool.query(
+      "INSERT INTO admin_audit_logs(admin_email,action,target_user_id,target_email,target_snapshot) VALUES($1,$2,$3,$4,$5::jsonb)",
+      [String(req.session.user.email || ""), "learner_registration_" + status, id, result.rows[0].email, JSON.stringify({ approval_status: status })]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      message: status === "approved" ? "Learner registration approved. The learner can now log in." : "Learner registration declined.",
+      learner: result.rows[0]
+    });
+  } catch (error) {
+    console.error("Admin learner approval:", error.message);
+    return res.status(500).json({ error: "Unable to review this learner registration." });
   }
 });
 

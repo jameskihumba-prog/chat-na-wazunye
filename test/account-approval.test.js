@@ -8,12 +8,12 @@ const { requireAdmin, requireOwner } = require("../admin");
 
 test("new teacher and learner accounts are approved automatically", () => {
   assert.equal(getInitialApprovalStatus("teacher@example.com", false), "approved");
-  assert.equal(getInitialApprovalStatus("learner@example.com", false), "approved");
+  assert.equal(getInitialApprovalStatus("learner@example.com", false, "learner"), "pending");
 });
 
 test("new teacher and learner accounts are approved when auto-approval is ON", () => {
   assert.equal(getInitialApprovalStatus("teacher@example.com", true), "approved");
-  assert.equal(getInitialApprovalStatus("learner@example.com", true), "approved");
+  assert.equal(getInitialApprovalStatus("learner@example.com", true, "learner"), "pending");
 });
 
 test("the special owner account is approved even when auto-approval is OFF", () => {
@@ -165,7 +165,7 @@ test("registration creates teacher profile and a locked one-time $3 reward", asy
   assert.ok(reward, "teacher reward insert should occur");
   assert.deepEqual(reward.params, [
     42, 3, "MEMBERSHIP-REWARD-42",
-    "One-time new teacher membership reward. Locked until first successful package payment."
+    "One-time $3 teacher welcome reward. Locked until first completed class."
   ]);
   assert.match(reward.sql, /'membership_reward'/);
   assert.match(reward.sql, /'locked'/);
@@ -181,17 +181,17 @@ test("teacher registration uses automatic approval when enabled", async () => {
 test("learner registration creates learner profile and no teacher reward", async () => {
   const client = registrationClient({ autoApprove: true });
   const user = await createRegisteredAccount(client, sampleAccount("learner"));
-  assert.equal(user.approval_status, "approved");
+  assert.equal(user.approval_status, "pending");
   assert.ok(client.calls.some(call => call.sql.startsWith("INSERT INTO learner_profiles")));
   assert.equal(client.calls.some(call => call.sql.startsWith("INSERT INTO tutor_profiles")), false);
   assert.equal(client.calls.some(call => call.sql.startsWith("INSERT INTO wallet_transactions")), false);
   assert.equal(client.calls.at(-1).sql, "COMMIT");
 });
 
-test("learner registration is approved even when automatic approval is disabled", async () => {
+test("learner registration remains pending when automatic approval is disabled", async () => {
   const client = registrationClient({ autoApprove: false });
   const user = await createRegisteredAccount(client, sampleAccount("learner"));
-  assert.equal(user.approval_status, "approved");
+  assert.equal(user.approval_status, "pending");
 });
 
 test("special owner teacher account is approved even when automatic approval is disabled", async () => {

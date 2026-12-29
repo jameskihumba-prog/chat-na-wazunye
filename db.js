@@ -59,9 +59,9 @@ async function initDb() {
       ALTER TABLE users
         ADD COLUMN IF NOT EXISTS approval_reviewed_by TEXT;
 
-      -- Approval is retired: activate every existing tutor and learner account.
+      -- Preserve existing account approval decisions. New learner registrations
+      -- explicitly receive 'pending' in register-account.js.
       ALTER TABLE users ALTER COLUMN approval_status SET DEFAULT 'approved';
-      UPDATE users SET approval_status = 'approved' WHERE approval_status <> 'approved';
 
       CREATE INDEX IF NOT EXISTS users_approval_status_idx
         ON users (role, approval_status);

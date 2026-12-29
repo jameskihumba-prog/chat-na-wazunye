@@ -24,6 +24,11 @@ button:disabled{opacity:.65}.message{min-height:16px;margin-top:9px;text-align:c
 <form id="registerForm">
 <label for="fullName">Full name</label><input id="fullName" name="fullName" type="text" placeholder="Your full name" autocomplete="name" required>
 <label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+<label for="accountRole">I want to register as</label>
+<select id="accountRole" aria-label="Choose learner or teacher">
+<option value="tutor">Teacher</option>
+<option value="learner">Learner</option>
+</select>
 <input type="hidden" id="tutor" name="role" value="tutor">
 <label for="countryOfOrigin">Country of origin <span style="color:#b42318">*</span></label>
 <select id="countryOfOrigin" name="country" autocomplete="country-name" required>
@@ -279,8 +284,13 @@ if (requestedNext) {
   }
 }
 
-// Tutor registration is currently the only active registration path.
-// All registrations from this form are tutor registrations.
+// Choosing Learner opens the dedicated learner form, preserving its profile,
+// intended-budget and photo-upload fields. Teacher registration stays here.
+const accountRoleSelect = document.getElementById("accountRole");
+if (registrationParams.get("role") === "learner") window.location.replace("/learner-register.html");
+accountRoleSelect.addEventListener("change", () => {
+  if (accountRoleSelect.value === "learner") window.location.assign("/learner-register.html");
+});
 
 // Preserve the destination in the login link.
 const registrationLoginLink =

@@ -2083,7 +2083,7 @@
       paypalSdkPromise = new Promise(function (resolve, reject) {
         const script = document.createElement("script");
         script.src = "https://www.paypal.com/sdk/js?client-id=" +
-          encodeURIComponent(clientId) + "&components=hosted-buttons&disable-funding=venmo&currency=USD";
+          encodeURIComponent(clientId) + "&components=buttons&disable-funding=venmo&currency=USD&intent=capture";
         script.async = true;
         script.dataset.paypalSdk = "true";
         script.onload = resolve;
@@ -2218,22 +2218,125 @@
 
     async function startPayPalCheckout() {
       if (checkoutInProgress || !selectedPackage) return;
-      const button = document.getElementById("choosePayPal");
+      const launchButton = document.getElementById("choosePayPal");
+      const modal = document.getElementById("paypalModal");
+      const status = document.getElementById("paypalStatus");
+      const container = document.getElementById("paypalButtonsContainer");
+      const retry = document.getElementById("paypalRetry");
       const hostedPaymentLinks = {
         Basic: "https://www.paypal.com/ncp/payment/2TCX2EB9JKEK8",
         Plus: "https://www.paypal.com/ncp/payment/32GCBE5289HBW",
         Premium: "https://www.paypal.com/ncp/payment/7B2DK9ARE58H4"
       };
-      const paymentLink = hostedPaymentLinks[selectedPackage];
-      if (!paymentLink) {
-        button.disabled = false;
-        document.getElementById("paymentChoiceStatus").textContent =
-          "Please select a valid package and try again.";
+      const amountFallback = paypalPackagePrices[selectedPackage];
+      if (!hostedPaymentLinks[selectedPackage] || !amountFallback) {
+        document.getElementById("paymentChoiceStatus").textContent = "Please select a valid package and try again.";
         return;
       }
-      document.getElementById("paymentChoiceStatus").textContent =
-        "Opening secure PayPal checkout for your " + selectedPackage + " package…";
-      window.location.assign(paymentLink);
+      closePaymentChoiceModal();
+      document.getElementById("paypalPackageName").textContent = selectedPackage + " package";
+      document.getElementById("paypalAmount").textContent = "USD $" + amountFallback;
+      document.getElementById("paypalAmount").dataset.amount = amountFallback;
+      document.getElementById("paypalAmountCopyStatus").textContent = "";
+      document.getElementById("paypalLinkCopyStatus").textContent = "";
+      document.getElementById("paypalCelebration").hidden = true;
+      status.textContent = "Connecting securely to PayPal…";
+      status.className = "";
+      retry.hidden = true;
+      container.replaceChildren();
+      modal.hidden = false;
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("mpesa-modal-open");
+      checkoutInProgress = true;
+      launchButton.disabled = true;
+      try {
+        const config = await loadPayPalConfig();
+        const price = config.packagePrices && config.packagePrices[selectedPackage];
+        if (!price) throw new Error("PayPal has no price configured for this package.");
+        document.getElementById("paypalAmount").textContent = "USD $" + price;
+        document.getElementById("paypalAmount").dataset.amount = String(price);
+        await loadPayPalSdk(config.clientId);
+        if (!window.paypal || typeof window.paypal.Buttons !== "function") {
+          throw new Error("PayPal Checkout did not finish loading. Please try again.");
+        }
+        container.replaceChildren();
+        const buttons = window.paypal.Buttons({
+          style: { layout: "vertical", shape: "rect", label: "paypal", tagline: false },
+          createOrder: async function () {
+            const response = await fetch("/api/membership/paypal/create-order", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              body: JSON.stringify({ packageName: selectedPackage })
+            });
+            const data = await response.json().catch(function () { return {}; });
+            if (!response.ok || !data.orderId) throw new Error(data.error || "Unable to create your PayPal order.");
+            activePaypalOrderId = data.orderId;
+            return data.orderId;
+          },
+          onApprove: async function (data) {
+            checkoutInProgress = true;
+            status.textContent = "PayPal approved the checkout. Verifying the payment securely…";
+            status.className = "";
+            try {
+              const response = await fetch("/api/membership/paypal/capture", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ orderId: data.orderID })
+              });
+              const result = await response.json().catch(function () { return {}; });
+              if (!response.ok || !result.payment || result.payment.status !== "success" || !result.membershipActive) {
+                throw new Error(result.error || "PayPal has not confirmed this payment. Your package has not been activated.");
+              }
+              document.getElementById("paypalCelebration").hidden = false;
+              status.textContent = "Payment verified by PayPal. Your " + result.payment.package_name + " package is active. Redirecting to your dashboard…";
+              status.className = "success";
+              retry.hidden = true;
+              setTimeout(function () { window.location.href = "/dashboard.html"; }, 2200);
+            } catch (error) {
+              status.textContent = (error.message || "Payment verification is still pending.") + " Do not pay again until you check your payment status or contact support.";
+              status.className = "error";
+              retry.hidden = false;
+            } finally {
+              checkoutInProgress = false;
+            }
+          },
+          onCancel: async function (data) {
+            checkoutInProgress = false;
+            if (data && data.orderID) {
+              fetch("/api/membership/paypal/cancel", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ orderId: data.orderID })
+              }).catch(function () {});
+            }
+            status.textContent = "Checkout cancelled. No package was activated. You can try again when ready.";
+            status.className = "";
+            retry.hidden = false;
+          },
+          onError: function (error) {
+            checkoutInProgress = false;
+            console.error("PayPal checkout error:", error);
+            status.textContent = "PayPal could not complete checkout. No package has been activated. Please try again.";
+            status.className = "error";
+            retry.hidden = false;
+          }
+        });
+        if (!buttons.isEligible()) throw new Error("PayPal checkout is not available for this browser or account.");
+        await buttons.render("#paypalButtonsContainer");
+        status.textContent = "Choose PayPal below to pay securely. Your package activates only after PayPal confirms the captured payment.";
+        status.className = "";
+      } catch (error) {
+        console.error("PayPal checkout setup error:", error);
+        status.textContent = (error.message || "PayPal is temporarily unavailable.") + " You can retry, or copy the PayPal link and contact support for payment verification.";
+        status.className = "error";
+        retry.hidden = false;
+      } finally {
+        checkoutInProgress = false;
+        launchButton.disabled = false;
+      }
     }
 
     async function copyPayPalPaymentLink() {
