@@ -984,8 +984,10 @@ app.post("/api/register", async (req, res) => {
     });
 
     return res.status(201).json({
-      message: "Your Teach & Earn account has been created. You can now log in and access your account.",
-      user: { ...user, approval_status: "approved" },
+      message: userRole === "learner"
+        ? "Your learner registration has been submitted and is awaiting administrator approval."
+        : "Your teacher account has been created. You can now log in.",
+      user: { ...user, approval_status: user.approval_status || "pending" },
       reward: userRole === "tutor"
         ? {
             amount: 3,
@@ -1053,6 +1055,18 @@ app.post("/api/login", async (req, res) => {
     if (!passwordMatches) {
       return res.status(401).json({
         error: "Incorrect email or password."
+      });
+    }
+
+    const approvalStatus = SPECIAL_OWNER_EMAIL && String(user.email || "").trim().toLowerCase() === SPECIAL_OWNER_EMAIL
+      ? "approved"
+      : (user.approval_status || "pending");
+    if (String(user.role || "").toLowerCase() === "learner" && approvalStatus !== "approved") {
+      return res.status(403).json({
+        approval_status: approvalStatus,
+        error: approvalStatus === "rejected"
+          ? "Your learner registration was not approved. Please contact Teach & Earn support."
+          : "Your learner registration is pending administrator approval. You can log in after it has been approved."
       });
     }
 
