@@ -5161,11 +5161,12 @@ app.post(
     const details = req.body.accountDetails;
 
     const allowedMethods = [
-      "M-Pesa",
-      "Bank transfer",
+      "Binance",
       "PayPal",
+      "Bank transfer",
       "International mobile money",
-      "Other"
+      "Other",
+      "M-Pesa"
     ];
 
     if (
