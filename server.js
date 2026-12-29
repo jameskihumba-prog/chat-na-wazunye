@@ -4459,8 +4459,8 @@ app.post("/api/membership/binance/checkout",requireTutor,requireApprovedAccount,
   }
  const token="BINANCE-USDT-TRC20-"+crypto.randomUUID();
   const ins=await pool.query("INSERT INTO membership_payments(tutor_id,package_name,amount_kes,checkout_request_id,status,payment_provider,currency,amount_usd) VALUES($1,$2,$3,$4,'pending','binance_pay_manual','USD',$5) RETURNING id",[tutorId,packageName,info.amount,token,PAYPAL_PACKAGE_PRICES_USD[packageName]]);
-  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,"Your USDT (BEP20) package payment for "+packageName+" is pending. Send exactly the package amount in USDT over BNB Smart Chain (BEP20) to the Teach & Earn Direct USDT Wallet receiving address 0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243. Submit the blockchain transaction ID (TxID). Your package activates only after administrator verification."]);
-  return res.status(201).json({paymentId:ins.rows[0].id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName,asset:"USDT",network:"BNB Smart Chain (BEP20)",depositAddress:"0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243"});
+  await pool.query("INSERT INTO support_messages(user_id,sender_role,message) VALUES($1,'admin',$2)",[tutorId,"Your USDT (BEP20) package payment for "+packageName+" is pending. Send exactly the package amount in USDT over BNB Smart Chain (BEP20) to the Teach & Earn Direct USDT Wallet receiving address 0x815a13112bfa97ace1fae1d1f2ef2e86d7a60289. Submit the blockchain transaction ID (TxID). Your package activates only after administrator verification."]);
+  return res.status(201).json({paymentId:ins.rows[0].id,amountUsd:PAYPAL_PACKAGE_PRICES_USD[packageName],packageName,asset:"USDT",network:"BNB Smart Chain (BEP20)",depositAddress:"0x815a13112bfa97ace1fae1d1f2ef2e86d7a60289"});
  }catch(e){console.error("Binance USDT checkout:",e.message);return res.status(500).json({error:"Unable to prepare Binance Pay."});}
 });
 app.post("/api/membership/binance/submit-proof",requireTutor,requireApprovedAccount,async(req,res)=>{
