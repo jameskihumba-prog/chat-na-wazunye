@@ -396,7 +396,6 @@
     /* COMPARISON */
 
     .comparison-section,
-    .addons-section,
     .steps-section {
       margin-top: 48px;
     }
@@ -457,49 +456,6 @@
       color: var(--muted);
       font-size: 10px;
       margin-top: 7px;
-    }
-
-    /* ADD-ONS */
-
-    .addons-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .addon {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px;
-    }
-
-    .addon-icon {
-      font-size: 22px;
-      margin-bottom: 5px;
-    }
-
-    .addon h3 {
-      color: var(--dark);
-      font-size: 13px;
-      margin-bottom: 5px;
-    }
-
-    .addon p {
-      color: var(--muted);
-      font-size: 11px;
-      line-height: 1.5;
-    }
-
-    .coming-soon {
-      display: inline-block;
-      margin-top: 9px;
-      padding: 4px 7px;
-      border-radius: 5px;
-      background: #fff3d9;
-      color: #805b17;
-      font-size: 9px;
-      font-weight: 900;
     }
 
     /* STEPS */
@@ -610,9 +566,6 @@
         justify-self: center;
       }
 
-      .addons-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
     }
 
     /* MOBILE */
@@ -712,7 +665,6 @@
       }
 
       .comparison-section,
-      .addons-section,
       .steps-section {
         margin-top: 37px;
       }
@@ -726,22 +678,6 @@
         display: block;
       }
 
-      .addons-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
-      }
-
-      .addon {
-        padding: 12px;
-      }
-
-      .addon h3 {
-        font-size: 12px;
-      }
-
-      .addon p {
-        font-size: 10px;
-      }
 
       .steps {
         grid-template-columns: 1fr;
@@ -759,10 +695,6 @@
     }
 
     @media (max-width: 350px) {
-      .addons-grid {
-        grid-template-columns: 1fr;
-      }
-
       .logo {
         font-size: 18px;
       }
@@ -1514,43 +1446,7 @@
     </section>
 
     <!-- ADD-ONS -->
-    <section class="addons-section">
-      <div class="section-heading">
-        <p class="eyebrow">EXTRA OPPORTUNITIES</p>
-        <h2>Optional Teaching Add-ons</h2>
-        <p>Additional tools are planned for future releases.</p>
-      </div>
-
-      <div class="addons-grid">
-        <article class="addon">
-          <div class="addon-icon">⭐</div>
-          <h3>Profile Spotlight</h3>
-          <p>Give your tutor profile extra marketplace visibility.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-
-        <article class="addon">
-          <div class="addon-icon">📚</div>
-          <h3>Custom Course Outline</h3>
-          <p>Prepare structured learning plans and lesson outlines.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-
-        <article class="addon">
-          <div class="addon-icon">🎯</div>
-          <h3>Extra Match Opportunities</h3>
-          <p>Explore additional potential learner matches.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-
-        <article class="addon">
-          <div class="addon-icon">💳</div>
-          <h3>Lesson Payment Tools</h3>
-          <p>Planned advance-payment and lesson-completion payouts.</p>
-          <span class="coming-soon">COMING SOON</span>
-        </article>
-      </div>
-    </section>
+    
 
     <!-- HOW IT WORKS -->
     <section class="steps-section">
