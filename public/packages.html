@@ -1535,7 +1535,7 @@
       </div>
       <p id="packageUpgradeWarning" class="package-upgrade-warning" hidden></p>
       <div class="payment-method-tabs" role="group" aria-label="Payment methods">
-        <button type="button" id="chooseBinance">Trust Wallet · USDT (BEP20)</button>
+        <button type="button" id="chooseBinance">Direct USDT Wallet · USDT (BEP20)</button>
         
         <button type="button" id="choosePayPal">PayPal</button>
         <button type="button" id="chooseOtherPayment" aria-expanded="false" aria-controls="otherPaymentPanel">Other</button>
@@ -1563,10 +1563,10 @@
       <p style="font-size:11px;text-align:center;color:#5c6874">If Binance does not open automatically, the link will open its payment page in your browser. Choose “Open Binance App” there.</p></div>
       <p><strong>Manual transfer:</strong> Send the exact USDT amount shown below to your <strong>Trust Wallet receiving address</strong>. Select <strong>BNB Smart Chain (BEP20)</strong> in Trust Wallet. You must review the address and network before confirming.</p>
       <div style="text-align:center;padding:12px;background:#fff;border:1px solid #e4e9e5;border-radius:12px">
-        <img id="binanceDepositQr" alt="USDT BEP20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243">
+        <img id="binanceDepositQr" alt="Direct USDT Wallet BEP20 deposit address QR code" style="display:block;width:min(100%,240px);margin:auto" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243">
         <strong style="display:block;margin-top:8px">USDT · BNB Smart Chain (BEP20)</strong>
         <div id="binanceDepositAddress" style="overflow-wrap:anywhere;font-weight:800;margin:8px 0">0xf9F639Ce4ED7Ff47126AbB423480Df60cEe0d243</div>
-        <button type="button" id="copyBinanceAddress" class="details-copy-button">Copy Trust Wallet address</button>
+        <button type="button" id="copyBinanceAddress" class="details-copy-button">Copy receiving address</button>
         <span id="binanceCopyStatus" class="details-copy-status" role="status"></span>
       </div>
       <div class="mpesa-summary"><strong id="binancePackageName">Selected package</strong><span id="binanceAmount">USDT —</span></div>
@@ -2015,9 +2015,9 @@
       closePaymentChoiceModal();
       const modal=document.getElementById("binanceModal");
       const directWallet = paymentMode === "wallet";
-      document.getElementById("binanceTitle").textContent = "Trust Wallet · USDT Payment";
+      document.getElementById("binanceTitle").textContent = "Direct USDT Wallet · USDT Payment";
       document.getElementById("binancePayOption").hidden = true;
-      document.getElementById("binanceStatus").textContent = "Preparing your Trust Wallet payment…";
+      document.getElementById("binanceStatus").textContent = "Preparing your Direct USDT Wallet payment…";
       document.getElementById("binancePackageName").textContent=selectedPackage+" package";
       document.getElementById("binanceAmount").textContent="USDT "+packagePrices[selectedPackage];
       document.getElementById("binanceAmount").dataset.amount=packagePrices[selectedPackage];
