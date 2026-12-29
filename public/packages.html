@@ -1636,14 +1636,6 @@
       <div class="details-price-row">
         <div>
           <div class="details-price" id="detailsPrice"></div>
-          <div class="details-copy-row">
-            <button type="button" class="details-copy-button" id="copySelectedPackageAmount">Copy amount</button>
-            <span class="details-copy-status" id="detailsCopyStatus" role="status" aria-live="polite"></span>
-          </div>
-          <div class="details-copy-row">
-            <button type="button" class="details-copy-button" id="copySelectedPaymentLink">Copy PayPal payment link</button>
-            <span class="details-copy-status" id="paymentLinkCopyStatus" role="status" aria-live="polite"></span>
-          </div>
           <div class="details-period" id="detailsPeriod"></div>
         </div>
         <div class="details-match" id="detailsMatches"></div>
@@ -1807,8 +1799,6 @@
       document.getElementById("copyMpesaTill").addEventListener("click", function () { copyMpesaValue("0136349871", "Send Money number copied."); });
       document.getElementById("copyMpesaAmount").addEventListener("click", function () { copyMpesaValue(document.getElementById("mpesaAmountKes").dataset.amount || "", "Amount copied."); });
       document.getElementById("detailsContinue").addEventListener("click", continueToCheckout);
-      document.getElementById("copySelectedPackageAmount").addEventListener("click", copySelectedPackageAmount);
-      document.getElementById("copySelectedPaymentLink").addEventListener("click", copySelectedPaymentLink);
       // M-Pesa checkout is temporarily hidden and disabled.
       document.getElementById("chooseBinance").addEventListener("click", function () { openBinanceCheckout("wallet"); });
       document.getElementById("binanceRetry").addEventListener("click", function () { openBinanceCheckout(binancePaymentMode); });
