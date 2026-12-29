@@ -1538,8 +1538,16 @@
         <button type="button" id="chooseBinancePay">Binance Pay</button>
         <button type="button" id="chooseDirectWallet">Direct USDT · BEP20</button>
         <button type="button" id="choosePayPal">PayPal</button>
+        <button type="button" id="chooseOtherPayment">Other methods · Request</button>
       </div>
-      <p id="paymentChoiceStatus" role="status" aria-live="polite">Checking available payment methods…</p>
+      <div id="otherPaymentRequest" hidden style="margin-top:14px;padding:13px;border:1px solid #dce9e0;border-radius:12px;background:#f6fbf7">
+        <strong style="display:block;color:#06452f;font-size:13px;margin-bottom:5px">Request another payment method</strong>
+        <p style="font-size:11px;color:#607267;margin-bottom:9px">Tell us which payment option you would like us to consider. This is a request only; it will not start a payment.</p>
+        <textarea id="otherPaymentRequestText" maxlength="1000" rows="3" placeholder="Example: Payoneer, Wise, bank transfer…" style="width:100%;padding:10px;border:1px solid #ccdcd1;border-radius:8px;font:inherit;font-size:12px;resize:vertical"></textarea>
+        <button type="button" id="submitOtherPaymentRequest" style="width:100%;margin-top:9px;padding:11px;border:0;border-radius:8px;background:#087b50;color:white;font-weight:800">Send request</button>
+        <p id="otherPaymentRequestStatus" role="status" aria-live="polite" style="font-size:11px;margin-top:7px"></p>
+      </div>
+      <p id="paymentChoiceStatus" role="status" aria-live="polite">Choose a payment method or request another option.</p>
     </div>
   </section>
 
@@ -1677,27 +1685,40 @@
         copyBinanceValue(amount, "paypalAmountCopyStatus", "PayPal amount copied.");
       });
       document.getElementById("copyPayPalPaymentLink").addEventListener("click", copyPayPalPaymentLink);
-      document.getElementById("otherPaymentPanel").addEventListener("click", function (event) {
-        const option = event.target.closest("button[data-payment-method]");
-        if (!option) return;
-        const method = option.dataset.paymentMethod;
-        option.disabled = true;
-        fetch("/api/payment-method-interest", {
-          method: "POST", credentials: "same-origin", keepalive: true,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ method })
-        }).catch(function () {}).finally(function () { option.disabled = false; });
-        document.getElementById("paymentChoiceStatus").textContent =
-          option.textContent + " selected. Contact our support team through Support messages to confirm availability for package payment.";
-      });
       document.getElementById("chooseOtherPayment").addEventListener("click", function () {
-        const panel = document.getElementById("otherPaymentPanel");
-        const opening = panel.hidden;
-        panel.hidden = !opening;
-        this.setAttribute("aria-expanded", String(opening));
-        document.getElementById("paymentChoiceStatus").textContent = opening
-          ? "Contact our support team through Support messages for package payment instructions."
-          : "Choose a payment method.";
+        const panel = document.getElementById("otherPaymentRequest");
+        panel.hidden = !panel.hidden;
+        document.getElementById("otherPaymentRequestStatus").textContent = "";
+        document.getElementById("paymentChoiceStatus").textContent = panel.hidden
+          ? "Choose a payment method."
+          : "Your request will be sent to Teach & Earn Support for review.";
+      });
+      document.getElementById("submitOtherPaymentRequest").addEventListener("click", async function () {
+        const field = document.getElementById("otherPaymentRequestText");
+        const status = document.getElementById("otherPaymentRequestStatus");
+        const requestedMethod = field.value.trim();
+        if (!requestedMethod) {
+          status.textContent = "Please enter the payment method you would like us to consider.";
+          return;
+        }
+        this.disabled = true;
+        status.textContent = "Sending your request…";
+        try {
+          const response = await fetch("/api/support/messages", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ message: "PAYMENT METHOD REQUEST\\nPackage: " + selectedPackage + "\\nRequested method: " + requestedMethod })
+          });
+          const data = await response.json().catch(function () { return {}; });
+          if (!response.ok) throw new Error(data.error || "Unable to send your request.");
+          status.textContent = "Request sent to Teach & Earn Support. We will review customer requests before adding new methods.";
+          field.value = "";
+          this.textContent = "Request sent";
+        } catch (error) {
+          status.textContent = (error.message || "Unable to send your request.") + " Please log in and try again.";
+        } finally {
+          this.disabled = false;
+        }
       });
       document.getElementById("paymentChoiceClose").addEventListener("click", closePaymentChoiceModal);
       document.getElementById("paypalClose").addEventListener("click", closePayPalModal);
