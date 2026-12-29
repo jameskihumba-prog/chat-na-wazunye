@@ -120,14 +120,14 @@ app.use((req, res, next) => {
     // on IncomingMessage. Prefer it over request headers, which visitors can spoof.
     // On Render/other Node hosts req.cloudflare is absent, so keep the existing fallbacks.
     const edgeLocation = req.cloudflare && req.cloudflare.cf ? req.cloudflare.cf : {};
-    const countryCode = String(edgeLocation.country || req.headers["cf-ipcountry"] || req.headers["x-country-code"] || "").trim().toUpperCase();
+    const countryCode = String(edgeLocation.country || req.headers["x-te-edge-country"] || req.headers["cf-ipcountry"] || req.headers["x-country-code"] || "").trim().toUpperCase();
     let country = countryCode;
     if (/^[A-Z]{2}$/.test(countryCode)) {
       try {
         country = new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode) || countryCode;
       } catch (_) {}
     }
-    const city = String(edgeLocation.city || req.headers["cf-ipcity"] || req.headers["x-vercel-ip-city"] || req.headers["x-appengine-city"] || "").trim().slice(0,100);
+    const city = String(edgeLocation.city || req.headers["x-te-edge-city"] || req.headers["cf-ipcity"] || req.headers["x-vercel-ip-city"] || req.headers["x-appengine-city"] || "").trim().slice(0,100);
     const location = [city, country].filter(Boolean).join(", ") || "Location unavailable";
     pool.query("INSERT INTO admin_activity_events(actor_user_id,actor_name,actor_email,actor_role,method,route,status_code,event_group,location) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
       [actor && actor.id || null, actor && actor.full_name || (actor ? "Signed-in user" : "Guest visitor"), actor && actor.email || null, actor && actor.role || "guest", method, pathName.slice(0,240), res.statusCode,
