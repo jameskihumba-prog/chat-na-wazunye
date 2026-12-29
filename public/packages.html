@@ -2048,9 +2048,12 @@
         document.getElementById("paymentChoiceStatus").textContent =
           "PayPal and manual M-Pesa are available. Choose Other payment methods to contact your local support agent.";
       } catch (error) {
+        // The live hosted PayPal payment links below do not depend on the
+        // server-side Orders API credentials. Do not show a false warning here.
+        console.warn("PayPal Orders API configuration check unavailable; hosted checkout remains available:", error.message);
         document.getElementById("choosePayPal").disabled = false;
         document.getElementById("paymentChoiceStatus").textContent =
-          "PayPal checkout needs attention: " + (error.message || "configuration check failed") + ". You can still try PayPal; checkout will confirm availability before taking payment.";
+          "PayPal secure checkout is available. You will complete your payment on PayPal.";
       }
     }
 
