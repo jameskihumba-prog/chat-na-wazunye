@@ -165,7 +165,7 @@ test("registration creates teacher profile and a locked one-time $3 reward", asy
   assert.ok(reward, "teacher reward insert should occur");
   assert.deepEqual(reward.params, [
     42, 3, "MEMBERSHIP-REWARD-42",
-    "One-time new teacher membership reward. Locked until first successful package payment."
+    "One-time $3 teacher welcome reward. Locked until first completed class."
   ]);
   assert.match(reward.sql, /'membership_reward'/);
   assert.match(reward.sql, /'locked'/);
