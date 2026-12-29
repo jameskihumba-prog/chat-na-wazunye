@@ -4254,7 +4254,7 @@ function getPayPalSettings() {
   const clientId = String(process.env.PAYPAL_CLIENT_ID || "").trim();
   const clientSecret = String(process.env.PAYPAL_CLIENT_SECRET || "").trim();
   if (!clientId || !clientSecret) {
-    throw new Error("PayPal is not configured. Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in Render.");
+    throw new Error("PayPal is not configured. Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET to the backend service environment variables.");
   }
   return {
     mode,
