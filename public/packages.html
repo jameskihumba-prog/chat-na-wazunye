@@ -1776,10 +1776,6 @@
       document.getElementById("detailsTitle").textContent = packageName + " package";
       document.getElementById("detailsDescription").textContent = card.querySelector(".description").textContent.trim();
       document.getElementById("detailsPrice").textContent = "USD $" + Number(packagePrices[packageName]).toFixed(2);
-      document.getElementById("detailsCopyStatus").textContent = "";
-      document.getElementById("copySelectedPackageAmount").textContent = "Copy amount";
-      document.getElementById("paymentLinkCopyStatus").textContent = "";
-      document.getElementById("copySelectedPaymentLink").textContent = "Copy PayPal payment link";
       document.getElementById("detailsPeriod").textContent = card.querySelector(".period").textContent.trim();
       const matchNumber = card.querySelector(".match-number").textContent.trim();
       const matchCaption = card.querySelector(".match-caption").textContent.trim();
