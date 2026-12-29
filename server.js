@@ -830,6 +830,30 @@ async function getReward(tutorId) {
   return result.rows[0] || null;
 }
 
+async function unlockTeacherWelcomeReward(client, tutorId, requestId) {
+  const result = await client.query(
+    `UPDATE wallet_transactions
+     SET status='available',
+         description='One-time $3 teacher welcome reward. Unlocked after first completed class.'
+     WHERE tutor_id=$1 AND transaction_type='membership_reward' AND status='locked'
+     RETURNING id`,
+    [tutorId]
+  );
+  if (!result.rowCount) return false;
+  await client.query(
+    `INSERT INTO notifications(user_id,title,message,notification_type,related_id)
+     SELECT $1,$2,$3,$4,$5
+     WHERE NOT EXISTS (
+       SELECT 1 FROM notifications
+       WHERE user_id=$1 AND notification_type=$4 AND related_id=$5
+     )`,
+    [tutorId, "$3 welcome reward unlocked",
+     "Your first class is complete. Your $3 welcome reward is now available in your wallet.",
+     "membership_reward_unlocked", requestId]
+  );
+  return true;
+}
+
 // =====================================================
 // REGISTRATION
 // =====================================================
@@ -967,7 +991,7 @@ app.post("/api/register", async (req, res) => {
             amount: 3,
             currency: "USD",
             status: "locked",
-            message: "Your $3 membership reward is waiting in your wallet. Purchase your first package to unlock withdrawal."
+            message: "Your $3 welcome reward is waiting in your wallet. Complete your first class to unlock withdrawal."
           }
         : null
     });
@@ -2345,6 +2369,7 @@ app.post("/api/classrooms/:requestId/confirm-well", requireLogin, async (req, re
         "UPDATE tutor_lesson_requests SET learner_completed_at=COALESCE(learner_completed_at,NOW()), learner_payment_confirmed_at=COALESCE(learner_payment_confirmed_at,NOW()), class_completed_at=COALESCE(class_completed_at,NOW()), updated_at=NOW() WHERE id=$1",
         [requestId]
       );
+      await unlockTeacherWelcomeReward(client, room.tutor_id, requestId);
       await client.query(
         "INSERT INTO notifications(user_id,title,message,notification_type,related_id) SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE user_id=$1 AND notification_type=$4 AND related_id=$5)",
         [room.tutor_id,"Class confirmed — payment next","The learner has completed and confirmed the class. Your payment will be processed immediately. Please check your earnings and payment notifications.","lesson_well_confirmed",requestId]
@@ -2438,7 +2463,11 @@ app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (r
     const room=result.rows[0];
     if (!room.class_started_at) { await client.query("ROLLBACK"); return res.status(409).json({error:"The class has not started yet."}); }
     // Learners may end the class at any time after the teacher has started it.
-    if (room.class_completed_at) { await client.query("COMMIT"); return res.json({completed:true,teacherConfirmed:Boolean(room.teacher_completed_at),learnerConfirmed:Boolean(room.learner_completed_at),message:"This first lesson is completed. You can now schedule subsequent lessons."}); }
+    if (room.class_completed_at) {
+      await unlockTeacherWelcomeReward(client, room.tutor_id, requestId);
+      await client.query("COMMIT");
+      return res.json({completed:true,teacherConfirmed:Boolean(room.teacher_completed_at),learnerConfirmed:Boolean(room.learner_completed_at),message:"This first lesson is completed. You can now schedule subsequent lessons."});
+    }
     const column=role==="tutor"?"teacher_completed_at":"learner_completed_at";
     if (role === "learner") {
       await client.query(
@@ -2463,6 +2492,7 @@ app.post("/api/classrooms/:requestId/confirm-completion", requireLogin, async (r
            updated_at=NOW() WHERE id=$1
        RETURNING tutor_id,learner_id,teacher_completed_at,learner_completed_at,learner_payment_confirmed_at,class_completed_at`,[requestId,role]);
     const state=updated.rows[0],both=Boolean(state.class_completed_at),other=role==="tutor"?state.learner_id:state.tutor_id;
+    if (both) await unlockTeacherWelcomeReward(client, state.tutor_id, requestId);
     await client.query(
       `INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)`,
       [other,both?(role==="learner"?"First lesson completed":"Lesson completed by both participants"):"Please confirm lesson completion",
@@ -4523,19 +4553,13 @@ async function activateVerifiedPayment(checkoutRequestId, receiptNumber, verifie
       [payment.id, receiptNumber, membershipId]
     );
 
-    // This is a one-time registration reward; only a locked reward is unlocked.
-    await client.query(
-      `UPDATE wallet_transactions SET status='available',
-       description='One-time $3 teacher membership reward. Unlocked after first verified package payment.'
-       WHERE tutor_id=$1 AND transaction_type='membership_reward' AND status='locked'`,
-      [payment.tutor_id]
-    );
+    // The $3 welcome reward remains locked until the teacher completes their first class.
 
     await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
        VALUES ($1,$2,$3,$4,$5)`,
       [payment.tutor_id, "Membership activated",
-       "Your " + payment.package_name + " membership is active. Your $3 membership reward is now available.",
+       "Your " + payment.package_name + " membership is active. Your $3 welcome reward unlocks after your first completed class.",
        "membership_activated", membershipId]
     );
     await client.query("COMMIT");
@@ -4915,13 +4939,7 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
       [payment.id, captureId, membershipId]
     );
 
-    await client.query(
-      `UPDATE wallet_transactions
-       SET status='available',
-           description='One-time $3 teacher membership reward. Unlocked after first verified package payment.'
-       WHERE tutor_id=$1 AND transaction_type='membership_reward' AND status='locked'`,
-      [payment.tutor_id]
-    );
+    // The $3 welcome reward remains locked until the teacher completes their first class.
 
     await client.query(
       `INSERT INTO notifications (user_id,title,message,notification_type,related_id)
@@ -4929,7 +4947,7 @@ async function activateVerifiedPayPalPayment(orderId, captureId, verifiedAmount,
       [
         payment.tutor_id,
         "Membership activated",
-        "Your " + payment.package_name + " membership is active. Your $3 membership reward is now available.",
+        "Your " + payment.package_name + " membership is active. Your $3 welcome reward unlocks after your first completed class.",
         "membership_activated",
         membershipId
       ]
