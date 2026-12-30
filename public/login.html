@@ -4,6 +4,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#087b50">
 <title>Login | Teach & Earn</title>
 
 <style>
@@ -461,5 +464,15 @@ document.getElementById("showLoginPassword").addEventListener("change", function
 
 
 <script src="/mentorship-loader.js?v=20261228-independent" defer></script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(error => {
+      console.warn("Teach & Earn offline support could not be enabled.", error);
+    });
+  });
+}
+</script>
 </body>
 </html>
