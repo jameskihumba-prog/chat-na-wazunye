@@ -1,10 +1,10 @@
 # Teach & Earn for Android
 
-This is an open-source Android WebView client for the official Teach & Earn service. It is kept in a separate `mobile/` project and does not change the website backend, database, checkout, or hosting configuration.
+This is an Android WebView client for the official Teach & Earn service. It is kept in a separate `mobile/` project and does not change the website backend, database, checkout, or hosting configuration.
 
 ## Build a debug APK
 
-Requirements: JDK 17 and Android SDK platform/build tools 35. The GitHub Actions workflow installs these automatically.
+Requirements: JDK 17 and Android SDK platform/build tools 35. GitHub Actions installs these automatically.
 
 From this directory:
 
@@ -16,11 +16,13 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Online and offline behavior
 
-The app loads the official HTTPS website and uses its secure server-side authentication and account data. When internet is unavailable, the Android shell provides a local notes area backed by private app storage. Notes remain on this device and are not uploaded or synchronised.
+When internet is unavailable, the Android app displays an offline learning screen containing a built-in beginner Swahili lesson on greetings and introductions, plus private notes stored on the device. Notes remain on this device and are not uploaded or synchronised.
 
-Login, registration, marketplace, account data, live classes, chat, notifications that require the server, and payments require internet. Downloaded course/lesson content is not yet available offline; that needs a separate authenticated download-and-sync feature and must be designed so private learner/tuitor data is not exposed.
+The website offline fallback provides the same starter lesson and local notes in supported browsers. Its service worker caches only the offline shell and static assets. Authenticated API responses and private account data are deliberately excluded from caching.
 
-The website also has a service-worker offline fallback for supported browsers. On iPhone, users can add the website to their Home Screen from Safari to open it like an app. iOS does not install Android APK files; a native iOS app would be a separate project.
+This is a starter offline lesson, not a full offline copy of the learner's account or course library. Personalised course materials, lesson progress sync, marketplace, login, live classes, chat, server notifications and payments still require internet. A secure authenticated lesson-download and sync system remains future work; it must check access rights and avoid exposing private learner/tuitor data.
+
+On iPhone, users can add the website to their Home Screen from Safari to open it like an app. iOS does not install Android APK files; a native iOS app would be a separate project.
 
 ## Security and distribution
 
