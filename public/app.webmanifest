@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Teach & Earn",
+  "short_name": "Teach & Earn",
+  "description": "Learn languages, teach others and earn through conversation.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#06452f",
+  "theme_color": "#087b50",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
