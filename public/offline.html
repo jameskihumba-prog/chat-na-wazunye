@@ -4,18 +4,55 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#06452f">
-  <title>You're offline | Teach &amp; Earn</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Offline learning space | Teach &amp; Earn</title>
   <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#06452f;color:#fff;font:16px/1.6 Arial,sans-serif;text-align:center}
-    main{max-width:420px;padding:32px;border-radius:22px;background:#087b50;box-shadow:0 18px 50px #002d1d66}
-    img{width:88px;height:88px}h1{margin:14px 0 8px;font-size:26px}p{color:#e4f4eb}
-    button{margin-top:12px;padding:13px 20px;border:0;border-radius:10px;background:#e7b64b;color:#18372b;font-weight:700;font-size:15px}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:#06452f;color:#fff;font:16px/1.55 Arial,sans-serif}
+    main{max-width:560px;margin:4vh auto;padding:26px;border-radius:22px;background:#087b50;box-shadow:0 18px 50px #002d1d66}
+    h1{margin:0 0 8px;font-size:25px;text-align:center}p{color:#e4f4eb;text-align:center}
+    label{display:block;margin:20px 0 7px;font-weight:700;color:#ffe2a0}
+    textarea{width:100%;min-height:130px;padding:13px;border:0;border-radius:10px;font:15px/1.5 Arial,sans-serif;resize:vertical}
+    button{margin:10px 6px 0 0;padding:12px 16px;border:0;border-radius:10px;background:#e7b64b;color:#18372b;font-weight:700;font-size:14px}
+    #notes{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:10px;background:#06452f;min-height:54px}
+    .hint{font-size:12px;color:#d4ebdd;margin-top:12px}
   </style>
 </head>
 <body><main>
-  <img src="/app-icon.svg" alt="">
   <h1>You're offline</h1>
-  <p>Connect to the internet to use your Teach &amp; Earn account, lessons and classroom. Your private account data is not stored for offline use on this device.</p>
-  <button onclick="location.reload()">Try again</button>
-</main></body>
-</html>
+  <p>Reconnect to use your account, marketplace, live classes and payments. Your private account data is not stored here.</p>
+  <label for="note">Write a lesson note</label>
+  <textarea id="note" placeholder="Write a lesson note or something to remember…"></textarea>
+  <button id="save">Save note on this device</button>
+  <button onclick="location.reload()">Try reconnecting</button>
+  <label>Saved offline notes</label>
+  <div id="notes" aria-live="polite">No notes saved yet.</div>
+  <p class="hint">Notes stay on this device and are not uploaded or synchronised. Do not store passwords or payment details here.</p>
+</main>
+<script>
+(() => {
+  const key = "teachEarn.offlineNotes.v1";
+  const input = document.getElementById("note");
+  const output = document.getElementById("notes");
+  const render = () => {
+    try {
+      const notes = JSON.parse(localStorage.getItem(key) || "[]");
+      output.textContent = notes.length ? notes.map((n, i) => (i + 1) + ". " + n).join("\n\n") : "No notes saved yet.";
+    } catch (_) { output.textContent = "Saved notes are unavailable in this browser."; }
+  };
+  document.getElementById("save").addEventListener("click", () => {
+    const value = input.value.trim();
+    if (!value) { input.focus(); return; }
+    try {
+      const notes = JSON.parse(localStorage.getItem(key) || "[]");
+      if (notes.length >= 100) { output.textContent = "Storage is full. Please clear browser data or remove older notes."; return; }
+      notes.push(value);
+      localStorage.setItem(key, JSON.stringify(notes));
+      input.value = "";
+      render();
+    } catch (_) { output.textContent = "Could not save this note on your device."; }
+  });
+  render();
+})();
+</script>
+</body></html>
