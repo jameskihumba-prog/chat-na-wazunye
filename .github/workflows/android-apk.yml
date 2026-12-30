@@ -43,10 +43,10 @@ jobs:
           set -euo pipefail
           APK="mobile/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          aapt dump badging "$APK" | tee /tmp/apk-badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/apk-badging.txt
           grep -q "package: name='com.teachandearn.app'" /tmp/apk-badging.txt
           grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
-          apksigner verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           mkdir -p release
           cp "$APK" release/Teach-and-Earn-debug.apk
           sha256sum release/Teach-and-Earn-debug.apk | tee release/SHA256SUMS.txt
