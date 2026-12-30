@@ -1209,12 +1209,25 @@ app.post("/api/admin/recovery/reset-password", async (req, res) => {
   }
 });
 
-// Serve the Android APK from the same backend and count only completed file transfers.
-app.get("/download/android", (req, res) => {
+// Serve the Android APK, recording valid link opens separately from completed transfers.
+app.get("/download/android", async (req, res) => {
   const apkPath = process.env.ANDROID_APK_PATH || path.join(__dirname, "public", "downloads", "teach-and-earn.apk");
   const version = String(process.env.ANDROID_APK_VERSION || "1.0.0").trim().slice(0, 40) || "1.0.0";
   if (!fs.existsSync(apkPath)) {
     return res.status(404).type("text/plain").send("The Android app download is not available yet.");
+  }
+  let visitorId = String(req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith("teachEarnApkVisitor="));
+  visitorId = visitorId ? decodeURIComponent(visitorId.slice("teachEarnApkVisitor=".length)) : "";
+  if (!/^[a-f0-9-]{36}$/i.test(visitorId)) {
+    visitorId = crypto.randomUUID();
+    res.cookie("teachEarnApkVisitor", visitorId, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 365 * 24 * 60 * 60 * 1000, path: "/download" });
+  }
+  try {
+    await pool.query("CREATE TABLE IF NOT EXISTS apk_link_open_events (id BIGSERIAL PRIMARY KEY, visitor_id TEXT NOT NULL, version TEXT NOT NULL, opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query("ALTER TABLE apk_download_events ADD COLUMN IF NOT EXISTS visitor_id TEXT");
+    await pool.query("INSERT INTO apk_link_open_events(visitor_id, version) VALUES($1, $2)", [visitorId, version]);
+  } catch (trackingError) {
+    console.error("Android APK link-open tracking:", trackingError.message);
   }
   res.set("Cache-Control", "no-store");
   res.download(apkPath, "Teach-and-Earn-" + version + ".apk", async (error) => {
@@ -1223,10 +1236,7 @@ app.get("/download/android", (req, res) => {
       return;
     }
     try {
-      await pool.query(
-        "CREATE TABLE IF NOT EXISTS apk_download_events (id BIGSERIAL PRIMARY KEY, version TEXT NOT NULL, downloaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
-      );
-      await pool.query("INSERT INTO apk_download_events(version) VALUES($1)", [version]);
+      await pool.query("INSERT INTO apk_download_events(version, visitor_id) VALUES($1, $2)", [version, visitorId]);
     } catch (trackingError) {
       console.error("Android APK download tracking:", trackingError.message);
     }
