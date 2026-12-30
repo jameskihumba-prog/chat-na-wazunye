@@ -8,24 +8,45 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Offline learning space | Teach &amp; Earn</title>
   <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:#06452f;color:#fff;font:16px/1.55 Arial,sans-serif}
-    main{max-width:560px;margin:4vh auto;padding:26px;border-radius:22px;background:#087b50;box-shadow:0 18px 50px #002d1d66}
-    h1{margin:0 0 8px;font-size:25px;text-align:center}p{color:#e4f4eb;text-align:center}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:16px;background:#06452f;color:#fff;font:15px/1.55 Arial,sans-serif}
+    main{max-width:620px;margin:2vh auto;padding:22px;border-radius:20px;background:#087b50;box-shadow:0 18px 50px #002d1d66}
+    h1{margin:0 0 8px;font-size:24px;text-align:center}p{color:#e4f4eb}
+    .intro{text-align:center}.status{display:inline-block;margin:8px auto;padding:5px 10px;border-radius:20px;background:#e7b64b;color:#18372b;font-size:12px;font-weight:800}
+    h2{font-size:18px;color:#ffe2a0;margin:22px 0 8px}.lesson{padding:14px;border-radius:12px;background:#06452f}
+    .phrase{padding:9px 0;border-bottom:1px solid #ffffff24}.phrase:last-child{border:0}.phrase strong{display:block;color:#ffe2a0}
+    .task{margin:9px 0;padding:10px;border-radius:9px;background:#ffffff12}
     label{display:block;margin:20px 0 7px;font-weight:700;color:#ffe2a0}
-    textarea{width:100%;min-height:130px;padding:13px;border:0;border-radius:10px;font:15px/1.5 Arial,sans-serif;resize:vertical}
+    textarea{width:100%;min-height:110px;padding:13px;border:0;border-radius:10px;font:15px/1.5 Arial,sans-serif;resize:vertical}
     button{margin:10px 6px 0 0;padding:12px 16px;border:0;border-radius:10px;background:#e7b64b;color:#18372b;font-weight:700;font-size:14px}
     #notes{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:10px;background:#06452f;min-height:54px}
-    .hint{font-size:12px;color:#d4ebdd;margin-top:12px}
+    .hint{font-size:12px;color:#d4ebdd;margin-top:12px;text-align:center}
   </style>
 </head>
 <body><main>
   <h1>You're offline</h1>
-  <p>Reconnect to use your account, marketplace, live classes and payments. Your private account data is not stored here.</p>
+  <p class="intro">Your account, marketplace, live classes, chat and payments need an internet connection.</p>
+  <p class="intro"><span class="status">OFFLINE STARTER LESSON AVAILABLE</span></p>
+  <h2>Swahili · Beginner · Lesson 1</h2>
+  <div class="lesson">
+    <p><strong>Greetings and introductions</strong></p>
+    <div class="phrase"><strong>Habari?</strong> — How are you? / What's the news?</div>
+    <div class="phrase"><strong>Nzuri, asante.</strong> — Fine, thank you.</div>
+    <div class="phrase"><strong>Jina langu ni …</strong> — My name is …</div>
+    <div class="phrase"><strong>Unaitwa nani?</strong> — What is your name?</div>
+    <div class="phrase"><strong>Nafurahi kukutana nawe.</strong> — Nice to meet you.</div>
+    <h2>Practise</h2>
+    <div class="task">1. Say “Habari?” and answer “Nzuri, asante.”</div>
+    <div class="task">2. Introduce yourself using “Jina langu ni …”</div>
+    <div class="task">3. Ask another person “Unaitwa nani?”</div>
+    <div class="task">4. Translate “Nice to meet you” into Swahili.</div>
+    <div class="task">5. Read the five phrases aloud twice.</div>
+    <p class="hint">This starter lesson is stored with the offline screen. More personalised and downloadable course lessons are not yet included.</p>
+  </div>
   <label for="note">Write a lesson note</label>
   <textarea id="note" placeholder="Write a lesson note or something to remember…"></textarea>
   <button id="save">Save note on this device</button>
-  <button onclick="location.reload()">Try reconnecting</button>
-  <label>Saved offline notes</label>
+  <button id="retry">Try reconnecting</button>
+  <h2>Saved offline notes</h2>
   <div id="notes" aria-live="polite">No notes saved yet.</div>
   <p class="hint">Notes stay on this device and are not uploaded or synchronised. Do not store passwords or payment details here.</p>
 </main>
@@ -52,6 +73,7 @@
       render();
     } catch (_) { output.textContent = "Could not save this note on your device."; }
   });
+  document.getElementById("retry").addEventListener("click", () => location.reload());
   render();
 })();
 </script>
