@@ -4,7 +4,7 @@ This is an open-source Android WebView client for the official Teach & Earn serv
 
 ## Build a debug APK
 
-Requirements: JDK 17 and Android SDK platform/build tools 35.
+Requirements: JDK 17 and Android SDK platform/build tools 35. The GitHub Actions workflow installs these automatically.
 
 From this directory:
 
