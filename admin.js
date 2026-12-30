@@ -265,12 +265,16 @@ router.get("/overview", async (req, res) => {
 router.get("/apk-downloads", async (req, res) => {
   try {
     await pool.query("CREATE TABLE IF NOT EXISTS apk_download_events (id BIGSERIAL PRIMARY KEY, version TEXT NOT NULL, downloaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
-    const [totals, recent] = await Promise.all([
+    await pool.query("ALTER TABLE apk_download_events ADD COLUMN IF NOT EXISTS visitor_id TEXT");
+    await pool.query("CREATE TABLE IF NOT EXISTS apk_link_open_events (id BIGSERIAL PRIMARY KEY, visitor_id TEXT NOT NULL, version TEXT NOT NULL, opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    const [totals, recent, opens, recentOpens] = await Promise.all([
       pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE downloaded_at::date=(NOW() AT TIME ZONE 'Africa/Nairobi')::date)::int AS today, COUNT(*) FILTER (WHERE downloaded_at>=NOW()-INTERVAL '7 days')::int AS last7 FROM apk_download_events"),
-      pool.query("SELECT version, downloaded_at FROM apk_download_events ORDER BY downloaded_at DESC LIMIT 25")
+      pool.query("SELECT version, downloaded_at FROM apk_download_events ORDER BY downloaded_at DESC LIMIT 25"),
+      pool.query("SELECT COUNT(*)::int AS total, COUNT(DISTINCT visitor_id)::int AS unique_browsers, COUNT(*) FILTER (WHERE opened_at::date=(NOW() AT TIME ZONE 'Africa/Nairobi')::date)::int AS today, COUNT(*) FILTER (WHERE opened_at>=NOW()-INTERVAL '7 days')::int AS last7 FROM apk_link_open_events"),
+      pool.query("SELECT version, opened_at FROM apk_link_open_events ORDER BY opened_at DESC LIMIT 25")
     ]);
     res.set("Cache-Control", "no-store");
-    return res.json({ ...totals.rows[0], recent: recent.rows });
+    return res.json({ ...totals.rows[0], recent: recent.rows, opens: { ...opens.rows[0], recent: recentOpens.rows } });
   } catch (error) {
     console.error("APK download analytics:", error.message);
     return res.status(500).json({ error: "Unable to load APK download statistics." });
