@@ -1036,6 +1036,15 @@ app.post("/api/login", async (req, res) => {
       });
     }
 
+    // bcrypt only considers the first 72 UTF-8 bytes. Registration and password
+    // reset already enforce this limit; apply the same check at login so an
+    // appended suffix cannot be silently ignored during password verification.
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      return res.status(401).json({
+        error: "Incorrect email or password."
+      });
+    }
+
     const result = await pool.query(
       `SELECT id, full_name, email, country, role, password_hash, approval_status
        FROM users
