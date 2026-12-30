@@ -35,12 +35,29 @@ jobs:
 
       - name: Build debug APK
         working-directory: mobile
-        run: gradle assembleDebug
+        run: gradle --no-daemon clean assembleDebug
 
-      - name: Upload APK
+      - name: Verify APK package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="mobile/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          aapt dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -q "package: name='com.teachandearn.app'" /tmp/apk-badging.txt
+          grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
+          apksigner verify --verbose "$APK"
+          mkdir -p release
+          cp "$APK" release/Teach-and-Earn-debug.apk
+          sha256sum release/Teach-and-Earn-debug.apk | tee release/SHA256SUMS.txt
+          ls -lh release/
+
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: teach-and-earn-android-debug
-          path: mobile/app/build/outputs/apk/debug/app-debug.apk
+          name: teach-and-earn-android-apk
+          path: |
+            release/Teach-and-Earn-debug.apk
+            release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
