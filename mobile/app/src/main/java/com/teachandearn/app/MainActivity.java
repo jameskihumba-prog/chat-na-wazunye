@@ -20,6 +20,7 @@ import android.webkit.WebResourceError;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.graphics.Color;
 
@@ -102,7 +103,7 @@ public final class MainActivity extends Activity {
         LinearLayout offline = new LinearLayout(this);
         offline.setOrientation(LinearLayout.VERTICAL);
         offline.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        offline.setPadding(28, 28, 28, 28);
+        offline.setPadding(24, 24, 24, 24);
         offline.setBackgroundColor(Color.rgb(6, 69, 47));
 
         TextView title = new TextView(this);
@@ -110,12 +111,27 @@ public final class MainActivity extends Activity {
         title.setTextColor(Color.WHITE);
         title.setTextSize(24);
         title.setGravity(android.view.Gravity.CENTER);
+
         TextView message = new TextView(this);
-        message.setText("Reconnect to use your account, marketplace, live classes and payments. You can still write and keep private notes on this device.");
+        message.setText("Your account, marketplace, live classes, chat and payments need an internet connection.");
         message.setTextColor(Color.WHITE);
         message.setTextSize(14);
         message.setGravity(android.view.Gravity.CENTER);
-        message.setPadding(0, 8, 0, 18);
+        message.setPadding(0, 8, 0, 14);
+
+        TextView lessonHeading = new TextView(this);
+        lessonHeading.setText("OFFLINE STARTER LESSON\nSwahili · Beginner · Lesson 1");
+        lessonHeading.setTextColor(Color.rgb(231, 182, 75));
+        lessonHeading.setTextSize(19);
+        lessonHeading.setGravity(android.view.Gravity.CENTER);
+        lessonHeading.setPadding(0, 8, 0, 8);
+
+        TextView lesson = new TextView(this);
+        lesson.setText("GREETINGS AND INTRODUCTIONS\n\nHabari? — How are you? / What's the news?\nNzuri, asante. — Fine, thank you.\nJina langu ni … — My name is …\nUnaitwa nani? — What is your name?\nNafurahi kukutana nawe. — Nice to meet you.\n\nPRACTISE\n1. Say “Habari?” and answer “Nzuri, asante.”\n2. Introduce yourself using “Jina langu ni …”\n3. Ask “Unaitwa nani?”\n4. Translate “Nice to meet you” into Swahili.\n5. Read all five phrases aloud twice.\n\nMore personalised downloadable lessons are not yet included.");
+        lesson.setTextColor(Color.WHITE);
+        lesson.setTextSize(14);
+        lesson.setPadding(14, 14, 14, 14);
+        lesson.setBackgroundColor(Color.rgb(8, 123, 80));
 
         noteInput = new EditText(this);
         noteInput.setHint("Write a lesson note or something to remember…");
@@ -146,21 +162,27 @@ public final class MainActivity extends Activity {
         Button retry = new Button(this);
         retry.setText("Reconnect and try again");
         retry.setOnClickListener(v -> {
-            offline.setVisibility(View.GONE);
+            offlineView.setVisibility(View.GONE);
             webView.setVisibility(View.VISIBLE);
             webView.loadUrl(HOME);
         });
 
         offline.addView(title, new LinearLayout.LayoutParams(-1, -2));
         offline.addView(message, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(lessonHeading, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(lesson, new LinearLayout.LayoutParams(-1, -2));
         offline.addView(noteInput, new LinearLayout.LayoutParams(-1, -2));
         offline.addView(saveNote, new LinearLayout.LayoutParams(-1, -2));
         offline.addView(notesHeading, new LinearLayout.LayoutParams(-1, -2));
         offline.addView(savedNotes, new LinearLayout.LayoutParams(-1, -2));
         offline.addView(retry, new LinearLayout.LayoutParams(-1, -2));
-        offlineView = offline;
-        root.addView(offline, new FrameLayout.LayoutParams(-1, -1));
-        offline.setVisibility(View.GONE);
+
+        ScrollView offlineScroll = new ScrollView(this);
+        offlineScroll.setFillViewport(true);
+        offlineScroll.addView(offline);
+        offlineView = offlineScroll;
+        root.addView(offlineScroll, new FrameLayout.LayoutParams(-1, -1));
+        offlineScroll.setVisibility(View.GONE);
         setContentView(root);
     }
 
