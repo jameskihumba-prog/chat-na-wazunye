@@ -20,6 +20,10 @@ app/build/outputs/apk/debug/app-debug.apk
 
 The app loads the official HTTPS website and uses the existing secure server-side authentication and account data. Internet access is required. The app does not contain database credentials, payment secrets, or privileged API keys.
 
+## Current implementation
+
+The current APK is a secure Android container for the official web service. The native shell handles navigation, connectivity errors and image picking; the learning, classroom, account and checkout logic remains on the website backend.
+
 ## Security and distribution
 
 - HTTPS only; cleartext traffic and mixed content are disabled.
