@@ -1,5 +1,6 @@
 const express = require("express");
 const path = require("path");
+const fs = require("fs");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
@@ -1206,6 +1207,30 @@ app.post("/api/admin/recovery/reset-password", async (req, res) => {
   } finally {
     if (client) client.release();
   }
+});
+
+// Serve the Android APK from the same backend and count only completed file transfers.
+app.get("/download/android", (req, res) => {
+  const apkPath = process.env.ANDROID_APK_PATH || path.join(__dirname, "public", "downloads", "teach-and-earn.apk");
+  const version = String(process.env.ANDROID_APK_VERSION || "1.0.0").trim().slice(0, 40) || "1.0.0";
+  if (!fs.existsSync(apkPath)) {
+    return res.status(404).type("text/plain").send("The Android app download is not available yet.");
+  }
+  res.set("Cache-Control", "no-store");
+  res.download(apkPath, "Teach-and-Earn-" + version + ".apk", async (error) => {
+    if (error) {
+      console.error("Android APK download transfer:", error.message);
+      return;
+    }
+    try {
+      await pool.query(
+        "CREATE TABLE IF NOT EXISTS apk_download_events (id BIGSERIAL PRIMARY KEY, version TEXT NOT NULL, downloaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+      );
+      await pool.query("INSERT INTO apk_download_events(version) VALUES($1)", [version]);
+    } catch (trackingError) {
+      console.error("Android APK download tracking:", trackingError.message);
+    }
+  });
 });
 
 app.post("/api/app-installation", async (req, res) => {
