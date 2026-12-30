@@ -1,4 +1,4 @@
-const CACHE_NAME = "teach-and-earn-shell-v1";
+const CACHE_NAME = "teach-and-earn-shell-v3";
 const SHELL_FILES = ["/offline.html", "/app.webmanifest", "/app-icon.svg"];
 
 self.addEventListener("install", event => {
@@ -22,6 +22,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
 
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Never cache authenticated API responses or private account data.
   if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
