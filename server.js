@@ -1208,6 +1208,19 @@ app.post("/api/admin/recovery/reset-password", async (req, res) => {
   }
 });
 
+app.post("/api/app-installation", async (req, res) => {
+  const installId = String(req.body && req.body.installId || "").trim();
+  if (!/^[a-f0-9-]{36}$/i.test(installId)) return res.status(400).json({ error: "Invalid installation identifier." });
+  try {
+    await pool.query("CREATE TABLE IF NOT EXISTS app_installations (install_id TEXT PRIMARY KEY, installed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query("INSERT INTO app_installations (install_id) VALUES ($1) ON CONFLICT (install_id) DO NOTHING", [installId]);
+    return res.status(204).end();
+  } catch (error) {
+    console.error("App installation tracking:", error.message);
+    return res.status(500).json({ error: "Unable to record installation." });
+  }
+});
+
 app.use("/api/admin", adminRoutes);
 app.use("/api/mentorship", mentorshipRoutes);
 
