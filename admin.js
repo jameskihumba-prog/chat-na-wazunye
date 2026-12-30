@@ -262,6 +262,21 @@ router.get("/overview", async (req, res) => {
   }
 });
 
+router.get("/app-installs", async (req, res) => {
+  try {
+    await pool.query("CREATE TABLE IF NOT EXISTS app_installations (install_id TEXT PRIMARY KEY, installed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    const [totals, recent] = await Promise.all([
+      pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE installed_at::date=CURRENT_DATE)::int AS today, COUNT(*) FILTER (WHERE installed_at>=NOW()-INTERVAL '7 days')::int AS last7 FROM app_installations"),
+      pool.query("SELECT installed_at FROM app_installations ORDER BY installed_at DESC LIMIT 20")
+    ]);
+    res.set("Cache-Control", "no-store");
+    return res.json({ ...totals.rows[0], recent: recent.rows });
+  } catch (error) {
+    console.error("App installation analytics:", error.message);
+    return res.status(500).json({ error: "Unable to load app installation statistics." });
+  }
+});
+
 router.get("/analytics/details", async (req, res) => {
   try {
     const type = String(req.query.type || "");
