@@ -55,6 +55,15 @@ if (!process.env.SESSION_SECRET) {
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
+// Low-risk browser security headers. No Content Security Policy is imposed here:
+// the current site uses inline scripts and third-party payment integrations.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
+
 // Cloudflare Workers invoke this middleware within a request; Node/Render
 // uses the same idempotent initializer before protected routes.
 app.use(async (req, res, next) => {
