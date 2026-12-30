@@ -1223,8 +1223,9 @@ app.get("/download/android", async (req, res) => {
     res.cookie("teachEarnApkVisitor", visitorId, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 365 * 24 * 60 * 60 * 1000, path: "/download" });
   }
   try {
-    await pool.query("CREATE TABLE IF NOT EXISTS apk_link_open_events (id BIGSERIAL PRIMARY KEY, visitor_id TEXT NOT NULL, version TEXT NOT NULL, opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query("CREATE TABLE IF NOT EXISTS apk_download_events (id BIGSERIAL PRIMARY KEY, version TEXT NOT NULL, downloaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     await pool.query("ALTER TABLE apk_download_events ADD COLUMN IF NOT EXISTS visitor_id TEXT");
+    await pool.query("CREATE TABLE IF NOT EXISTS apk_link_open_events (id BIGSERIAL PRIMARY KEY, visitor_id TEXT NOT NULL, version TEXT NOT NULL, opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     await pool.query("INSERT INTO apk_link_open_events(visitor_id, version) VALUES($1, $2)", [visitorId, version]);
   } catch (trackingError) {
     console.error("Android APK link-open tracking:", trackingError.message);
