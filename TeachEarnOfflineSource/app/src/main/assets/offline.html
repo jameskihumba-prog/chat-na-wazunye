@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Teach &amp; Earn Offline</title>
+<style>
+:root{--green:#087b50;--deep:#06452f;--gold:#e7b64b;--ink:#18352b;--paper:#f3f8f5}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px system-ui,Arial;color:var(--ink)}
+header{background:var(--deep);color:white;padding:20px 18px 24px;border-radius:0 0 22px 22px}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d6eee2;font-size:13px}
+main{padding:16px;max-width:650px;margin:auto}.score{background:#fff;border:1px solid #dcebe2;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.score strong{font-size:22px;color:var(--green)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:white;border:1px solid #dcebe2;border-radius:15px;padding:15px 12px;min-height:108px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.tile b{display:block;margin:7px 0 3px}.tile small{color:#587366}.emoji{font-size:24px}
+.panel{display:none;background:white;border:1px solid #dcebe2;border-radius:16px;padding:16px;margin-top:14px}.panel.active{display:block}.panel h2{font-size:19px;margin:0 0 12px}.question{font-size:18px;font-weight:650;margin:12px 0}
+button.action{border:0;border-radius:10px;background:var(--green);color:white;padding:11px 14px;font-weight:650;margin:5px 5px 5px 0}button.alt{background:#e7f2eb;color:var(--deep)}
+input{font:inherit;padding:11px;border:1px solid #b9d1c2;border-radius:10px;width:100%;margin:6px 0}.feedback{min-height:24px;color:var(--green);font-weight:650}.back{background:transparent;color:var(--green);border:0;font-weight:700;padding:0;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.card{height:64px;border-radius:10px;border:1px solid #b9d1c2;background:#e7f2eb;font-size:24px}
+footer{font-size:12px;color:#688074;text-align:center;margin:18px 4px}@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><header><h1>Teach &amp; Earn · Offline Fun Zone</h1><p>Play, think and keep learning while you reconnect.</p></header><main>
+<div class="score"><span><b>Your game points</b><br><small>Saved on this device</small></span><strong id="score">0</strong></div>
+<div class="grid" id="menu">
+<button class="tile" data-game="guess"><span class="emoji">🧩</span><b>Word riddle</b><small>Guess the mystery word</small></button>
+<button class="tile" data-game="spell"><span class="emoji">🔤</span><b>Spelling challenge</b><small>Test your spelling</small></button>
+<button class="tile" data-game="memory"><span class="emoji">🧠</span><b>Memory match</b><small>Find matching pairs</small></button>
+<button class="tile" data-game="translate"><span class="emoji">🌍</span><b>Translation challenge</b><small>Choose a downloaded language pack</small></button>
+<button class="tile" data-game="joke"><span class="emoji">😄</span><b>Quick smile</b><small>Clean jokes and fun facts</small></button>
+<button class="tile" data-game="daily"><span class="emoji">⭐</span><b>Daily challenge</b><small>A little brain workout</small></button></div>
+<section class="panel" id="panel"><button class="back" id="back">← All games</button><h2 id="heading"></h2><div id="body"></div><div class="feedback" id="feedback" aria-live="polite"></div></section>
+<footer>Offline games work without internet. No notes are collected. Language packs can be added when available.</footer></main>
+<script>
+let points=0;const scoreEl=document.getElementById('score'),panel=document.getElementById('panel'),body=document.getElementById('body'),heading=document.getElementById('heading'),feedback=document.getElementById('feedback');
+function restore(){try{points=Math.max(0,Math.min(1000000,parseInt(window.GameScores?.loadScore?.()||'0',10)||0));}catch(e){points=0;}scoreEl.textContent=points}
+function add(n=5){points=Math.min(1000000,points+n);scoreEl.textContent=points;try{window.GameScores?.saveScore?.(points)}catch(e){}}
+function open(t,h){heading.textContent=t;body.innerHTML=h;feedback.textContent='';panel.classList.add('active');document.getElementById('menu').style.display='none'}
+function close(){panel.classList.remove('active');document.getElementById('menu').style.display='grid'}
+document.getElementById('back').onclick=close;document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>start(b.dataset.game));
+const riddles=[['I have keys but no locks. I have space but no room. What am I?','keyboard'],['What has hands but cannot clap?','clock'],['What gets wetter as it dries?','towel'],['What has a face and two hands but no arms?','clock']];
+const spellings=[['beautiful',['beautifull','beautiful','beutiful']],['because',['becaus','because','becouse']],['library',['libary','librery','library']]];
+const jokes=['Why did the learner bring a ladder to class? To reach the next level!','Why was the maths book calm? It had all its problems worked out.','What do clouds wear? Thunderwear!'];const emojis=['🍎','🚲','🌟','🐢','🎈','⚽','🍋','🦋'];let matched=[],opened=[],lock=false,dailyDone=false;
+function start(g){
+if(g==='guess'||g==='daily'){let q=riddles[g==='daily'?new Date().getUTCDate()%riddles.length:Math.floor(Math.random()*riddles.length)];open(g==='daily'?'Daily brain workout':'Word riddle',`<p class="question">${q[0]}</p><input id="answer" placeholder="Your answer"><button class="action" id="check">Check answer</button>`);document.getElementById('check').onclick=()=>{if(g==='daily'&&dailyDone){feedback.textContent='Daily challenge already completed.';return}if(document.getElementById('answer').value.trim().toLowerCase()===q[1]){dailyDone=true;feedback.textContent='Correct! Points added.';add(g==='daily'?10:5)}else feedback.textContent='Try again.'}}
+if(g==='spell'){let q=spellings[Math.floor(Math.random()*spellings.length)];open('Spelling challenge',`<p class="question">Choose the correct spelling.</p>${q[1].map(x=>`<button class="action alt choice">${x}</button>`).join('')}`);document.querySelectorAll('.choice').forEach(x=>x.onclick=()=>{feedback.textContent=x.textContent===q[0]?'Correct! +5 points':'Try another spelling.';if(x.textContent===q[0])add(5)})}
+if(g==='memory'){let deck=[...emojis.slice(0,4),...emojis.slice(0,4)].sort(()=>Math.random()-.5);matched=[];opened=[];lock=false;open('Memory match','<p>Turn over two cards and find all four pairs.</p><div class="cards">'+deck.map((x,i)=>`<button class="card" data-i="${i}" data-v="${x}">?</button>`).join('')+'</div><p id="tries">Pairs found: 0 / 4</p>');document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(lock||c.disabled||opened.includes(c))return;c.textContent=c.dataset.v;opened.push(c);if(opened.length===2){lock=true;setTimeout(()=>{if(opened[0].dataset.v===opened[1].dataset.v){opened.forEach(z=>{z.disabled=true;z.style.background='#d9f1df'});matched.push(1);add(3);document.getElementById('tries').textContent=`Pairs found: ${matched.length} / 4`;if(matched.length===4){feedback.textContent='All pairs found! Bonus +10';add(10)}}else opened.forEach(z=>z.textContent='?');opened=[];lock=false},650)}})}
+if(g==='translate'){open('Translation challenge','<p class="question">Practise a language offline.</p><p>Translation exercises will come from downloaded language packs. No single language is assumed, and no invented translations are shown.</p><p>No language packs are bundled in this starter build.</p>')}
+if(g==='joke'){open('Quick smile',`<p class="question">${jokes[Math.floor(Math.random()*jokes.length)]}</p><button class="action" id="more">Another joke</button>`);document.getElementById('more').onclick=()=>start('joke')}
+}
+restore();
+</script></body></html>
