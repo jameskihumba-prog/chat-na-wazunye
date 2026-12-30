@@ -7,6 +7,9 @@ on:
       - 'TeachEarnOfflineSource/**'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,6 +30,16 @@ jobs:
       - name: Build installable debug APK
         working-directory: TeachEarnOfflineSource
         run: gradle --no-daemon assembleDebug
+      - name: Publish easy public APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="TeachEarnOfflineSource/app/build/outputs/apk/debug/app-debug.apk"
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest "$APK" --clobber
+          else
+            gh release create android-latest "$APK" --title "Teach & Earn for Android" --notes "Install the APK on Android. If prompted, allow your browser or file manager to install apps from this source. This is a test/debug build; install only if you trust this source." --prerelease
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: teach-and-earn-android-debug-apk
