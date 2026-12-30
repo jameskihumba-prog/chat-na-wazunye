@@ -1,6 +1,9 @@
 package com.teachandearn.app;
 
 import android.app.Activity;
+import android.net.Uri;
+import android.webkit.ValueCallback;
+import android.widget.FrameLayout;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -25,6 +28,8 @@ public final class MainActivity extends Activity {
     private static final String OFFICIAL_HOST = "teach-and-earn.teachandearn.workers.dev";
     private WebView webView;
     private View offlineView;
+    private ValueCallback<Uri[]> uploadCallback;
+    private static final int FILE_PICKER = 4102;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -70,17 +75,26 @@ public final class MainActivity extends Activity {
                 if (request.isForMainFrame()) showOffline();
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (uploadCallback != null) uploadCallback.onReceiveValue(null);
+                uploadCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("image/*");
+                try { startActivityForResult(intent, FILE_PICKER); return true; }
+                catch (ActivityNotFoundException error) { uploadCallback = null; return false; }
+            }
+        });
         if (state == null) webView.loadUrl(HOME);
         else webView.restoreState(state);
     }
 
     private void buildViews() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.WHITE);
         webView = new WebView(this);
-        root.addView(webView, new LinearLayout.LayoutParams(-1, -1));
+        root.addView(webView, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout offline = new LinearLayout(this);
         offline.setOrientation(LinearLayout.VERTICAL);
@@ -104,7 +118,7 @@ public final class MainActivity extends Activity {
         offline.addView(message);
         offline.addView(retry);
         offlineView = offline;
-        root.addView(offline, new LinearLayout.LayoutParams(-1, -1));
+        root.addView(offline, new FrameLayout.LayoutParams(-1, -1));
         offline.setVisibility(View.GONE);
         setContentView(root);
     }
@@ -112,6 +126,16 @@ public final class MainActivity extends Activity {
     private void showOffline() {
         webView.setVisibility(View.GONE);
         offlineView.setVisibility(View.VISIBLE);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_PICKER && uploadCallback != null) {
+            Uri[] results = resultCode == RESULT_OK && data != null && data.getData() != null
+                ? new Uri[]{data.getData()} : null;
+            uploadCallback.onReceiveValue(results);
+            uploadCallback = null;
+        }
     }
 
     @Override public void onBackPressed() {
@@ -125,6 +149,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (uploadCallback != null) { uploadCallback.onReceiveValue(null); uploadCallback = null; }
         if (webView != null) { webView.stopLoading(); webView.destroy(); webView = null; }
         super.onDestroy();
     }
