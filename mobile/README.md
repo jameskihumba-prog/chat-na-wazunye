@@ -28,6 +28,10 @@ The app loads the official HTTPS website and uses the existing secure server-sid
 - The debug APK is for testing. A public release should be signed with a dedicated release key held outside this repository (for example, GitHub Actions secrets). Never commit a keystore or its password.
 - The project is independent of Google Play and can be distributed directly as an APK.
 
+## Build automation
+
+Every change to this mobile project can trigger the GitHub Actions workflow at `.github/workflows/android-apk.yml`. A successful run uploads a downloadable debug APK artifact for 30 days. The artifact is unsigned for public testing; production distribution should use a separately managed signing key.
+
 ## Website availability
 
 The Android client is a separate project. Changes here do not deploy or modify the production website.
