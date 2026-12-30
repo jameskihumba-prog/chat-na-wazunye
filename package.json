@@ -1,7 +1,6 @@
 {
   "name": "teach-and-earn",
   "version": "1.0.0",
-  "private": true,
   "description": "Teach & Earn learning platform",
   "main": "server.js",
   "scripts": {
@@ -15,5 +14,6 @@
     "bcryptjs": "^2.4.3",
     "express-session": "^1.18.1",
     "connect-pg-simple": "^10.0.0"
-  }
+  },
+  "license": "Apache-2.0"
 }

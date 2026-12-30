@@ -2,7 +2,7 @@ name: Account approval tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, teach-and-earn-open-source-app]
   push:
     branches: [main]
 
@@ -23,5 +23,8 @@ jobs:
       - name: Check classroom JavaScript syntax
         run: |
           node -e 'const fs = require("node:fs"); const html = fs.readFileSync("public/classroom.html", "utf8"); const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]); if (!scripts.length) throw new Error("No inline scripts found"); scripts.forEach(source => new Function(source)); console.log("Classroom JavaScript syntax OK");'
+      - name: Validate installable web app files
+        run: |
+          node -e 'const fs = require("node:fs"); const manifest = JSON.parse(fs.readFileSync("public/app.webmanifest", "utf8")); if (manifest.start_url !== "/" || manifest.scope !== "/" || manifest.display !== "standalone") throw new Error("Invalid PWA manifest settings"); for (const icon of manifest.icons || []) if (!fs.existsSync("public" + icon.src)) throw new Error("Missing PWA icon: " + icon.src); const sw = fs.readFileSync("public/sw.js", "utf8"); if (!sw.includes("url.pathname.startsWith(\"/api/\")")) throw new Error("Service worker must bypass API requests"); for (const page of ["public/index.html", "public/login.html"]) { const html = fs.readFileSync(page, "utf8"); if (!html.includes("/app.webmanifest") || !html.includes("/sw.js")) throw new Error(page + " is missing PWA setup"); } console.log("PWA manifest, icon, registration and API cache exclusion OK");'
       - name: Run tests
         run: npm test
