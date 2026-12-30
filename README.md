@@ -1,22 +1,32 @@
-# Chat na Wazunye M-Pesa payment website
+# Teach & Earn
 
-This project includes a responsive payment page and a Node.js backend that requests Safaricom Daraja STK Push payments.
+Teach & Earn is a language-learning marketplace connecting learners with independent tutors (called **tuitors** in the product). The platform includes learner and tuitor accounts, a marketplace, lesson scheduling, classroom messaging, packages and payment workflows, support, mentorship, and administration.
 
-## Important before accepting real payments
-The phone number `0729595813` is displayed as the business WhatsApp/contact number and prefilled as the customer's phone number. **A phone number alone is not enough to initiate an STK Push to a merchant.** You need a Safaricom Daraja app plus the correct PayBill/Till shortcode and passkey. Do not put Daraja secrets in the browser.
+## Open-source project
 
-## Setup
+This repository is the public source for Teach & Earn and is licensed under the Apache License 2.0. Contributions are welcome through issues and pull requests. The Teach & Earn name, logo, domain names and other brand identifiers are not granted for use by the software license; unofficial forks must not present themselves as the official Teach & Earn service.
+
+## Install Teach & Earn
+
+- **Android:** The website is being prepared as an installable Progressive Web App (PWA). Open the official website in a supported Android browser and use its browser menu's **Install app** or **Add to Home screen** action when offered.
+- **Other devices:** Use the website in a browser; supported browsers can also install the PWA.
+- The project does not depend on Google Play or another app store for web-app installation. A separately signed Android APK distribution is a subsequent release step.
+
+## PWA behaviour and privacy
+
+The PWA shell caches only its manifest, app icon and offline information page. API requests and authenticated pages are not cached by the service worker. An internet connection is required for sign-in, lessons, messaging, payments and account functions.
+
+## Development
+
 1. Install Node.js 18 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env`.
-4. Fill in Daraja credentials and merchant shortcode/passkey. Keep `.env` private.
-5. Set `CALLBACK_URL` to the public HTTPS URL ending in `/api/mpesa/callback`.
-6. Run `npm start`, then open `http://localhost:3000`.
+3. Copy `.env.example` to `.env` and configure the required environment variables.
+4. Run `npm start`.
 
-Use Daraja sandbox credentials and a sandbox shortcode first. Switch to production credentials only after Safaricom has approved your production setup.
+Run tests with `npm test`.
 
-## Before going live
-- Configure the correct transaction type: PayBill or Buy Goods/Till.
-- Persist callback results in a database and verify transaction status before marking an order paid.
-- Add order IDs, duplicate-request protection, rate limiting, HTTPS, monitoring, and appropriate privacy/retention controls.
-- Never treat a successful STK Push initiation response as proof that the customer paid.
+Never commit `.env`, database URLs, session secrets, payment secrets, signing keys or other credentials. Configure production secrets in the hosting provider's secret manager.
+
+## Security
+
+Please do not report vulnerabilities in public issues. Contact the project maintainers privately with a clear description and reproduction steps. Never include live credentials or real user data in reports.
