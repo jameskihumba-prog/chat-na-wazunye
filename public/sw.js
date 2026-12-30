@@ -1,4 +1,4 @@
-const CACHE_NAME = "teach-and-earn-shell-v1";
+const CACHE_NAME = "teach-and-earn-shell-v2";
 const SHELL_FILES = ["/offline.html", "/app.webmanifest", "/app-icon.svg"];
 
 self.addEventListener("install", event => {
