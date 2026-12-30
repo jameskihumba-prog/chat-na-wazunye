@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.teachandearn.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.teachandearn.app'
+        minSdk 23
+        targetSdk 35
+        versionCode 3
+        versionName '1.3'
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug { minifyEnabled false }
+    }
+}
