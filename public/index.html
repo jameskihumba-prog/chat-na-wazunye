@@ -251,6 +251,15 @@ nav a:hover { color: var(--green); }
   color: white;
 }
 
+.android-download-pending {
+  background: linear-gradient(135deg,#e7b64b,#f5d27e);
+  color: #193324;
+  border: 1px solid rgba(255,255,255,.35);
+  font-weight: 800;
+  cursor: default;
+  box-shadow: 0 5px 15px rgba(0,0,0,.14);
+}
+
 .hero-card {
   background: white;
   color: var(--text);
@@ -736,6 +745,7 @@ footer strong { color: white; }
     <div class="actions">
       <a href="/login.html" class="btn btn-gold" id="heroPrimaryAction">Login to Continue →</a>
       <a href="#how" class="btn btn-outline">Discover More</a>
+      <span class="btn android-download-pending" role="status" aria-label="Android app download is being prepared">📱 Android App · Download Coming Soon</span>
     </div>
   </div>
 
