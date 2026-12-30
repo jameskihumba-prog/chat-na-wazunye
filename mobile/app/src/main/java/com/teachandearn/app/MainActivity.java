@@ -6,6 +6,7 @@ import android.webkit.ValueCallback;
 import android.widget.FrameLayout;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -17,6 +18,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceError;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.graphics.Color;
@@ -24,8 +26,11 @@ import android.graphics.Color;
 public final class MainActivity extends Activity {
     private static final String HOME = "https://teach-and-earn.teachandearn.workers.dev/";
     private static final String OFFICIAL_HOST = "teach-and-earn.teachandearn.workers.dev";
+    private static final String NOTES_PREF = "offline_learning_notes";
     private WebView webView;
     private View offlineView;
+    private EditText noteInput;
+    private TextView savedNotes;
     private ValueCallback<Uri[]> uploadCallback;
     private static final int FILE_PICKER = 4102;
 
@@ -96,34 +101,97 @@ public final class MainActivity extends Activity {
 
         LinearLayout offline = new LinearLayout(this);
         offline.setOrientation(LinearLayout.VERTICAL);
-        offline.setGravity(android.view.Gravity.CENTER);
-        offline.setPadding(32, 32, 32, 32);
+        offline.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        offline.setPadding(28, 28, 28, 28);
         offline.setBackgroundColor(Color.rgb(6, 69, 47));
+
         TextView title = new TextView(this);
         title.setText("You're offline");
         title.setTextColor(Color.WHITE);
         title.setTextSize(24);
         title.setGravity(android.view.Gravity.CENTER);
         TextView message = new TextView(this);
-        message.setText("Connect to the internet to use Teach & Earn. Your account and lesson data stay on the secure service.");
+        message.setText("Reconnect to use your account, marketplace, live classes and payments. You can still write and keep private notes on this device.");
         message.setTextColor(Color.WHITE);
-        message.setTextSize(16);
+        message.setTextSize(14);
         message.setGravity(android.view.Gravity.CENTER);
+        message.setPadding(0, 8, 0, 18);
+
+        noteInput = new EditText(this);
+        noteInput.setHint("Write a lesson note or something to remember…");
+        noteInput.setTextSize(15);
+        noteInput.setMinLines(3);
+        noteInput.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        noteInput.setPadding(14, 12, 14, 12);
+        noteInput.setBackgroundColor(Color.WHITE);
+        noteInput.setTextColor(Color.rgb(24, 55, 43));
+        noteInput.setHintTextColor(Color.GRAY);
+
+        Button saveNote = new Button(this);
+        saveNote.setText("Save note on this device");
+        saveNote.setOnClickListener(v -> saveOfflineNote());
+
+        TextView notesHeading = new TextView(this);
+        notesHeading.setText("Saved offline notes");
+        notesHeading.setTextColor(Color.rgb(231, 182, 75));
+        notesHeading.setTextSize(17);
+        notesHeading.setPadding(0, 16, 0, 6);
+
+        savedNotes = new TextView(this);
+        savedNotes.setTextColor(Color.WHITE);
+        savedNotes.setTextSize(13);
+        savedNotes.setPadding(0, 4, 0, 14);
+        refreshOfflineNotes();
+
         Button retry = new Button(this);
-        retry.setText("Try again");
-        retry.setOnClickListener(v -> { offline.setVisibility(View.GONE); webView.setVisibility(View.VISIBLE); webView.loadUrl(HOME); });
-        offline.addView(title);
-        offline.addView(message);
-        offline.addView(retry);
+        retry.setText("Reconnect and try again");
+        retry.setOnClickListener(v -> {
+            offline.setVisibility(View.GONE);
+            webView.setVisibility(View.VISIBLE);
+            webView.loadUrl(HOME);
+        });
+
+        offline.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(message, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(noteInput, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(saveNote, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(notesHeading, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(savedNotes, new LinearLayout.LayoutParams(-1, -2));
+        offline.addView(retry, new LinearLayout.LayoutParams(-1, -2));
         offlineView = offline;
         root.addView(offline, new FrameLayout.LayoutParams(-1, -1));
         offline.setVisibility(View.GONE);
         setContentView(root);
     }
 
+    private void saveOfflineNote() {
+        String note = noteInput.getText().toString().trim();
+        if (note.isEmpty()) {
+            noteInput.setError("Write a note first");
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences(NOTES_PREF, MODE_PRIVATE);
+        String existing = prefs.getString("notes", "");
+        String updated = (existing.isEmpty() ? "" : existing + "\n\n──────────\n\n") + note;
+        if (updated.length() > 30000) {
+            noteInput.setError("Notes are full. Please remove older notes before saving more.");
+            return;
+        }
+        prefs.edit().putString("notes", updated).apply();
+        noteInput.setText("");
+        refreshOfflineNotes();
+    }
+
+    private void refreshOfflineNotes() {
+        if (savedNotes == null) return;
+        String notes = getSharedPreferences(NOTES_PREF, MODE_PRIVATE).getString("notes", "");
+        savedNotes.setText(notes.isEmpty() ? "No notes saved yet." : notes);
+    }
+
     private void showOffline() {
         webView.setVisibility(View.GONE);
         offlineView.setVisibility(View.VISIBLE);
+        refreshOfflineNotes();
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
