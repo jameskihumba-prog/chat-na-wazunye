@@ -1054,7 +1054,7 @@
       element(
         "p",
         "te-card-hint",
-        "View profile and START CLASS →"
+        "View profile and REQUEST TO TEACH →"
       )
     );
 
