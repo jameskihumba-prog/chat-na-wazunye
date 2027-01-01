@@ -739,7 +739,7 @@ async function requireActiveTutor(req, res, next) {
       `SELECT id, package_name, expires_at, daily_limit
        FROM tutor_memberships
        WHERE tutor_id = $1
-         AND status = 'active'
+         AND LOWER(BTRIM(status)) = 'active'
          AND expires_at > NOW()
        ORDER BY expires_at DESC
        LIMIT 1`,
@@ -822,7 +822,7 @@ async function getMembership(tutorId) {
             starts_at, expires_at
      FROM tutor_memberships
      WHERE tutor_id = $1
-       AND status = 'active'
+       AND LOWER(BTRIM(status)) = 'active'
        AND expires_at > NOW()
      ORDER BY expires_at DESC
      LIMIT 1`,
