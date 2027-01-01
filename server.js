@@ -100,7 +100,9 @@ app.use(session({
     tableName: "user_sessions",
     createTableIfMissing: true,
     ttl: 7 * 24 * 60 * 60,
-    pruneSessionInterval: 15 * 60
+    // Cloudflare Workers cannot keep a background pruning timer alive between requests.
+    // Render keeps the existing 15-minute automatic cleanup.
+    pruneSessionInterval: process.env.CLOUDFLARE_WORKER ? false : 15 * 60
   }),
   secret: process.env.SESSION_SECRET,
   resave: false,
