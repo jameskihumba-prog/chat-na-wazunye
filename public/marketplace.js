@@ -6,6 +6,23 @@
   window.teachEarnMarketplaceLoaded = true;
 
   const API_URL = "/api/marketplace";
+
+  async function readApiJson(response, context) {
+    const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+    const raw = await response.text();
+    if (!contentType.includes("application/json")) {
+      throw new Error(
+        response.status === 503
+          ? "Teach & Earn's server is temporarily unavailable. Please try again shortly."
+          : "The server returned an unexpected response. Please refresh and try again."
+      );
+    }
+    try {
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      throw new Error("The server returned an invalid response. Please refresh and try again.");
+    }
+  }
   const PACKAGE_URL = "/packages.html?welcome=first-income";
 
   // Priority languages shown first.
@@ -800,7 +817,7 @@
         return;
       }
 
-      const result = await response.json();
+      const result = await readApiJson(response, "account");
       if (!result.loggedIn || !result.user) {
         goToLoggedOutPage();
         return;
@@ -822,7 +839,7 @@
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ message: requestMessage })
       });
-      const offerResult = await offerResponse.json();
+      const offerResult = await readApiJson(offerResponse, "teaching request");
 
       if (!offerResponse.ok) {
         if (offerResponse.status === 402 && offerResult.redirectTo) {
