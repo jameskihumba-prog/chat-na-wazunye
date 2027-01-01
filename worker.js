@@ -53,8 +53,21 @@ export default {
       const handler = await getHandler(env);
       return handler.fetch(request, env, ctx);
     } catch (error) {
-      console.error("Teach & Earn Worker startup failed:", error);
-      return new Response("Teach & Earn is temporarily unavailable. Please try again shortly.", { status: 503 });
+      console.error("Teach & Earn Worker startup failed:", error && error.stack ? error.stack : error);
+      const url = new URL(request.url);
+      if (url.pathname.startsWith("/api/")) {
+        return new Response(JSON.stringify({
+          error: "The Teach & Earn service could not start. Please try again shortly.",
+          code: "WORKER_STARTUP_FAILED"
+        }), {
+          status: 503,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      }
+      return new Response("Teach & Earn is temporarily unavailable. Please try again shortly.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      });
     }
   }
 };
