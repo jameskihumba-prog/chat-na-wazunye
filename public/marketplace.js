@@ -777,15 +777,15 @@
   // MAIN START CLASS ACTION
   // --------------------------------------------------
 
-  async function continueToJoin(profile, button) {
+  async function continueToJoin(profile, button, view) {
     if (!profile || !["real", "sample", "registered"].includes(profile.profile_type)) {
-      alert("This learner has not published a request that can receive teaching offers yet.");
+      alert("This learner cannot receive a teaching request.");
       return;
     }
 
     if (button) {
       button.disabled = true;
-      button.textContent = "CHECKING ACCOUNT...";
+      button.textContent = "SENDING REQUEST...";
     }
 
     try {
@@ -810,70 +810,52 @@
         return;
       }
 
-      const view = createModal("Request to teach " + (profile.full_name || "this learner"));
-      view.modal.appendChild(element("p", "", profile.profile_type === "registered"
-        ? "Introduce yourself and invite this learner to connect with you. Your active package, including Basic, allows you to send this request."
-        : "Introduce yourself and explain briefly how you can help this learner. Your active package, including Basic, allows you to send this request."));
-      const message = document.createElement("textarea");
-      message.rows = 4;
-      message.maxLength = 1500;
-      message.placeholder = "Write a short introduction for the learner...";
-      message.style.cssText = "width:100%;padding:11px;border:1px solid #ccd3dc;border-radius:9px;font:inherit;resize:vertical;";
-      view.modal.appendChild(message);
+      // The API enforces active paid membership. Send immediately without
+      // asking the tuitor to complete an introduction form.
+      const requestMessage = "I would like to teach you. Please review my request and let me know if you would like to connect.";
+      const offerResponse = await fetch("/api/marketplace/" +
+        encodeURIComponent(profile.profile_type) + "/" +
+        encodeURIComponent(profile.id) + "/offer", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ message: requestMessage })
+      });
+      const offerResult = await offerResponse.json();
 
-      const sendButton = element("button", "te-join-button", "SEND TEACHING REQUEST");
-      sendButton.type = "button";
-      sendButton.addEventListener("click", async function () {
-        const text = message.value.trim();
-        if (!text) {
-          message.focus();
-          alert("Write a short introduction before sending your request.");
+      if (!offerResponse.ok) {
+        if (offerResponse.status === 402 && offerResult.redirectTo) {
+          window.location.assign(offerResult.redirectTo);
           return;
         }
-        sendButton.disabled = true;
-        sendButton.textContent = "SENDING REQUEST...";
-        try {
-          const offerResponse = await fetch("/api/marketplace/" +
-            encodeURIComponent(profile.profile_type) + "/" +
-            encodeURIComponent(profile.id) + "/offer", {
-            method: "POST",
-            credentials: "same-origin",
-            cache: "no-store",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({ message: text })
-          });
-          const offerResult = await offerResponse.json();
-          if (!offerResponse.ok) {
-            if (offerResponse.status === 402 && offerResult.redirectTo) {
-              window.location.assign(offerResult.redirectTo);
-              return;
-            }
-            throw new Error(offerResult.error || "Could not send the teaching request.");
-          }
-          view.overlay.remove();
-          alert(offerResult.message || "Your teaching request has been sent.");
-        } catch (error) {
-          sendButton.disabled = false;
-          sendButton.textContent = "SEND TEACHING REQUEST";
-          alert(error.message || "Could not send the teaching request. Please try again.");
-        }
-      });
-      view.modal.appendChild(sendButton);
+        throw new Error(offerResult.error || "Could not send the teaching request.");
+      }
 
-      const cancelButton = element("button", "te-join-button", "CANCEL");
-      cancelButton.type = "button";
-      cancelButton.style.background = "#64748b";
-      cancelButton.addEventListener("click", function () { view.overlay.remove(); });
-      view.modal.appendChild(cancelButton);
-      message.focus();
+      if (button) {
+        button.disabled = true;
+        button.textContent = profile.profile_type === "sample" ? "PRACTICE REQUEST SAVED" : "REQUESTED";
+        button.style.background = "#64748b";
+        button.setAttribute("aria-label", "Teaching request sent");
+      }
+      if (view && view.modal) {
+        const previousStatus = view.modal.querySelector(".te-request-status");
+        if (previousStatus) previousStatus.remove();
+        const status = element("p", "te-request-status", profile.profile_type === "sample"
+          ? "Practice request saved. This demo profile does not contact a real learner."
+          : "REQUESTED — Your teaching request has been sent to the learner.");
+        status.style.cssText = "padding:12px;border-radius:10px;background:#e8f5ee;color:#075b3b;font-weight:700;text-align:center;";
+        view.modal.appendChild(status);
+      } else {
+        alert(offerResult.message || "Your teaching request has been sent.");
+      }
     } catch (error) {
       console.error("MARKETPLACE teaching request:", error);
-      alert("Unable to check your account. Please refresh and try again.");
-    } finally {
       if (button) {
         button.disabled = false;
         button.textContent = "REQUEST TO TEACH";
       }
+      alert(error.message || "Could not send the teaching request. Please try again.");
     }
   }
 
@@ -943,8 +925,7 @@
     joinButton.type = "button";
 
     joinButton.addEventListener("click", function () {
-      view.overlay.remove();
-      continueToJoin(profile, joinButton);
+      continueToJoin(profile, joinButton, view);
     });
 
     view.modal.appendChild(joinButton);
