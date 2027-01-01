@@ -5499,7 +5499,9 @@ async function initializeApp() {
 
 module.exports = { app, initializeApp };
 
-app.listen(port, () => {
-  console.log("Teach & Earn running on port " + port);
-  console.log("M-Pesa environment: " + DARAJA_ENV);
-});
+if (!process.env.CLOUDFLARE_WORKER) {
+  app.listen(port, () => {
+    console.log("Teach & Earn running on port " + port);
+    console.log("M-Pesa environment: " + DARAJA_ENV);
+  });
+}
