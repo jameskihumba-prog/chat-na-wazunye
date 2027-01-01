@@ -778,7 +778,7 @@
   // --------------------------------------------------
 
   async function continueToJoin(profile, button) {
-    if (!profile || !["real", "sample"].includes(profile.profile_type)) {
+    if (!profile || !["real", "sample", "registered"].includes(profile.profile_type)) {
       alert("This learner has not published a request that can receive teaching offers yet.");
       return;
     }
@@ -811,7 +811,9 @@
       }
 
       const view = createModal("Request to teach " + (profile.full_name || "this learner"));
-      view.modal.appendChild(element("p", "", "Introduce yourself and explain briefly how you can help this learner. Your active package, including Basic, allows you to send this request."));
+      view.modal.appendChild(element("p", "", profile.profile_type === "registered"
+        ? "Introduce yourself and invite this learner to connect with you. Your active package, including Basic, allows you to send this request."
+        : "Introduce yourself and explain briefly how you can help this learner. Your active package, including Basic, allows you to send this request."));
       const message = document.createElement("textarea");
       message.rows = 4;
       message.maxLength = 1500;
@@ -935,16 +937,12 @@
     const joinButton = element(
       "button",
       "te-join-button",
-      profile.profile_type === "registered" ? "VIEW PROFILE" : "REQUEST TO TEACH"
+      "REQUEST TO TEACH"
     );
 
     joinButton.type = "button";
 
     joinButton.addEventListener("click", function () {
-      if (profile.profile_type === "registered") {
-        alert("This learner has not published a request that can receive teaching offers yet.");
-        return;
-      }
       view.overlay.remove();
       continueToJoin(profile, joinButton);
     });
