@@ -3621,13 +3621,18 @@ app.post(
         await pool.query(
           `INSERT INTO notifications
            (user_id, title, message, notification_type, related_id)
-           VALUES ($1,$2,$3,$4,$5)`,
+           SELECT $1, $2,
+                  'Teaching invitation from ' || COALESCE(t.full_name, 'a teacher') || ': ' || $3,
+                  $4, $5
+           FROM users t
+           WHERE t.id = $6`,
           [
             id,
             "A teacher wants to teach you",
-            "A teacher has sent you a teaching invitation. Open your notifications to review their introduction.",
+            message,
             "marketplace_tutor_invitation",
-            result.rows[0].id
+            result.rows[0].id,
+            req.session.user.id
           ]
         );
 
