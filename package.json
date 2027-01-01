@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "postinstall": "node scripts/fix-iconv-lite.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
@@ -15,5 +16,8 @@
     "express-session": "^1.18.1",
     "connect-pg-simple": "^10.0.0"
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "overrides": {
+    "iconv-lite": "0.7.0"
+  }
 }
