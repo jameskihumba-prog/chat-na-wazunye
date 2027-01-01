@@ -42,8 +42,14 @@ jobs:
             exit 1
           fi
 
-      - name: Deploy Worker and static assets
+      - name: Deploy primary Worker and static assets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: de6915a7259325dcdbcc0b9341ff9453
-        run: npx --yes wrangler@4 deploy --config wrangler.jsonc
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name teach-and-earn
+
+      - name: Deploy Neon Worker and static assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: de6915a7259325dcdbcc0b9341ff9453
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc --name teach-and-earn-neon
