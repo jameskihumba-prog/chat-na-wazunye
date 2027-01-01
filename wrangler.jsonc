@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "teach-and-earn-neon",
+  "name": "teach-and-earn",
   "main": "worker.js",
   "compatibility_date": "2026-12-27",
   "compatibility_flags": [
