@@ -280,6 +280,19 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS learner_offers_teacher_idx
         ON learner_offers (teacher_id, created_at DESC);
 
+      CREATE TABLE IF NOT EXISTS tutor_marketplace_invitations (
+        id SERIAL PRIMARY KEY,
+        learner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        tutor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        message TEXT NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (learner_id, tutor_id)
+      );
+
+      CREATE INDEX IF NOT EXISTS tutor_marketplace_invitations_learner_idx
+        ON tutor_marketplace_invitations (learner_id, created_at DESC);
+
       -- =================================================
       -- SAVED LEARNERS
       -- =================================================
