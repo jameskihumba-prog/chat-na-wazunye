@@ -1,38 +1,60 @@
-import { env } from "cloudflare:workers";
 import { httpServerHandler } from "cloudflare:node";
 import { createServer } from "node:http";
 
-// Pass Cloudflare bindings and secrets into the existing Express application
-// before loading it, because db.js creates its PostgreSQL pool at module load.
-if (!env.HYPERDRIVE?.connectionString) {
-  throw new Error("Missing HYPERDRIVE binding. Add the teach-and-earn-neon Hyperdrive binding.");
-}
-process.env.DATABASE_URL = env.HYPERDRIVE.connectionString;
-process.env.CLOUDFLARE_WORKER = "1";
-process.env.PORT = "3000";
+let handlerPromise;
 
-for (const key of [
-  "SESSION_SECRET",
-  "ADMIN_EMAILS",
-  "ADMIN_RECOVERY_FROM",
-  "CALLBACK_URL",
-  "DARAJA_CONSUMER_KEY",
-  "DARAJA_CONSUMER_SECRET",
-  "DARAJA_ENV",
-  "DARAJA_PARTY_B",
-  "DARAJA_PASSKEY",
-  "DARAJA_SHORTCODE",
-  "PAYPAL_CLIENT_ID",
-  "PAYPAL_CLIENT_SECRET",
-  "PAYPAL_MODE",
-  "RESEND_API_KEY",
-  "OPENAI_API_KEY"
-]) {
-  if (env[key] !== undefined) process.env[key] = env[key];
+async function getHandler(env) {
+  if (!handlerPromise) {
+    handlerPromise = (async () => {
+      // Initialize the Express app only after a request enters the Worker.
+      // Cloudflare prohibits network I/O, timers, and random generation at global scope.
+      if (!env.HYPERDRIVE?.connectionString) {
+        throw new Error("Missing HYPERDRIVE binding. Add the teach-and-earn-neon Hyperdrive binding.");
+      }
+
+      process.env.DATABASE_URL = env.HYPERDRIVE.connectionString;
+      process.env.CLOUDFLARE_WORKER = "1";
+      process.env.PORT = "3000";
+
+      for (const key of [
+        "SESSION_SECRET",
+        "ADMIN_EMAILS",
+        "ADMIN_RECOVERY_FROM",
+        "CALLBACK_URL",
+        "DARAJA_CONSUMER_KEY",
+        "DARAJA_CONSUMER_SECRET",
+        "DARAJA_ENV",
+        "DARAJA_PARTY_B",
+        "DARAJA_PASSKEY",
+        "DARAJA_SHORTCODE",
+        "PAYPAL_CLIENT_ID",
+        "PAYPAL_CLIENT_SECRET",
+        "PAYPAL_MODE",
+        "RESEND_API_KEY",
+        "OPENAI_API_KEY"
+      ]) {
+        if (env[key] !== undefined) process.env[key] = env[key];
+      }
+
+      const { app } = await import("./server.js");
+      const server = createServer(app);
+      return httpServerHandler(server);
+    })().catch(error => {
+      handlerPromise = undefined;
+      throw error;
+    });
+  }
+  return handlerPromise;
 }
 
-// The Express server listens on the Node.js compatibility port. Its first
-// request runs database initialization through Express middleware.
-const serverModule = await import("./server.js");
-const server = createServer(serverModule.app);
-export default httpServerHandler(server);
+export default {
+  async fetch(request, env, ctx) {
+    try {
+      const handler = await getHandler(env);
+      return handler.fetch(request, env, ctx);
+    } catch (error) {
+      console.error("Teach & Earn Worker startup failed:", error);
+      return new Response("Teach & Earn is temporarily unavailable. Please try again shortly.", { status: 503 });
+    }
+  }
+};
