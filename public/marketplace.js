@@ -777,7 +777,12 @@
   // MAIN START CLASS ACTION
   // --------------------------------------------------
 
-  async function continueToJoin(button) {
+  async function continueToJoin(profile, button) {
+    if (!profile || !["real", "sample"].includes(profile.profile_type)) {
+      alert("This learner has not published a request that can receive teaching offers yet.");
+      return;
+    }
+
     if (button) {
       button.disabled = true;
       button.textContent = "CHECKING ACCOUNT...";
@@ -796,25 +801,77 @@
       }
 
       const result = await response.json();
-
-      // Visitor is not logged in.
       if (!result.loggedIn || !result.user) {
         goToLoggedOutPage();
         return;
       }
-
-      // Ask tutors before sending them to the membership packages.
-      if (result.user.role === "tutor") {
-        showMembershipPrompt();
+      if (result.user.role !== "tutor") {
+        showLearnerAccountMessage();
         return;
       }
 
-      // Logged-in learner must switch to a teacher account.
-      showLearnerAccountMessage();
+      const view = createModal("Request to teach " + (profile.full_name || "this learner"));
+      view.modal.appendChild(element("p", "", "Introduce yourself and explain briefly how you can help this learner. Your active package, including Basic, allows you to send this request."));
+      const message = document.createElement("textarea");
+      message.rows = 4;
+      message.maxLength = 1500;
+      message.placeholder = "Write a short introduction for the learner...";
+      message.style.cssText = "width:100%;padding:11px;border:1px solid #ccd3dc;border-radius:9px;font:inherit;resize:vertical;";
+      view.modal.appendChild(message);
 
+      const sendButton = element("button", "te-join-button", "SEND TEACHING REQUEST");
+      sendButton.type = "button";
+      sendButton.addEventListener("click", async function () {
+        const text = message.value.trim();
+        if (!text) {
+          message.focus();
+          alert("Write a short introduction before sending your request.");
+          return;
+        }
+        sendButton.disabled = true;
+        sendButton.textContent = "SENDING REQUEST...";
+        try {
+          const offerResponse = await fetch("/api/marketplace/" +
+            encodeURIComponent(profile.profile_type) + "/" +
+            encodeURIComponent(profile.id) + "/offer", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ message: text })
+          });
+          const offerResult = await offerResponse.json();
+          if (!offerResponse.ok) {
+            if (offerResponse.status === 402 && offerResult.redirectTo) {
+              window.location.assign(offerResult.redirectTo);
+              return;
+            }
+            throw new Error(offerResult.error || "Could not send the teaching request.");
+          }
+          view.overlay.remove();
+          alert(offerResult.message || "Your teaching request has been sent.");
+        } catch (error) {
+          sendButton.disabled = false;
+          sendButton.textContent = "SEND TEACHING REQUEST";
+          alert(error.message || "Could not send the teaching request. Please try again.");
+        }
+      });
+      view.modal.appendChild(sendButton);
+
+      const cancelButton = element("button", "te-join-button", "CANCEL");
+      cancelButton.type = "button";
+      cancelButton.style.background = "#64748b";
+      cancelButton.addEventListener("click", function () { view.overlay.remove(); });
+      view.modal.appendChild(cancelButton);
+      message.focus();
     } catch (error) {
-      console.error("START CLASS account check:", error);
-      goToLoggedOutPage();
+      console.error("MARKETPLACE teaching request:", error);
+      alert("Unable to check your account. Please refresh and try again.");
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "REQUEST TO TEACH";
+      }
     }
   }
 
@@ -878,14 +935,18 @@
     const joinButton = element(
       "button",
       "te-join-button",
-      "START CLASS"
+      profile.profile_type === "registered" ? "VIEW PROFILE" : "REQUEST TO TEACH"
     );
 
     joinButton.type = "button";
 
     joinButton.addEventListener("click", function () {
+      if (profile.profile_type === "registered") {
+        alert("This learner has not published a request that can receive teaching offers yet.");
+        return;
+      }
       view.overlay.remove();
-      continueToJoin(joinButton);
+      continueToJoin(profile, joinButton);
     });
 
     view.modal.appendChild(joinButton);
