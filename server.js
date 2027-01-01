@@ -3553,7 +3553,7 @@ app.post(
     const type = req.params.type;
     const id = validId(req.params.id);
 
-    if (!id || !["real", "sample"].includes(type)) {
+    if (!id || !["real", "sample", "registered"].includes(type)) {
       return res.status(400).json({
         error: "Invalid learner profile."
       });
@@ -3594,6 +3594,46 @@ app.post(
         return res.status(201).json({
           message: "Practice offer saved. It does not contact a real learner.",
           offer: result.rows[0]
+        });
+      }
+
+      if (type === "registered") {
+        const learner = await pool.query(
+          `SELECT id FROM users WHERE id = $1 AND lower(role) = 'learner'`,
+          [id]
+        );
+        if (!learner.rows.length) {
+          return res.status(404).json({ error: "Registered learner not found." });
+        }
+
+        const result = await pool.query(
+          `INSERT INTO tutor_marketplace_invitations
+           (learner_id, tutor_id, message)
+           VALUES ($1,$2,$3)
+           ON CONFLICT (learner_id, tutor_id)
+           DO UPDATE SET message = EXCLUDED.message,
+                         status = 'pending',
+                         created_at = NOW()
+           RETURNING id`,
+          [id, req.session.user.id, message]
+        );
+
+        await pool.query(
+          `INSERT INTO notifications
+           (user_id, title, message, notification_type, related_id)
+           VALUES ($1,$2,$3,$4,$5)`,
+          [
+            id,
+            "A teacher wants to teach you",
+            "A teacher has sent you a teaching invitation. Open your notifications to review their introduction.",
+            "marketplace_tutor_invitation",
+            result.rows[0].id
+          ]
+        );
+
+        return res.status(201).json({
+          message: "Your teaching invitation has been sent to the learner.",
+          invitation: result.rows[0]
         });
       }
 
