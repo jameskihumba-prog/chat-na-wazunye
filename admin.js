@@ -288,7 +288,7 @@ router.get("/app-installs", async (req, res) => {
   try {
     await pool.query("CREATE TABLE IF NOT EXISTS app_installations (install_id TEXT PRIMARY KEY, installed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     const [totals, recent] = await Promise.all([
-      pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE installed_at::date=CURRENT_DATE)::int AS today, COUNT(*) FILTER (WHERE installed_at>=NOW()-INTERVAL '7 days')::int AS last7 FROM app_installations"),
+      pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE (installed_at AT TIME ZONE 'Africa/Nairobi')::date=(NOW() AT TIME ZONE 'Africa/Nairobi')::date)::int AS today, COUNT(*) FILTER (WHERE installed_at>=NOW()-INTERVAL '7 days')::int AS last7 FROM app_installations"),
       pool.query("SELECT installed_at FROM app_installations ORDER BY installed_at DESC LIMIT 20")
     ]);
     res.set("Cache-Control", "no-store");
@@ -307,13 +307,13 @@ router.get("/analytics/details", async (req, res) => {
     const metric = unique ? "COUNT(DISTINCT visitor_id)" : "COUNT(*)";
     const [totals, daily, hourly, recent] = await Promise.all([
       pool.query("SELECT COUNT(*)::int AS total, " +
-        "COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, " +
+        "COUNT(*) FILTER (WHERE (viewed_at AT TIME ZONE 'Africa/Nairobi')::date=(NOW() AT TIME ZONE 'Africa/Nairobi')::date)::int AS today, " +
         "COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, " +
-        "COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 " +
+        "COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30, " +"COUNT(DISTINCT visitor_id) FILTER (WHERE (viewed_at AT TIME ZONE 'Africa/Nairobi')::date=(NOW() AT TIME ZONE 'Africa/Nairobi')::date)::int AS unique_today, " +"COUNT(DISTINCT visitor_id) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS unique_7d, " +"COUNT(DISTINCT visitor_id) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS unique_30d " +
         "FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '365 days'"),
       pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, " + metric + "::int AS count " +
-        "FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) " +
-        "LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+        "FROM generate_series((NOW() AT TIME ZONE 'Africa/Nairobi')::date-INTERVAL '29 days',(NOW() AT TIME ZONE 'Africa/Nairobi')::date,INTERVAL '1 day') d(day) " +
+        "LEFT JOIN website_page_views v ON (v.viewed_at AT TIME ZONE 'Africa/Nairobi')::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT TO_CHAR(h.hour,'Mon DD HH24:00') AS day, " + metric + "::int AS count " +
         "FROM generate_series(date_trunc('hour',NOW() AT TIME ZONE 'Africa/Nairobi')-INTERVAL '47 hours',date_trunc('hour',NOW() AT TIME ZONE 'Africa/Nairobi'),INTERVAL '1 hour') h(hour) " +
         "LEFT JOIN website_page_views v ON date_trunc('hour',v.viewed_at AT TIME ZONE 'Africa/Nairobi')=h.hour GROUP BY h.hour ORDER BY h.hour"),
@@ -326,7 +326,7 @@ router.get("/analytics/details", async (req, res) => {
     ]);
     const activeNow = activeNowResult.rows[0].n;
     res.set("Cache-Control", "no-store");
-    res.json({ totals: unique ? { unique_total: (await pool.query("SELECT COUNT(*)::int AS n FROM website_visitors")).rows[0].n, unique_today: t.today, unique_7d: t.last7, unique_30d: t.last30 } : t,
+    res.json({ totals: unique ? { unique_total: (await pool.query("SELECT COUNT(*)::int AS n FROM website_visitors")).rows[0].n, unique_today: t.unique_today, unique_7d: t.unique_7d, unique_30d: t.unique_30d } : t,
       activeNow, daily: daily.rows, hourly: hourly.rows, hourlyUsers: hourlyUsersResult.rows, recent: recent.rows });
   } catch (error) {
     console.error("Admin analytics details:", error.message);
@@ -353,10 +353,10 @@ router.get("/analytics", async (req, res) => {
       pool.query("SELECT COALESCE(country,'Not provided') AS label, COUNT(*)::int AS count FROM users GROUP BY country ORDER BY count DESC LIMIT 8"),
       pool.query("SELECT language AS label, COUNT(*)::int AS count FROM tutor_lesson_requests GROUP BY language ORDER BY count DESC LIMIT 8"),
       pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE viewed_at::date=CURRENT_DATE)::int AS today, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '7 days')::int AS last7, COUNT(*) FILTER (WHERE viewed_at>=NOW()-INTERVAL '30 days')::int AS last30 FROM website_page_views"),
-      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(v.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(v.id)::int AS count FROM generate_series((NOW() AT TIME ZONE 'Africa/Nairobi')::date-INTERVAL '29 days',(NOW() AT TIME ZONE 'Africa/Nairobi')::date,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON (v.viewed_at AT TIME ZONE 'Africa/Nairobi')::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT path AS label, COUNT(*)::int AS count FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days' GROUP BY path ORDER BY count DESC LIMIT 10"),
       pool.query("SELECT (SELECT COUNT(*)::int FROM website_visitors) AS total, " +
-        "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE viewed_at::date=CURRENT_DATE) AS today, " +
+        "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE (viewed_at AT TIME ZONE 'Africa/Nairobi')::date=(NOW() AT TIME ZONE 'Africa/Nairobi')::date) AS today, " +
         "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '7 days') AS last7, " +
         "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days') AS last30, " +
         "(SELECT COUNT(*)::int FROM website_visitors WHERE last_seen>=NOW()-INTERVAL '30 days' AND visit_count>1) AS returning30, " +
@@ -366,7 +366,7 @@ router.get("/analytics", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const [paymentMethodClicks, paymentAttemptsByDay, paymentProviders] = await Promise.all([
       pool.query("SELECT method AS label, COUNT(*)::int AS count FROM payment_method_clicks WHERE clicked_at >= NOW()-INTERVAL '30 days' GROUP BY method ORDER BY count DESC, method ASC"),
-      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(mp.id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN membership_payments mp ON mp.created_at::date=d.day::date GROUP BY d.day ORDER BY d.day"),
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(mp.id)::int AS count FROM generate_series((NOW() AT TIME ZONE 'Africa/Nairobi')::date-INTERVAL '29 days',(NOW() AT TIME ZONE 'Africa/Nairobi')::date,INTERVAL '1 day') d(day) LEFT JOIN membership_payments mp ON (mp.created_at AT TIME ZONE 'Africa/Nairobi')::date=d.day::date GROUP BY d.day ORDER BY d.day"),
       pool.query("SELECT COALESCE(payment_provider,'unknown') AS label, COUNT(*)::int AS count, COUNT(*) FILTER (WHERE status='success')::int AS successful, COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE status IN ('failed','cancelled','canceled','error','declined'))::int AS failed FROM membership_payments GROUP BY payment_provider ORDER BY count DESC")
     ]);
     res.json({ registrations: registrations.rows, requests: requests.rows, revenue: revenue.rows[0], countries: countries.rows, languages: languages.rows, visits: visitTotals.rows[0], visitsByDay: visitsByDay.rows, popularPages: popularPages.rows, visitors: visitorTotals.rows[0], visitorsByDay: visitorsByDay.rows, paymentMethodClicks: paymentMethodClicks.rows, paymentAttemptsByDay: paymentAttemptsByDay.rows, paymentProviders: paymentProviders.rows });
