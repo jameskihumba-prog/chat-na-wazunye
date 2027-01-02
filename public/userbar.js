@@ -145,6 +145,8 @@
     document.body.appendChild(nav);
   }
 
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addPageNavigation, { once: true }); else addPageNavigation();
+
   function addSupportWidget() {
     if (document.getElementById("te-support-widget") || document.getElementById("adminSupportFloat")) return;
     const style = document.createElement("style");
