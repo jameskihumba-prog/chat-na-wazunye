@@ -6,11 +6,11 @@ const pool = new Pool({
   ssl: process.env.DATABASE_URL
     ? { rejectUnauthorized: false }
     : false,
-  // Cloudflare Workers may create multiple isolates. Keep each isolate's
-  // pool small so aggregate connections stay within the Hyperdrive origin limit.
-  max: process.env.CLOUDFLARE_WORKER === "1" ? 2 : 10,
+  // Hyperdrive multiplexes Worker clients onto its shared origin pool.
+  // Allow a few concurrent queries per isolate without creating an oversized pool.
+  max: process.env.CLOUDFLARE_WORKER === "1" ? 4 : 10,
   idleTimeoutMillis: process.env.CLOUDFLARE_WORKER === "1" ? 10000 : 30000,
-  connectionTimeoutMillis: 10000
+  connectionTimeoutMillis: 20000
 });
 
 pool.on("error", (error) => {
