@@ -407,9 +407,9 @@ form.addEventListener("submit", async function(event) {
     message.style.color = "#087b50";
     message.textContent = "Login successful! Redirecting...";
 
-    // Every successful login returns to the public home page.
-    // The home page then reads /api/me and displays the live account status.
-    window.location.assign("/");
+    // Both roles use the shared dashboard route; the dashboard loads
+    // the correct learner or tuitor experience from the signed-in account.
+    window.location.assign("/dashboard.html");
     return;
 
   } catch (error) {
