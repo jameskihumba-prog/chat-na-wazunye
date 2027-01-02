@@ -8,7 +8,7 @@ const pool = new Pool({
     : false,
   // Hyperdrive multiplexes Worker clients onto its shared origin pool.
   // Allow a few concurrent queries per isolate without creating an oversized pool.
-  max: process.env.CLOUDFLARE_WORKER === "1" ? 4 : 10,
+  max: 10,
   idleTimeoutMillis: process.env.CLOUDFLARE_WORKER === "1" ? 10000 : 30000,
   connectionTimeoutMillis: 20000
 });
