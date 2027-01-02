@@ -798,6 +798,19 @@ th {
   #tutorRequestsPanel .tutor-requests-title{font-size:15px}
 }
 
+/* COMPACT TUITOR SENT-REQUESTS SUMMARY AT TOP OF DASHBOARD */
+.tutor-sent-requests-panel{border:1px solid #cfe3d8;border-top:3px solid var(--green);padding:0;overflow:hidden}
+.tutor-sent-requests-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:66px;padding:12px 14px;border:0;background:linear-gradient(110deg,#fff,#f1faf4);color:var(--dark);text-align:left;cursor:pointer}
+.tutor-sent-requests-toggle>span:first-child{display:grid;gap:2px;flex:1;min-width:0}
+.tutor-sent-requests-toggle strong{font-size:14px}
+.tutor-sent-requests-toggle small{font-size:11px;color:var(--muted)}
+.tutor-sent-requests-count{flex-shrink:0;padding:6px 10px;border-radius:20px;background:#e4f4e9;color:var(--dark);font-size:12px;font-weight:800}
+.tutor-sent-requests-chevron{font-size:20px;color:var(--green);transition:transform .18s}
+.tutor-sent-requests-toggle[aria-expanded="true"] .tutor-sent-requests-chevron{transform:rotate(180deg)}
+#tutorMarketplaceRequestsList{padding:0 13px 13px}
+#tutorMarketplaceRequestsList[hidden]{display:none!important}
+@media(max-width:420px){.tutor-sent-requests-toggle{gap:7px;padding:11px}.tutor-sent-requests-toggle strong{font-size:13px}.tutor-sent-requests-count{font-size:11px;padding:5px 8px}}
+
 /* TEACHER REQUEST DETAILS POPUPS */
 .request-list{display:grid;gap:8px}
 .request-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fbfdfb}
@@ -1795,6 +1808,15 @@ body:has(#tutorDashboard:not([hidden])) {
 
   <section id="tutorDashboard" hidden>
 
+    <section class="panel tutor-sent-requests-panel" id="tutorMarketplaceRequestsPanel">
+      <button type="button" id="toggleTutorMarketplaceRequests" class="tutor-sent-requests-toggle" aria-expanded="false" aria-controls="tutorMarketplaceRequestsList">
+        <span><strong>My Teaching Requests</strong><small>Tap to view the learners you contacted</small></span>
+        <span class="tutor-sent-requests-count" id="tutorMarketplaceRequestsCount">0 requests</span>
+        <span class="tutor-sent-requests-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="tutorMarketplaceRequestsList" class="empty" hidden>Loading your sent requests...</div>
+    </section>
+
     <section class="panel instant-payment-policy" aria-labelledby="instantPaymentPolicyTitle">
       <div class="instant-payment-policy-icon" aria-hidden="true">⚡</div>
       <div>
@@ -1810,11 +1832,7 @@ body:has(#tutorDashboard:not([hidden])) {
       <div id="tutorRequestsList" class="empty">Loading learner requests...</div>
     </section>
 
-    <section class="panel" id="tutorMarketplaceRequestsPanel">
-      <h2 class="tutor-requests-title">Tuitor Requests Sent</h2>
-      <p class="muted">Track teaching requests you have sent. The classroom opens only after the learner accepts.</p>
-      <div id="tutorMarketplaceRequestsList" class="empty">Loading your sent requests...</div>
-    </section>
+
 
     <!-- MEMBERSHIP -->
 
@@ -3011,6 +3029,8 @@ async function loadTutorMarketplaceRequests(){
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load sent requests.");
     root.replaceChildren();
     const requests=Array.isArray(data.requests)?data.requests:[];
+    const countLabel=document.getElementById("tutorMarketplaceRequestsCount");
+    if(countLabel)countLabel.textContent=requests.length+" "+(requests.length===1?"request":"requests");
     if(!requests.length){root.className="empty";root.textContent="You have not sent any teaching requests yet.";return;}
     root.className="request-list";
     requests.forEach(request=>{
@@ -3032,8 +3052,19 @@ async function loadTutorMarketplaceRequests(){
       }
       card.append(person,actions);root.appendChild(card);
     });
-  }catch(error){root.className="empty";root.textContent=error.message||"Unable to load sent requests.";}
+  }catch(error){
+    const countLabel=document.getElementById("tutorMarketplaceRequestsCount");
+    if(countLabel)countLabel.textContent="Unavailable";
+    root.className="empty";root.textContent=error.message||"Unable to load sent requests.";
+  }
 }
+document.getElementById("toggleTutorMarketplaceRequests").addEventListener("click",()=>{
+  const button=document.getElementById("toggleTutorMarketplaceRequests");
+  const list=document.getElementById("tutorMarketplaceRequestsList");
+  const expanded=button.getAttribute("aria-expanded")==="true";
+  button.setAttribute("aria-expanded",String(!expanded));
+  list.hidden=expanded;
+});
 
 async function loadTutorLessonRequests(){
   const root=document.getElementById("tutorRequestsList");
