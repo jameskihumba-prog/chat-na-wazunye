@@ -1,21 +1,91 @@
 
-const { Pool } = require("pg");
+const { Pool, Client } = require("pg");
 
-const pool = new Pool({
+const connectionOptions = {
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL
     ? { rejectUnauthorized: false }
     : false,
-  // Hyperdrive multiplexes Worker clients onto its shared origin pool.
-  // Allow a few concurrent queries per isolate without creating an oversized pool.
-  max: 10,
-  idleTimeoutMillis: process.env.CLOUDFLARE_WORKER === "1" ? 10000 : 30000,
   connectionTimeoutMillis: 20000
-});
+};
 
-pool.on("error", (error) => {
-  console.error("Unexpected database pool error:", error);
-});
+// Hyperdrive already pools origin connections. Cloudflare Workers must not
+// keep a node-postgres Pool (or its sockets) in global scope across requests:
+// a client retained by a previous invocation can become stale and fail with
+// "Connection terminated". Use a fresh Client for each query/transaction;
+// Hyperdrive reuses the underlying origin connections.
+function createWorkerClient() {
+  const client = new Client(connectionOptions);
+  client.on("error", (error) => {
+    console.error("Unexpected Worker database client error:", error.message);
+  });
+  client.release = () => client.end();
+  return client;
+}
+
+function createWorkerPoolAdapter() {
+  return {
+    query(...args) {
+      const callback = typeof args[args.length - 1] === "function" ? args.pop() : null;
+      const run = (async () => {
+        const client = createWorkerClient();
+        await client.connect();
+        try {
+          return await client.query(...args);
+        } finally {
+          await client.end().catch(() => {});
+        }
+      })();
+
+      if (callback) {
+        run.then((result) => callback(null, result), (error) => callback(error));
+        return;
+      }
+      return run;
+    },
+
+    connect(callback) {
+      const run = (async () => {
+        const client = createWorkerClient();
+        await client.connect();
+        return client;
+      })();
+
+      if (typeof callback === "function") {
+        run.then(
+          (client) => callback(null, client, () => client.release()),
+          (error) => callback(error)
+        );
+        return;
+      }
+      return run;
+    },
+
+    // Keep the small Pool-compatible surface used by the app and session store.
+    on() {
+      return this;
+    },
+
+    end() {
+      return Promise.resolve();
+    }
+  };
+}
+
+const isCloudflareWorker = process.env.CLOUDFLARE_WORKER === "1";
+const pool = isCloudflareWorker
+  ? createWorkerPoolAdapter()
+  : new Pool({
+      ...connectionOptions,
+      max: 10,
+      idleTimeoutMillis: 30000
+    });
+
+if (!isCloudflareWorker) {
+  pool.on("error", (error) => {
+    console.error("Unexpected database pool error:", error);
+  });
+}
 
 async function initDb() {
   const client = await pool.connect();
