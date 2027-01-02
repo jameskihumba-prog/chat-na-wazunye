@@ -3761,9 +3761,9 @@ app.patch("/api/learner/marketplace-requests/:source/:id/response", requireLearn
     if (source === "registered") {
       found = await client.query(
         "SELECT i.id,i.learner_id,i.tutor_id,i.message,i.status,i.lesson_request_id, " +
-        "COALESCE((SELECT wanted FROM unnest(COALESCE(lp.languages_wanted,ARRAY[]::text[])) wanted " +
-        "WHERE EXISTS (SELECT 1 FROM unnest(COALESCE(tp.languages,ARRAY[]::text[])) offered " +
-        "WHERE lower(trim(offered))=lower(trim(wanted))) LIMIT 1),lp.languages_wanted[1],tp.languages[1],'Language') AS language " +
+        "COALESCE((SELECT w.wanted FROM unnest(COALESCE(lp.languages_wanted,ARRAY[]::text[])) AS w(wanted) " +
+        "WHERE EXISTS (SELECT 1 FROM unnest(COALESCE(tp.languages,ARRAY[]::text[])) AS t(offered) " +
+        "WHERE lower(trim(t.offered))=lower(trim(w.wanted))) LIMIT 1),lp.languages_wanted[1],tp.languages[1],'Language') AS language " +
         "FROM tutor_marketplace_invitations i JOIN tutor_profiles tp ON tp.user_id=i.tutor_id " +
         "LEFT JOIN learner_profiles lp ON lp.user_id=i.learner_id " +
         "WHERE i.id=$1 AND i.learner_id=$2 FOR UPDATE OF i",
