@@ -1590,7 +1590,7 @@ body:has(#tutorDashboard:not([hidden])) {
     <a href="#accountCard" id="tutorAccountLink" hidden>Tutor Account</a>
     <a href="/#teach-earn-marketplace" id="tutorMarketplaceLink" hidden>Find Learner</a>
     <a href="/tutor-learning-hub.html" id="tutorLearningHubLink" hidden>Tutor Learning Hub</a>
-    <a href="/admin.html" id="backToAdminLink" hidden>↩ Back to Admin</a>
+    <a href="/admin.html" id="backToAdminLink" hidden>↩ Return to Admin</a>
     <a href="/">Home</a>
     <button type="button" id="logoutButton">Log Out</button>
   </div>
@@ -2410,7 +2410,7 @@ document.getElementById("learnerProfileForm").addEventListener("submit", async e
 
 function showLearnerDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
-  backToAdminLink.hidden = !(user?.admin_viewing === true);
+  backToAdminLink.hidden = !(user?.admin_viewing === true || user?.is_platform_owner === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
   document.getElementById("tutorAccountLink").hidden = true;
   document.getElementById("tutorMarketplaceLink").hidden = true;
