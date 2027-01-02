@@ -499,7 +499,10 @@ app.get("/index.html", servePublicHomepage);
 app.get("/teacher-registration", (req, res) => res.redirect(302, "/register.html"));
 app.get("/teacher-registration.html", (req, res) => res.redirect(302, "/register.html"));
 
-app.use(express.static(path.join(__dirname, "public")));
+// Cloudflare serves public files through the Worker ASSETS binding. Avoid Node filesystem paths in Workers.
+if (!process.env.CLOUDFLARE_WORKER) {
+  app.use(express.static(path.join(__dirname, "public")));
+}
 
 // =====================================================
 // GENERAL HELPERS
