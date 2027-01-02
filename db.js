@@ -510,6 +510,15 @@ async function initDb() {
       CREATE INDEX IF NOT EXISTS tutor_lesson_requests_learner_idx
         ON tutor_lesson_requests (learner_id, created_at DESC);
 
+      -- Link tutor-initiated marketplace requests to the classroom created
+      -- only after the learner accepts. Existing marketplace rows are preserved.
+      ALTER TABLE tutor_marketplace_invitations
+        ADD COLUMN IF NOT EXISTS lesson_request_id INTEGER
+        REFERENCES tutor_lesson_requests(id) ON DELETE SET NULL;
+      ALTER TABLE learner_offers
+        ADD COLUMN IF NOT EXISTS lesson_request_id INTEGER
+        REFERENCES tutor_lesson_requests(id) ON DELETE SET NULL;
+
       -- =================================================
       -- PRIVATE CLASSROOM CHAT
       -- One conversation per accepted teacher-learner request.
