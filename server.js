@@ -1296,7 +1296,7 @@ app.get("/api/me", async (req, res) => {
       accountFrozen = Boolean(status.rows[0]?.frozen);
     }
     res.set("Cache-Control", "no-store");
-    return res.json({ loggedIn: true, user: { ...req.session.user, account_frozen: accountFrozen, approval_status: accountFrozen ? "pending" : "approved", is_platform_owner: Boolean(SPECIAL_OWNER_EMAIL && String(req.session.user.email || "").trim().toLowerCase() === SPECIAL_OWNER_EMAIL) } });
+    return res.json({ loggedIn: true, user: { ...req.session.user, admin_viewing: Boolean(req.session.adminImpersonation), account_frozen: accountFrozen, approval_status: accountFrozen ? "pending" : "approved", is_platform_owner: Boolean(SPECIAL_OWNER_EMAIL && String(req.session.user.email || "").trim().toLowerCase() === SPECIAL_OWNER_EMAIL) } });
   } catch (error) {
     console.error("Current session lookup:", error.message);
     return res.status(500).json({ error: "Unable to load your account." });
