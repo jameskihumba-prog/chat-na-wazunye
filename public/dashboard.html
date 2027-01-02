@@ -1810,6 +1810,12 @@ body:has(#tutorDashboard:not([hidden])) {
       <div id="tutorRequestsList" class="empty">Loading learner requests...</div>
     </section>
 
+    <section class="panel" id="tutorMarketplaceRequestsPanel">
+      <h2 class="tutor-requests-title">Tuitor Requests Sent</h2>
+      <p class="muted">Track teaching requests you have sent. The classroom opens only after the learner accepts.</p>
+      <div id="tutorMarketplaceRequestsList" class="empty">Loading your sent requests...</div>
+    </section>
+
     <!-- MEMBERSHIP -->
 
     <section class="panel membership-panel">
@@ -2997,6 +3003,38 @@ document.querySelectorAll("[data-close-learner-requests]").forEach(button=>butto
 document.getElementById("learnerRequestsModal").addEventListener("click",event=>{
   if(event.target.id==="learnerRequestsModal")event.currentTarget.hidden=true;
 });
+async function loadTutorMarketplaceRequests(){
+  const root=document.getElementById("tutorMarketplaceRequestsList");
+  if(!root)return;
+  try{
+    const response=await fetch("/api/tutor/marketplace-requests",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load sent requests.");
+    root.replaceChildren();
+    const requests=Array.isArray(data.requests)?data.requests:[];
+    if(!requests.length){root.className="empty";root.textContent="You have not sent any teaching requests yet.";return;}
+    root.className="request-list";
+    requests.forEach(request=>{
+      const card=document.createElement("article");card.className="request-summary";
+      const person=document.createElement("div");person.className="request-summary-person";
+      person.appendChild(createRequestProfilePhoto(request));
+      const copy=document.createElement("div");copy.className="request-summary-copy";
+      appendRequestText(copy,"strong",request.learner_name||"Learner");
+      appendRequestText(copy,"span",(request.language||"Language not specified")+" · "+formatDate(request.created_at));
+      person.appendChild(copy);
+      const actions=document.createElement("div");actions.className="request-summary-actions";
+      const status=document.createElement("span");status.className="request-status "+String(request.status||"pending");status.textContent=String(request.status||"pending").toUpperCase();actions.appendChild(status);
+      if(request.status==="accepted"&&request.lesson_request_id){
+        const open=document.createElement("a");open.className="button secondary";open.href="/classroom.html?requestId="+encodeURIComponent(request.lesson_request_id);open.textContent="Open Class";actions.appendChild(open);
+      }else if(request.status==="pending"){
+        appendRequestText(actions,"small","Waiting for the learner to accept. The class is not open yet.");
+      }else if(request.status==="declined"){
+        appendRequestText(actions,"small","The learner declined this request.");
+      }
+      card.append(person,actions);root.appendChild(card);
+    });
+  }catch(error){root.className="empty";root.textContent=error.message||"Unable to load sent requests.";}
+}
+
 async function loadTutorLessonRequests(){
   const root=document.getElementById("tutorRequestsList");
   try{
@@ -3129,6 +3167,7 @@ async function loadDashboard() {
 
     renderTutorData(dashboardData, loggedInUser);
     await loadTutorLessonRequests();
+    await loadTutorMarketplaceRequests();
     hideMessage();
 
   } catch (error) {
