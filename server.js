@@ -3682,7 +3682,8 @@ app.post(
          VALUES ($1,$2,$3)
                   ON CONFLICT (learner_request_id, teacher_id)
          DO UPDATE SET message = EXCLUDED.message,
-                       status = 'pending'
+                       status = CASE WHEN learner_offers.status='declined' THEN 'pending' ELSE learner_offers.status END,
+                       lesson_request_id = CASE WHEN learner_offers.status='declined' THEN NULL ELSE learner_offers.lesson_request_id END
          RETURNING id`,
         [id, req.session.user.id, message]
       );
