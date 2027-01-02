@@ -67,9 +67,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Cloudflare Workers invoke this middleware within a request; Node/Render
-// uses the same idempotent initializer before protected routes.
+// Render/Node initializes the schema at runtime. On Cloudflare Workers,
+// the production Neon schema is already provisioned; rerunning the full schema
+// migration and demo-profile seed on every cold isolate creates a burst of
+// concurrent database connections and can stall normal API requests.
 app.use(async (req, res, next) => {
+  if (process.env.CLOUDFLARE_WORKER === "1") return next();
   try {
     await initializeApp();
     next();
