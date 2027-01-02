@@ -3619,6 +3619,24 @@ app.post(
           return res.status(404).json({ error: "Registered learner not found." });
         }
 
+        const languageMatch = await pool.query(
+          `SELECT EXISTS (
+             SELECT 1
+             FROM tutor_profiles tp
+             JOIN learner_profiles lp ON lp.user_id = $2
+             CROSS JOIN LATERAL unnest(COALESCE(tp.languages, ARRAY[]::text[])) AS offered(language)
+             JOIN LATERAL unnest(COALESCE(lp.languages_wanted, ARRAY[]::text[])) AS wanted(language)
+               ON lower(trim(offered.language)) = lower(trim(wanted.language))
+             WHERE tp.user_id = $1
+           ) AS matches`,
+          [req.session.user.id, id]
+        );
+        if (!languageMatch.rows[0]?.matches) {
+          return res.status(403).json({
+            error: "You can only invite learners who want to learn a language you teach."
+          });
+        }
+
         const result = await pool.query(
           `INSERT INTO tutor_marketplace_invitations
            (learner_id, tutor_id, message)
@@ -3665,6 +3683,24 @@ app.post(
       if (!profile.rows.length) {
         return res.status(404).json({
           error: "Real learner request not found."
+        });
+      }
+
+      const languageMatch = await pool.query(
+        `SELECT EXISTS (
+           SELECT 1
+           FROM learner_requests lr
+           JOIN tutor_profiles tp ON tp.user_id = $2
+           CROSS JOIN LATERAL unnest(COALESCE(lr.languages, ARRAY[]::text[])) AS wanted(language)
+           JOIN LATERAL unnest(COALESCE(tp.languages, ARRAY[]::text[])) AS offered(language)
+             ON lower(trim(wanted.language)) = lower(trim(offered.language))
+           WHERE lr.id = $1
+         ) AS matches`,
+        [id, req.session.user.id]
+      );
+      if (!languageMatch.rows[0]?.matches) {
+        return res.status(403).json({
+          error: "You can only send offers to learners seeking a language you teach."
         });
       }
 
