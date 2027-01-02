@@ -932,55 +932,62 @@ async function checkAccountStatus() {
     heroPrimaryAction.textContent = "Login to Continue →";
   }
 
-  try {
-    const response = await fetch("/api/me", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { "Accept": "application/json" }
-    });
+  // Retry briefly in case the session cookie is still becoming available
+  // immediately after the login redirect or the API has a transient error.
+  let lastError = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const response = await fetch("/api/me", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
 
-    if (response.status === 401) {
-      showLoggedOut();
-      return;
+      if (response.status === 401) {
+        showLoggedOut();
+        return;
+      }
+
+      if (!response.ok) {
+        lastError = new Error("Login status request failed: " + response.status);
+      } else {
+        const data = await response.json();
+        if (!data || !data.loggedIn || !data.user) {
+          showLoggedOut();
+          return;
+        }
+
+        const role = String(data.user.role || "").toLowerCase();
+        const roleLabel = role === "tutor" ? "Teacher" :
+          role === "learner" ? "Learner" : "Member";
+
+        accountStatus.textContent = "Logged in · " + roleLabel;
+        accountStatus.className = "account-status is-logged-in";
+        dashboardLinkLabel.textContent = role === "tutor"
+          ? "Teacher Dashboard"
+          : role === "learner" ? "Learner Dashboard" : "My Dashboard";
+        dashboardLink.style.display = "inline-flex";
+        loginLink.style.display = "none";
+        joinLink.style.display = "none";
+        logoutButton.style.display = "inline-flex";
+        heroPrimaryAction.href = "/dashboard.html";
+        heroPrimaryAction.textContent = "Go to Dashboard →";
+        return;
+      }
+    } catch (error) {
+      lastError = error;
     }
 
-    if (!response.ok) {
-      accountStatus.textContent = "Login status unavailable";
-      accountStatus.className = "account-status is-unavailable";
-      return;
+    if (attempt < 3) {
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
     }
-
-    const data = await response.json();
-
-    if (!data || !data.loggedIn || !data.user) {
-      showLoggedOut();
-      return;
-    }
-
-    const role = String(data.user.role || "").toLowerCase();
-    const roleLabel = role === "tutor" ? "Teacher" :
-      role === "learner" ? "Learner" : "Member";
-
-    accountStatus.textContent = "Logged in · " + roleLabel;
-    accountStatus.className = "account-status is-logged-in";
-    dashboardLinkLabel.textContent = role === "tutor"
-      ? "Teacher Dashboard"
-      : role === "learner" ? "Learner Dashboard" : "My Dashboard";
-    dashboardLink.style.display = "inline-flex";
-    loginLink.style.display = "none";
-    joinLink.style.display = "none";
-    logoutButton.style.display = "inline-flex";
-    heroPrimaryAction.href = "/dashboard.html";
-    heroPrimaryAction.textContent = "Go to Dashboard →";
-
-  } catch (error) {
-    accountStatus.textContent = "Login status unavailable";
-    accountStatus.className = "account-status is-unavailable";
-    console.error("Unable to check login status:", error);
   }
-}
 
+  accountStatus.textContent = "Login status unavailable";
+  accountStatus.className = "account-status is-unavailable";
+  console.error("Unable to check login status:", lastError);
+}
 checkAccountStatus();
 
 document.getElementById("logoutButton").addEventListener("click", async () => {
