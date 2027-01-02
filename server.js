@@ -4006,11 +4006,16 @@ app.delete(
 app.get("/api/notifications", requireLogin, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT n.id, n.title, n.message, n.notification_type,
-              n.related_id, n.is_read, n.created_at,
+      `SELECT n.id, n.title,
+              COALESCE(NULLIF(invitation.message, ''), NULLIF(learner_offer.message, ''), n.message) AS message,
+              n.notification_type, n.related_id, n.is_read, n.created_at,
               s.session_number, s.proposed_start_at, s.status AS session_status,
-              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.full_name ELSE NULL END AS teacher_name,
-              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.profile_photo ELSE NULL END AS teacher_photo,
+              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.full_name
+                   WHEN n.notification_type = 'marketplace_tutor_invitation' THEN invitation_teacher.full_name
+                   WHEN n.notification_type = 'learner_offer' THEN offer_teacher.full_name ELSE NULL END AS teacher_name,
+              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.profile_photo
+                   WHEN n.notification_type = 'marketplace_tutor_invitation' THEN invitation_teacher.profile_photo
+                   WHEN n.notification_type = 'learner_offer' THEN offer_teacher.profile_photo ELSE NULL END AS teacher_photo,
               CASE WHEN n.notification_type='marketplace_tutor_invitation' THEN invitation.status
                    WHEN n.notification_type='learner_offer' THEN learner_offer.status ELSE NULL END AS marketplace_request_status,
               CASE WHEN n.notification_type='marketplace_tutor_invitation' THEN invitation.lesson_request_id
@@ -4022,8 +4027,10 @@ app.get("/api/notifications", requireLogin, async (req, res) => {
        LEFT JOIN users teacher ON teacher.id = r.tutor_id
        LEFT JOIN tutor_marketplace_invitations invitation
          ON n.notification_type='marketplace_tutor_invitation' AND invitation.id=n.related_id
+       LEFT JOIN users invitation_teacher ON invitation_teacher.id=invitation.tutor_id
        LEFT JOIN learner_offers learner_offer
          ON n.notification_type='learner_offer' AND learner_offer.id=n.related_id
+       LEFT JOIN users offer_teacher ON offer_teacher.id=learner_offer.teacher_id
        WHERE n.user_id = $1
        ORDER BY n.created_at DESC
        LIMIT 100`,
