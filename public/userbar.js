@@ -126,27 +126,6 @@
     showSignedInName();
   }
 
-  function addPageNavigation() {
-    if (document.getElementById("te-page-navigation") || document.getElementById("adminRefreshPage") || document.body.classList.contains("admin-page")) return;
-    const style = document.createElement("style");
-    style.textContent = "#te-page-navigation{position:fixed;left:10px;top:10px;z-index:9997;display:flex;gap:6px;align-items:center}#te-page-navigation a,#te-page-navigation button{border:1px solid #e7b64b;border-radius:999px;background:#fff;color:#06452f;padding:8px 11px;font:800 11px Arial,sans-serif;text-decoration:none;box-shadow:0 3px 12px #06452f20;cursor:pointer}#te-page-navigation button{background:#eaf6ef;border-color:#b8d9c5}@media(max-width:480px){#te-page-navigation{top:8px;left:8px}#te-page-navigation a,#te-page-navigation button{padding:7px 9px;font-size:10px}}";
-    document.head.appendChild(style);
-    const nav = document.createElement("nav");
-    nav.id = "te-page-navigation";
-    nav.setAttribute("aria-label", "Page navigation");
-    const home = document.createElement("a");
-    home.href = "/";
-    home.textContent = "⌂ Home";
-    const refresh = document.createElement("button");
-    refresh.type = "button";
-    refresh.textContent = "↻ Refresh";
-    refresh.addEventListener("click", () => location.reload());
-    nav.append(home, refresh);
-    document.body.appendChild(nav);
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addPageNavigation, { once: true }); else addPageNavigation();
-
   function addSupportWidget() {
     if (document.getElementById("te-support-widget") || document.getElementById("adminSupportFloat")) return;
     const style = document.createElement("style");
