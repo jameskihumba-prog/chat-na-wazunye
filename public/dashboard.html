@@ -2412,6 +2412,7 @@ function showLearnerDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
   backToAdminLink.hidden = !(user?.admin_viewing === true || user?.is_platform_owner === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
+  backToAdminLink.dataset.platformOwner = user?.is_platform_owner === true ? "true" : "false";
   document.getElementById("tutorAccountLink").hidden = true;
   document.getElementById("tutorMarketplaceLink").hidden = true;
   document.getElementById("tutorLearningHubLink").hidden = true;
@@ -2428,7 +2429,13 @@ function showLearnerDashboard(user) {
 const adminReturnLink = document.getElementById("backToAdminLink");
 if (adminReturnLink) {
   adminReturnLink.addEventListener("click", async event => {
-    if (adminReturnLink.dataset.adminViewing !== "true") return;
+    if (adminReturnLink.dataset.adminViewing !== "true") {
+      if (adminReturnLink.dataset.platformOwner === "true") {
+        event.preventDefault();
+        window.location.assign("/admin.html");
+      }
+      return;
+    }
     event.preventDefault();
     adminReturnLink.textContent = "Returning to Admin…";
     adminReturnLink.style.pointerEvents = "none";
@@ -2438,7 +2445,7 @@ if (adminReturnLink) {
       if (!response.ok) throw new Error(data.error || "Unable to return to Admin.");
       window.location.assign(data.redirectTo || "/admin.html");
     } catch (error) {
-      adminReturnLink.textContent = "↩ Back to Admin";
+      adminReturnLink.textContent = "↩ Return to Admin";
       adminReturnLink.style.pointerEvents = "";
       alert(error.message);
     }
@@ -2448,6 +2455,7 @@ function showTutorDashboard(user) {
   const backToAdminLink = document.getElementById("backToAdminLink");
   backToAdminLink.hidden = !(user?.admin_viewing === true || user?.is_platform_owner === true);
   backToAdminLink.dataset.adminViewing = user?.admin_viewing === true ? "true" : "false";
+  backToAdminLink.dataset.platformOwner = user?.is_platform_owner === true ? "true" : "false";
   const frozen = user?.account_frozen === true;
   // A freeze suspends package-paid features only. Keep the normal tutor
   // dashboard, profile, wallet, marketplace browsing and account pages available.
