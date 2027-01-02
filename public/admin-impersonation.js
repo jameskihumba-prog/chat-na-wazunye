@@ -12,11 +12,25 @@
     const button=document.createElement("button");
     button.type="button";button.textContent="Return to Admin";
     button.style.cssText="background:#fff;color:#06452f;border:0;border-radius:8px;padding:9px 12px;font-weight:800;white-space:nowrap";
-    button.addEventListener("click",async()=>{
+    let returningToAdmin = false;
+    async function returnToAdmin(){
+      if(returningToAdmin)return;
+      returningToAdmin=true;
       button.disabled=true;button.textContent="Returning…";
-      try{const response=await fetch("/api/admin/stop-impersonation",{method:"POST",credentials:"same-origin",headers:{"Accept":"application/json","Content-Type":"application/json"},body:"{}"});const result=await response.json();if(!response.ok)throw new Error(result.error||"Unable to return to admin.");location.href=result.redirectTo||"/admin.html";}
-      catch(error){button.disabled=false;button.textContent="Return to Admin";alert(error.message);}
-    });
+      try{
+        const response=await fetch("/api/admin/stop-impersonation",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},body:"{}"});
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.error||"Unable to return to admin.");
+        location.replace(result.redirectTo||"/admin.html");
+      }catch(error){
+        returningToAdmin=false;button.disabled=false;button.textContent="Return to Admin";alert(error.message);
+      }
+    }
+    button.addEventListener("click",returnToAdmin);
+    // Keep the phone/browser Back action safe while an administrator is viewing
+    // another account: end support-view mode before returning to the admin area.
+    try{history.pushState({adminSupportView:true},"",location.href);}catch(_){}
+    window.addEventListener("popstate",()=>{returnToAdmin();});
     bar.append(label,button);
     document.body.prepend(bar);
     document.body.style.paddingTop="58px";
