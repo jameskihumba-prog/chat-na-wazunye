@@ -1688,6 +1688,13 @@
       document.getElementById("chooseOtherPayment").addEventListener("click", function () {
         const panel = document.getElementById("otherPaymentRequest");
         panel.hidden = !panel.hidden;
+        if (!panel.hidden) {
+          fetch("/api/payment-method-interest", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ method: "other_request" })
+          }).catch(function () {});
+        }
         document.getElementById("otherPaymentRequestStatus").textContent = "";
         document.getElementById("paymentChoiceStatus").textContent = panel.hidden
           ? "Choose a payment method."
