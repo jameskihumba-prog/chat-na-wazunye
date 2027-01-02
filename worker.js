@@ -16,6 +16,13 @@ async function getHandler(env) {
       process.env.CLOUDFLARE_WORKER = "1";
       process.env.PORT = "3000";
 
+      // Log configuration presence only; never log secret values.
+      console.log("Teach & Earn Worker config check:", {
+        hasHyperdrive: Boolean(env.HYPERDRIVE?.connectionString),
+        hasSessionSecretBinding: Boolean(env.SESSION_SECRET),
+        sessionSecretBindingType: typeof env.SESSION_SECRET
+      });
+
       for (const key of [
         "SESSION_SECRET",
         "ADMIN_EMAILS",
@@ -34,6 +41,15 @@ async function getHandler(env) {
         "OPENAI_API_KEY"
       ]) {
         if (env[key] !== undefined) process.env[key] = env[key];
+      }
+
+      console.log("Teach & Earn Worker environment check:", {
+        hasProcessSessionSecret: Boolean(process.env.SESSION_SECRET),
+        hasProcessDatabaseUrl: Boolean(process.env.DATABASE_URL)
+      });
+
+      if (!process.env.SESSION_SECRET) {
+        throw new Error("SESSION_SECRET is not available in the Worker environment (binding presence logged above).");
       }
 
       const { app } = await import("./server.js");
