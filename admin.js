@@ -238,24 +238,27 @@ router.post("/ads/draft", async (req, res) => {
 
 router.get("/overview", async (req, res) => {
   try {
-    await pool.query("CREATE TABLE IF NOT EXISTS website_page_views (id BIGSERIAL PRIMARY KEY, path TEXT NOT NULL, viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
-    const sql = {
-      users: "SELECT COUNT(*)::int AS n FROM users",
-      tutors: "SELECT COUNT(*)::int AS n FROM users WHERE role='tutor'",
-      learners: "SELECT COUNT(*)::int AS n FROM users WHERE role='learner'",
-      newUsers30d: "SELECT COUNT(*)::int AS n FROM users WHERE created_at >= NOW()-INTERVAL '30 days'",
-      activeTutorMemberships: "SELECT COUNT(*)::int AS n FROM tutor_memberships WHERE status='active' AND expires_at>NOW()",
-      directLessonRequests: "SELECT COUNT(*)::int AS n FROM tutor_lesson_requests",
-      pendingLessonRequests: "SELECT COUNT(*)::int AS n FROM tutor_lesson_requests WHERE status='pending'",
-      learnerMarketplaceRequests: "SELECT COUNT(*)::int AS n FROM learner_requests WHERE active=TRUE",
-      lessons: "SELECT COUNT(*)::int AS n FROM lessons",
-      generalPayments: "SELECT COUNT(*)::int AS n FROM payments",
-      successfulMembershipPayments: "SELECT COUNT(*)::int AS n FROM membership_payments WHERE status='success'",
-      pendingMembershipPayments: "SELECT COUNT(*)::int AS n FROM membership_payments WHERE status='pending'",
-      withdrawalsPending: "SELECT COUNT(*)::int AS n FROM withdrawal_requests WHERE status='pending'"
-    };
-    const entries = await Promise.all(Object.entries(sql).map(async ([key, query]) => [key, (await pool.query(query)).rows[0].n]));
-    res.json({ overview: Object.fromEntries(entries) });
+    // Fetch all dashboard totals in one round trip. Cloudflare Workers use a
+    // deliberately small per-isolate pool, so parallel count queries can queue
+    // behind the pool and hit the connection timeout.
+    const result = await pool.query(
+      "SELECT " +
+      "(SELECT COUNT(*)::int FROM users) AS users, " +
+      "(SELECT COUNT(*)::int FROM users WHERE role='tutor') AS tutors, " +
+      "(SELECT COUNT(*)::int FROM users WHERE role='learner') AS learners, " +
+      "(SELECT COUNT(*)::int FROM users WHERE created_at >= NOW()-INTERVAL '30 days') AS \"newUsers30d\", " +
+      "(SELECT COUNT(*)::int FROM tutor_memberships WHERE status='active' AND expires_at>NOW()) AS \"activeTutorMemberships\", " +
+      "(SELECT COUNT(*)::int FROM tutor_lesson_requests) AS \"directLessonRequests\", " +
+      "(SELECT COUNT(*)::int FROM tutor_lesson_requests WHERE status='pending') AS \"pendingLessonRequests\", " +
+      "(SELECT COUNT(*)::int FROM learner_requests WHERE active=TRUE) AS \"learnerMarketplaceRequests\", " +
+      "(SELECT COUNT(*)::int FROM lessons) AS lessons, " +
+      "(SELECT COUNT(*)::int FROM payments) AS \"generalPayments\", " +
+      "(SELECT COUNT(*)::int FROM membership_payments WHERE status='success') AS \"successfulMembershipPayments\", " +
+      "(SELECT COUNT(*)::int FROM membership_payments WHERE status='pending') AS \"pendingMembershipPayments\", " +
+      "(SELECT COUNT(*)::int FROM withdrawal_requests WHERE status='pending') AS \"withdrawalsPending\""
+    );
+    res.set("Cache-Control", "no-store");
+    res.json({ overview: result.rows[0] });
   } catch (error) {
     console.error("Admin overview:", error.message);
     res.status(500).json({ error: "Unable to load platform overview." });
