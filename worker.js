@@ -1,5 +1,12 @@
 import { httpServerHandler } from "cloudflare:node";
 import { createServer } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Express routes in server.js use __dirname when resolving protected page paths.
+// Workers do not define CommonJS __dirname, so provide the equivalent bundle path.
+const __filename = fileURLToPath(import.meta.url);
+globalThis.__dirname = path.dirname(__filename);
 
 let handlerPromise;
 
