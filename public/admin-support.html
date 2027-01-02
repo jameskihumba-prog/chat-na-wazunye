@@ -31,4 +31,5 @@ $('backToChats').addEventListener('click',()=>{$('supportLayout').classList.remo
 $('replyForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('sendReply');button.disabled=true;try{await api('/admin/conversations/'+selectedUser+'/reply',{method:'POST',body:JSON.stringify({message:$('replyText').value})});$('replyText').value='';await openConversation(selectedUser);$('notice').textContent='Reply sent.'}catch(e){$('notice').textContent=e.message}finally{button.disabled=false}});
 setInterval(()=>{if(selectedUser)openConversation(selectedUser).catch(()=>{});else loadInbox().catch(()=>{});},12000);
 (async()=>{try{await loadInbox()}catch(e){$('notice').textContent=e.message}})();
-</script></body></html>
+</script><script src="/userbar.js" defer></script>
+</body></html>
