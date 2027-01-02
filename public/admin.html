@@ -145,17 +145,8 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
 
 /* Learner listings page: make all text bold */
 #recordsPanel.listing-view{color:#17211b!important;font-weight:700!important}#recordsPanel.listing-view *:not(button):not(button *){font-weight:700!important;color:#17211b!important}
-/* Rounded separated navigation tabs */
-#tabs{display:flex;flex-wrap:wrap;gap:9px;padding:12px;margin:12px 0 16px;border:1px solid #e1ebe4;border-radius:20px;background:#f5faf7;align-items:center}
-#tabs button,#tabs a{border:1px solid #d6e6dc!important;border-radius:999px!important;padding:10px 15px!important;min-height:40px;background:#fff!important;color:#174a35!important;font-weight:800!important;box-shadow:0 2px 7px #06452f0c;white-space:nowrap;transition:background .18s,border-color .18s,transform .18s}
-#tabs button:hover,#tabs a:hover{background:#e7f4ec!important;border-color:#8bbda0!important;transform:translateY(-1px)}
-#tabs button.active{background:linear-gradient(135deg,#087b50,#06452f)!important;border-color:#087b50!important;color:#fff!important;box-shadow:0 4px 12px #06452f25}
-.admin-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.admin-header-actions a,.admin-header-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 13px;border:1px solid #e7b64b;border-radius:999px;background:#fff;color:#06452f;text-decoration:none;font-weight:800;cursor:pointer}
-.admin-header-actions .admin-refresh-button{background:#eaf6ef;border-color:#b8d9c5}
-@media(max-width:520px){#tabs{gap:7px;padding:9px}#tabs button,#tabs a{font-size:11px;padding:8px 12px!important;min-height:36px}.admin-header-actions{gap:5px}.admin-header-actions a,.admin-header-actions button{font-size:11px;padding:7px 10px}}
 </style></head><body>
-<header><strong>Teach & Earn · Owner Portal</strong><div class="admin-header-actions"><a class="admin-home-button" href="/">⌂ Home</a><button type="button" id="adminRefreshPage" class="admin-refresh-button">↻ Refresh</button><button id="logout">Log Out</button></div></header>
+<header><strong>Teach & Earn · Owner Portal</strong><button id="logout">Log Out</button></header>
 
 <div id="adminLiveClock" role="status" aria-live="off" aria-label="Current Kenya date and time">
   <span class="clock-icon" aria-hidden="true">🕒</span>
@@ -267,7 +258,6 @@ nav button{background:#e5efe8;color:var(--dark);font-size:12px;padding:8px 11px;
 <p class="muted">Sensitive account actions are logged. Deleting your own administrator account or another configured administrator is blocked.</p>
 </main><script>
 let currentView="users";
-document.getElementById("adminRefreshPage")?.addEventListener("click",()=>location.reload());
 const notice=document.getElementById("notice"),cards=document.getElementById("cards"),tableArea=document.getElementById("tableArea"),tableTitle=document.getElementById("tableTitle"),analyticsPanel=document.getElementById("analyticsPanel"),recordsPanel=document.getElementById("recordsPanel"),userTools=document.getElementById("userTools");
 const labels={users:"All users",teachers:"Teachers",learners:"Learners","active-packages":"Active packages","pending-package-payments":"Pending package payments","lesson-requests":"Teacher requests","learner-requests":"Learner marketplace listings",payments:"All payment records",memberships:"All teacher packages",withdrawals:"Withdrawal requests"};
 const columns={users:["id","full_name","email","phone","country","role","teacher_code","available_balance","created_at"],teachers:["id","full_name","email","phone","country","role","teacher_code","available_balance","created_at"],learners:["id","full_name","email","phone","country","role","created_at"],"lesson-requests":["id","learner_name","learner_email","tutor_name","tutor_email","language","budget_usd","learning_goals","preferred_schedule","status","created_at"],"learner-requests":["id","learner_name","learner_email","subject","country","budget","currency","languages","availability","preferred_schedule","active","created_at"],memberships:["id","tutor_name","tutor_email","package_name","amount","payment_method","daily_limit","status","starts_at","expires_at"],"active-packages":["id","tutor_name","tutor_email","package_name","amount","daily_limit","status","starts_at","expires_at"],withdrawals:["id","tutor_name","tutor_email","amount","currency","method","status","reference","admin_note","created_at"],payments:["record_type","id","learner_name","tutor_name","tutor_email","package_name","payment_provider","amount","amount_kes","amount_usd","currency","phone","status","payment_reference","mpesa_receipt_number","manual_receipt_number","manual_proof_text","manual_submitted_at","paypal_order_id","paypal_capture_id","created_at","verified_at"],"pending-package-payments":["record_type","id","tutor_name","tutor_email","package_name","payment_provider","amount","amount_kes","amount_usd","currency","phone","status","mpesa_receipt_number","manual_receipt_number","manual_proof_text","manual_submitted_at","created_at","verified_at"]};
