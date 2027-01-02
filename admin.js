@@ -361,7 +361,7 @@ router.get("/analytics", async (req, res) => {
         "(SELECT COUNT(DISTINCT visitor_id)::int FROM website_page_views WHERE viewed_at>=NOW()-INTERVAL '30 days') AS last30, " +
         "(SELECT COUNT(*)::int FROM website_visitors WHERE last_seen>=NOW()-INTERVAL '30 days' AND visit_count>1) AS returning30, " +
         "(SELECT COUNT(*)::int FROM website_visitors WHERE first_seen>=NOW()-INTERVAL '30 days') AS new30"),
-      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(DISTINCT v.visitor_id)::int AS count FROM generate_series(CURRENT_DATE-INTERVAL '29 days',CURRENT_DATE,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON v.viewed_at::date=d.day::date GROUP BY d.day ORDER BY d.day")
+      pool.query("SELECT TO_CHAR(d.day,'Mon DD') AS day, COUNT(DISTINCT v.visitor_id)::int AS count FROM generate_series((NOW() AT TIME ZONE 'Africa/Nairobi')::date-INTERVAL '29 days',(NOW() AT TIME ZONE 'Africa/Nairobi')::date,INTERVAL '1 day') d(day) LEFT JOIN website_page_views v ON (v.viewed_at AT TIME ZONE 'Africa/Nairobi')::date=d.day::date GROUP BY d.day ORDER BY d.day")
     ]);
     res.set("Cache-Control", "no-store");
     const [paymentMethodClicks, paymentAttemptsByDay, paymentProviders] = await Promise.all([
