@@ -3714,6 +3714,125 @@ app.post(
 );
 
 // =====================================================
+// TUTOR-INITIATED MARKETPLACE REQUESTS
+// Learners must accept before a classroom is created.
+// =====================================================
+
+app.get("/api/tutor/marketplace-requests", requireTutor, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT i.id, 'registered'::text AS source_type, i.status, i.created_at, " +
+      "i.lesson_request_id, l.full_name AS learner_name, l.country AS learner_country, " +
+      "l.profile_photo AS learner_profile_photo, r.language, r.class_started_at " +
+      "FROM tutor_marketplace_invitations i JOIN users l ON l.id=i.learner_id " +
+      "LEFT JOIN tutor_lesson_requests r ON r.id=i.lesson_request_id WHERE i.tutor_id=$1 " +
+      "UNION ALL " +
+      "SELECT o.id, 'real'::text AS source_type, o.status, o.created_at, o.lesson_request_id, " +
+      "l.full_name AS learner_name, COALESCE(lr.country,l.country) AS learner_country, " +
+      "l.profile_photo AS learner_profile_photo, COALESCE(lr.languages[1],lr.subject) AS language, " +
+      "r.class_started_at FROM learner_offers o JOIN learner_requests lr ON lr.id=o.learner_request_id " +
+      "JOIN users l ON l.id=lr.learner_id LEFT JOIN tutor_lesson_requests r ON r.id=o.lesson_request_id " +
+      "WHERE o.teacher_id=$1 ORDER BY created_at DESC",
+      [req.session.user.id]
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ requests: result.rows });
+  } catch (error) {
+    console.error("Tutor marketplace request list:", error.message);
+    return res.status(500).json({ error: "Unable to load your sent teaching requests." });
+  }
+});
+
+app.patch("/api/learner/marketplace-requests/:source/:id/response", requireLearner, requireApprovedAccount, async (req, res) => {
+  const source = String(req.params.source || "").toLowerCase();
+  const requestId = validId(req.params.id);
+  const action = String(req.body && req.body.action || "").toLowerCase();
+  if (!requestId || !["registered", "real"].includes(source) || !["accept", "decline"].includes(action)) {
+    return res.status(400).json({ error: "Choose whether to accept or decline this teaching request." });
+  }
+  const table = source === "registered" ? "tutor_marketplace_invitations" : "learner_offers";
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    let found;
+    if (source === "registered") {
+      found = await client.query(
+        "SELECT i.id,i.learner_id,i.tutor_id,i.message,i.status,i.lesson_request_id, " +
+        "COALESCE((SELECT wanted FROM unnest(COALESCE(lp.languages_wanted,ARRAY[]::text[])) wanted " +
+        "WHERE EXISTS (SELECT 1 FROM unnest(COALESCE(tp.languages,ARRAY[]::text[])) offered " +
+        "WHERE lower(trim(offered))=lower(trim(wanted))) LIMIT 1),lp.languages_wanted[1],tp.languages[1],'Language') AS language " +
+        "FROM tutor_marketplace_invitations i JOIN tutor_profiles tp ON tp.user_id=i.tutor_id " +
+        "LEFT JOIN learner_profiles lp ON lp.user_id=i.learner_id " +
+        "WHERE i.id=$1 AND i.learner_id=$2 FOR UPDATE OF i",
+        [requestId, req.session.user.id]
+      );
+    } else {
+      found = await client.query(
+        "SELECT o.id,lr.learner_id,o.teacher_id AS tutor_id,o.message,o.status,o.lesson_request_id, " +
+        "COALESCE(lr.languages[1],lr.subject,tp.languages[1],'Language') AS language " +
+        "FROM learner_offers o JOIN learner_requests lr ON lr.id=o.learner_request_id " +
+        "JOIN tutor_profiles tp ON tp.user_id=o.teacher_id " +
+        "WHERE o.id=$1 AND lr.learner_id=$2 FOR UPDATE OF o",
+        [requestId, req.session.user.id]
+      );
+    }
+    if (!found.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Teaching request not found." });
+    }
+    const request = found.rows[0];
+    if (request.status !== "pending") {
+      if (request.status === "accepted" && request.lesson_request_id) {
+        await client.query("COMMIT");
+        return res.json({ status: "accepted", classroomRequestId: request.lesson_request_id, message: "You have already accepted this teaching request." });
+      }
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This teaching request has already been processed." });
+    }
+    let classroomRequestId = request.lesson_request_id;
+    if (action === "accept") {
+      const created = await client.query(
+        "INSERT INTO tutor_lesson_requests (learner_id,tutor_id,language,learning_goals,message,status) " +
+        "VALUES($1,$2,$3,$4,$5,'accepted') RETURNING id",
+        [request.learner_id, request.tutor_id, request.language || "Language",
+          "Tutor-initiated marketplace teaching request accepted by learner.",
+          request.message || "Marketplace teaching request."]
+      );
+      classroomRequestId = created.rows[0].id;
+      await client.query(
+        "UPDATE " + table + " SET status='accepted',lesson_request_id=$2 WHERE id=$1",
+        [requestId, classroomRequestId]
+      );
+    } else {
+      await client.query("UPDATE " + table + " SET status='declined' WHERE id=$1", [requestId]);
+    }
+    await client.query(
+      "INSERT INTO notifications(user_id,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)",
+      [request.tutor_id,
+        action === "accept" ? "Learner accepted your teaching request" : "Learner declined your teaching request",
+        action === "accept"
+          ? "Your teaching request was accepted. Open the learner's classroom from Tuitor Requests Sent."
+          : "Your teaching request was declined. You can continue matching with other learners.",
+        action === "accept" ? "marketplace_request_accepted" : "marketplace_request_declined",
+        requestId]
+    );
+    await client.query("COMMIT");
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      status: action === "accept" ? "accepted" : "declined",
+      classroomRequestId: classroomRequestId || null,
+      message: action === "accept" ? "Teaching request accepted. Your classroom is ready." : "Teaching request declined."
+    });
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (_) {}
+    console.error("Learner marketplace request response:", error.message);
+    return res.status(500).json({ error: "Unable to update this teaching request." });
+  } finally {
+    client.release();
+  }
+});
+
+// =====================================================
 // SAVE A LEARNER
 // =====================================================
 
