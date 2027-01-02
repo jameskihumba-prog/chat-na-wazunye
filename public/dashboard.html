@@ -1737,6 +1737,7 @@ body:has(#tutorDashboard:not([hidden])) {
       </div>
       <div class="account-tools">
         <button class="button secondary" type="button" id="openLearnerRequests">📨 My Requests (0)</button>
+        <button class="button secondary" type="button" id="openTutorInvitations">📩 Tuitor Requests (0)</button>
         <button class="button learner-edit-button" type="button"
           id="toggleLearnerProfile" aria-expanded="false"
           aria-controls="learnerProfilePanel">✏️ Edit Bio</button>
@@ -2051,6 +2052,12 @@ body:has(#tutorDashboard:not([hidden])) {
       <button class="request-modal-close" type="button" data-close-learner-requests aria-label="Close">×</button>
     </div>
     <div id="learnerRequestsList" class="learner-requests-list">Loading your requests...</div>
+  </section>
+</div>
+<div id="tutorInvitationsModal" class="request-modal-backdrop" hidden>
+  <section class="request-modal learner-requests-modal" role="dialog" aria-modal="true" aria-labelledby="tutorInvitationsTitle">
+    <div class="request-modal-head"><div><h2 id="tutorInvitationsTitle">📩 Tuitor Teaching Requests</h2><p class="muted">Invitations sent to you by tutors. Accept or decline each request here.</p></div><button class="request-modal-close" type="button" data-close-tutor-invitations aria-label="Close">×</button></div>
+    <div id="tutorInvitationsList" class="learner-requests-list">Loading teaching requests...</div>
   </section>
 </div>
 <div id="learnerRequestModal" class="request-modal-backdrop" hidden>
@@ -3056,6 +3063,53 @@ document.querySelectorAll("[data-close-learner-requests]").forEach(button=>butto
 document.getElementById("learnerRequestsModal").addEventListener("click",event=>{
   if(event.target.id==="learnerRequestsModal")event.currentTarget.hidden=true;
 });
+async function loadIncomingTutorInvitations(){
+  const list=document.getElementById("tutorInvitationsList"),button=document.getElementById("openTutorInvitations");
+  if(!list||!button)return;
+  try{
+    const response=await fetch("/api/notifications",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"Unable to load tuitor requests.");
+    const invitations=(Array.isArray(data.notifications)?data.notifications:[]).filter(n=>
+      ["marketplace_tutor_invitation","learner_offer"].includes(n.notification_type) &&
+      ["pending","accepted","declined"].includes(String(n.marketplace_request_status||"pending").toLowerCase()));
+    const pending=invitations.filter(n=>String(n.marketplace_request_status||"pending").toLowerCase()==="pending").length;
+    button.textContent="📩 Tuitor Requests ("+pending+")";list.replaceChildren();
+    if(!invitations.length){list.className="empty";list.textContent="No tuitor teaching requests yet.";return;}
+    list.className="learner-requests-list";
+    invitations.forEach(n=>{
+      const card=document.createElement("article");card.className="learner-request-card";
+      appendRequestText(card,"h3",n.teacher_name||n.title||"Tuitor teaching request");
+      appendRequestText(card,"p",n.message||"A tuitor has invited you to learn with them.");
+      if(n.created_at)appendRequestText(card,"p","Received: "+new Date(n.created_at).toLocaleString());
+      const status=String(n.marketplace_request_status||"pending").toLowerCase();
+      const statusEl=appendRequestText(card,"span",status.toUpperCase());statusEl.className="request-status "+status;
+      if(status==="pending"){
+        const actions=document.createElement("div");actions.className="request-summary-actions";
+        const accept=document.createElement("button");accept.type="button";accept.className="button primary";accept.textContent="Accept";
+        const decline=document.createElement("button");decline.type="button";decline.className="button secondary";decline.textContent="Decline";
+        const respond=async action=>{
+          accept.disabled=true;decline.disabled=true;
+          try{
+            const source=n.notification_type==="marketplace_tutor_invitation"?"registered":"real";
+            const answer=await fetch("/api/learner/marketplace-requests/"+encodeURIComponent(source)+"/"+encodeURIComponent(n.related_id)+"/response",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action})});
+            const result=await answer.json().catch(()=>({}));if(!answer.ok)throw new Error(result.error||"Unable to respond to this tuitor request.");
+            await fetch("/api/notifications/"+encodeURIComponent(n.id)+"/read",{method:"PATCH",credentials:"same-origin"});
+            await loadIncomingTutorInvitations();
+          }catch(error){appendRequestText(card,"p",error.message);accept.disabled=false;decline.disabled=false;}
+        };
+        accept.addEventListener("click",()=>respond("accept"));decline.addEventListener("click",()=>respond("decline"));actions.append(accept,decline);card.appendChild(actions);
+      }else if(status==="accepted"&&n.classroom_request_id){
+        const open=document.createElement("a");open.className="button primary";open.href="/classroom.html?requestId="+encodeURIComponent(n.classroom_request_id);open.textContent="Open classroom";card.appendChild(open);
+      }
+      list.appendChild(card);
+    });
+  }catch(error){button.textContent="📩 Tuitor Requests";list.className="empty";list.textContent=error.message;}
+}
+document.getElementById("openTutorInvitations").addEventListener("click",()=>{document.getElementById("tutorInvitationsModal").hidden=false;loadIncomingTutorInvitations();});
+document.querySelectorAll("[data-close-tutor-invitations]").forEach(button=>button.addEventListener("click",()=>{document.getElementById("tutorInvitationsModal").hidden=true;}));
+document.getElementById("tutorInvitationsModal").addEventListener("click",event=>{if(event.target.id==="tutorInvitationsModal")event.currentTarget.hidden=true;});
+
 async function loadTutorMarketplaceRequests(){
   const root=document.getElementById("tutorMarketplaceRequestsList");
   if(!root)return;
@@ -3198,6 +3252,8 @@ async function loadDashboard() {
       showLearnerDashboard(loggedInUser);
       hideMessage();
       await loadLearnerLessonRequests();
+      await loadIncomingTutorInvitations();
+      window.setInterval(loadIncomingTutorInvitations,15000);
       return;
     }
 
