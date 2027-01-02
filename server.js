@@ -276,7 +276,7 @@ app.post("/api/ads/:id/displayed", async (req, res) => {
 
 app.post("/api/payment-method-interest", async (req, res) => {
   const method = String(req.body && req.body.method || "").trim().toLowerCase();
-  const allowedMethods = new Set(["wise","payoneer","skrill","bank_transfer","international_mobile_money","bitcoin","usdt_trc20","usdt_erc20","usdc","stripe"]);
+  const allowedMethods = new Set(["wise","payoneer","skrill","bank_transfer","international_mobile_money","bitcoin","usdt_trc20","usdt_erc20","usdc","stripe","other_request"]);
   if (!allowedMethods.has(method)) return res.status(400).json({ error: "Invalid payment method." });
   try {
     await pool.query("INSERT INTO payment_method_clicks(method) VALUES($1)", [method]);
