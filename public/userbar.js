@@ -441,11 +441,14 @@
       if(!notifications.length){list.innerHTML='<div id="te-notification-empty">You have no notifications yet.</div>';return;}
       list.innerHTML=notifications.map(n=>{
         const pending=n.notification_type==="lesson_schedule_request"&&n.session_status==="pending";
+        const marketplaceSource=n.notification_type==="marketplace_tutor_invitation"?"registered":(n.notification_type==="learner_offer"?"real":"");
+        const marketplacePending=!!marketplaceSource&&n.marketplace_request_status==="pending";
+        const marketplaceAccepted=!!marketplaceSource&&n.marketplace_request_status==="accepted"&&n.classroom_request_id;
         const photo=safePhoto(n.teacher_photo);
         const person=pending?'<div class="te-notice-person">'+(photo?'<img class="te-notice-avatar" src="'+esc(photo)+'" alt="">':"")+'<span>'+esc(n.teacher_name||"Your teacher")+'</span></div>':"";
         const when=n.proposed_start_at?new Date(n.proposed_start_at).toLocaleString():new Date(n.created_at).toLocaleString();
-        const actions=pending?'<div class="te-notice-actions"><button class="te-notice-accept" data-action="accept" data-session="'+esc(n.related_id)+'">Accept time</button><button class="te-notice-decline" data-action="decline" data-session="'+esc(n.related_id)+'">Decline</button></div>':"";
-        return '<article class="te-notice-item '+(!n.is_read?"unread":"")+'" data-notice="'+esc(n.id)+'">'+person+'<strong>'+esc(n.title)+'</strong><div>'+esc(n.message)+'</div>'+(pending?'<div><b>Proposed time:</b> '+esc(when)+'</div>':"")+'<div class="te-notice-status" aria-live="polite"></div>'+actions+'</article>';
+        const actions=pending?'<div class="te-notice-actions"><button class="te-notice-accept" data-action="accept" data-session="'+esc(n.related_id)+'">Accept time</button><button class="te-notice-decline" data-action="decline" data-session="'+esc(n.related_id)+'">Decline</button></div>':(marketplacePending?'<div class="te-notice-actions"><button class="te-notice-accept" data-action="accept" data-source="'+marketplaceSource+'" data-request="'+esc(n.related_id)+'">Accept teaching request</button><button class="te-notice-decline" data-action="decline" data-source="'+marketplaceSource+'" data-request="'+esc(n.related_id)+'">Decline</button></div>':"");
+        return '<article class="te-notice-item '+(!n.is_read?"unread":"")+'" data-notice="'+esc(n.id)+'">'+person+'<strong>'+esc(n.title)+'</strong><div>'+esc(n.message)+'</div>'+(pending?'<div><b>Proposed time:</b> '+esc(when)+'</div>':"")+(marketplaceAccepted?'<a class="te-notice-open" href="/classroom.html?requestId='+encodeURIComponent(n.classroom_request_id)+'">Open classroom</a>':"")+'<div class="te-notice-status" aria-live="polite"></div>'+actions+'</article>';
       }).join("");
     }
     async function load(){
@@ -465,6 +468,14 @@
         const sessionId=actionButton.dataset.session,action=actionButton.dataset.action,buttons=actionButton.parentElement.querySelectorAll("button"),status=article.querySelector(".te-notice-status");
         buttons.forEach(b=>b.disabled=true);
         try{
+          if(actionButton.dataset.source){
+            const response=await fetch("/api/learner/marketplace-requests/"+encodeURIComponent(actionButton.dataset.source)+"/"+encodeURIComponent(actionButton.dataset.request)+"/response",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action})});
+            const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Unable to respond to this teaching request.");
+            status.textContent=data.message||"Your response has been saved.";
+            await fetch("/api/notifications/"+encodeURIComponent(article.dataset.notice)+"/read",{method:"PATCH",credentials:"same-origin"});
+            await load();
+            return;
+          }
           const response=await fetch("/api/learner/class-sessions/"+encodeURIComponent(sessionId),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({action})});
           const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Unable to respond to this class time.");
           status.textContent=data.message||(action==="accept"?"Class time accepted.":"Class time declined.");
