@@ -2624,6 +2624,8 @@ function renderTransactions(transactions) {
 }
 
 /* FINAL PHONE OVERRIDES: sent request cards must never collapse their text column */
+const tutorMarketplacePhoneStyles = document.createElement("style");
+tutorMarketplacePhoneStyles.textContent = `
 #tutorMarketplaceRequestsPanel,#tutorMarketplaceRequestsPanel *{box-sizing:border-box}
 #tutorMarketplaceRequestsPanel{width:100%;max-width:100%;min-width:0}
 #tutorMarketplaceRequestsList{width:100%;max-width:100%;min-width:0;overflow:hidden}
@@ -2635,6 +2637,8 @@ function renderTransactions(transactions) {
 #tutorMarketplaceRequestsList .request-status{max-width:100%;white-space:nowrap}
 #tutorMarketplaceRequestsList .request-summary-actions .button{max-width:100%;white-space:normal}
 @media(max-width:520px){#tutorMarketplaceRequestsPanel{margin:8px 0 12px!important}#tutorMarketplaceRequestsPanel .tutor-sent-requests-toggle{min-height:58px;padding:10px 12px;gap:7px}#tutorMarketplaceRequestsPanel .tutor-sent-requests-toggle small{font-size:10px}#tutorMarketplaceRequestsList{padding:0 9px 9px!important}#tutorMarketplaceRequestsList .request-summary{padding:9px!important}#tutorMarketplaceRequestsList .request-person-photo{width:42px!important;height:42px!important;flex-basis:42px!important}#tutorMarketplaceRequestsList .request-summary-copy strong{font-size:13px!important;line-height:1.3}#tutorMarketplaceRequestsList .request-summary-copy span{font-size:11px!important;line-height:1.35}}
+`;
+document.head.appendChild(tutorMarketplacePhoneStyles);
 
 /* TEACHER DATA */
 
