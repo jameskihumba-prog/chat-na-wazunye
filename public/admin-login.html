@@ -60,6 +60,5 @@ const form=document.getElementById("adminLogin"),button=document.getElementById(
 document.getElementById("showPassword").addEventListener("click",()=>{const p=document.getElementById("password");const visible=p.type==="password";p.type=visible?"text":"password";document.getElementById("showPassword").textContent=visible?"Hide":"Show"});
 form.addEventListener("submit",async event=>{event.preventDefault();errorBox.style.display="none";button.disabled=true;button.textContent="VERIFYING ADMIN ACCESS…";try{const response=await fetch("/api/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Unable to sign in. Check your details and try again.");window.location.assign("/admin.html")}catch(error){errorBox.textContent=error.message;errorBox.style.display="block";button.disabled=false;button.textContent="SECURE ADMIN SIGN IN  →"}});
 </script>
-<script src="/userbar.js" defer></script>
 </body>
 </html>
