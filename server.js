@@ -3391,7 +3391,7 @@ app.get("/api/marketplace", async (req, res) => {
          lr.preferred_schedule,
          lr.description,
          lr.created_at,
-         EXISTS (SELECT 1 FROM learner_offers lo WHERE lo.learner_request_id=lr.id AND lo.teacher_id=$5) AS has_requested,
+         EXISTS (SELECT 1 FROM learner_offers lo WHERE lo.learner_request_id=lr.id AND lo.teacher_id=$5 AND lo.status IN ('pending','accepted')) AS has_requested,
          'real' AS profile_type
        FROM learner_requests lr
        JOIN users u ON u.id = lr.learner_id
@@ -3401,7 +3401,7 @@ app.get("/api/marketplace", async (req, res) => {
          AND ($3::numeric IS NULL OR lr.budget >= $3)
          AND ($4::numeric IS NULL OR lr.budget <= $4)
        ORDER BY lr.created_at DESC`,
-      values
+      [...values, req.session.user?.role === "tutor" ? req.session.user.id : null]
     );
 
     const sampleResult = await pool.query(
@@ -3447,7 +3447,7 @@ app.get("/api/marketplace", async (req, res) => {
          NULL::text AS preferred_schedule,
          lp.bio AS description,
          u.created_at,
-         EXISTS (SELECT 1 FROM tutor_marketplace_invitations ti WHERE ti.learner_id=u.id AND ti.tutor_id=$3) AS has_requested,
+         EXISTS (SELECT 1 FROM tutor_marketplace_invitations ti WHERE ti.learner_id=u.id AND ti.tutor_id=$3 AND ti.status IN ('pending','accepted')) AS has_requested,
          'registered' AS profile_type
        FROM users u
        LEFT JOIN learner_profiles lp ON lp.user_id = u.id
