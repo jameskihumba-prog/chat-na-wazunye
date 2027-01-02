@@ -849,6 +849,7 @@
         throw new Error(offerResult.error || "Could not send the teaching request.");
       }
 
+      if (profile.profile_type !== "sample") profile.has_requested = true;
       if (button) {
         button.disabled = true;
         button.textContent = profile.profile_type === "sample" ? "PRACTICE REQUEST SAVED" : "REQUESTED";
@@ -940,6 +941,13 @@
     );
 
     joinButton.type = "button";
+    if (profile.profile_type !== "sample" && profile.has_requested) {
+      joinButton.disabled = true;
+      joinButton.textContent = "REQUEST SENT";
+      const status = element("p", "te-request-status", "Your request is already with this learner. The button will remain unavailable until the learner responds.");
+      status.style.cssText = "padding:12px;border-radius:10px;background:#eef3f0;color:#345747;font-weight:700;text-align:center;";
+      view.modal.appendChild(status);
+    }
 
     joinButton.addEventListener("click", function () {
       continueToJoin(profile, joinButton, view);
