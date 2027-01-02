@@ -3391,6 +3391,7 @@ app.get("/api/marketplace", async (req, res) => {
          lr.preferred_schedule,
          lr.description,
          lr.created_at,
+         EXISTS (SELECT 1 FROM learner_offers lo WHERE lo.learner_request_id=lr.id AND lo.teacher_id=$5) AS has_requested,
          'real' AS profile_type
        FROM learner_requests lr
        JOIN users u ON u.id = lr.learner_id
@@ -3446,6 +3447,7 @@ app.get("/api/marketplace", async (req, res) => {
          NULL::text AS preferred_schedule,
          lp.bio AS description,
          u.created_at,
+         EXISTS (SELECT 1 FROM tutor_marketplace_invitations ti WHERE ti.learner_id=u.id AND ti.tutor_id=$3) AS has_requested,
          'registered' AS profile_type
        FROM users u
        LEFT JOIN learner_profiles lp ON lp.user_id = u.id
@@ -3460,7 +3462,7 @@ app.get("/api/marketplace", async (req, res) => {
          ))
          AND ($2::text IS NULL OR u.country ILIKE '%' || $2 || '%')
        ORDER BY u.created_at DESC`,
-      values.slice(0, 2)
+      [...values.slice(0, 2), req.session.user?.role === "tutor" ? req.session.user.id : null]
     );
 
     res.set("Cache-Control", "no-store");
@@ -3623,8 +3625,8 @@ app.post(
            VALUES ($1,$2,$3)
            ON CONFLICT (learner_id, tutor_id)
            DO UPDATE SET message = EXCLUDED.message,
-                         status = 'pending',
-                         created_at = NOW()
+                         status = CASE WHEN tutor_marketplace_invitations.status='declined' THEN 'pending' ELSE tutor_marketplace_invitations.status END,
+                         created_at = CASE WHEN tutor_marketplace_invitations.status='declined' THEN NOW() ELSE tutor_marketplace_invitations.created_at END
            RETURNING id`,
           [id, req.session.user.id, message]
         );
@@ -4007,12 +4009,20 @@ app.get("/api/notifications", requireLogin, async (req, res) => {
               n.related_id, n.is_read, n.created_at,
               s.session_number, s.proposed_start_at, s.status AS session_status,
               CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.full_name ELSE NULL END AS teacher_name,
-              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.profile_photo ELSE NULL END AS teacher_photo
+              CASE WHEN n.notification_type = 'lesson_schedule_request' THEN teacher.profile_photo ELSE NULL END AS teacher_photo,
+              CASE WHEN n.notification_type='marketplace_tutor_invitation' THEN invitation.status
+                   WHEN n.notification_type='learner_offer' THEN learner_offer.status ELSE NULL END AS marketplace_request_status,
+              CASE WHEN n.notification_type='marketplace_tutor_invitation' THEN invitation.lesson_request_id
+                   WHEN n.notification_type='learner_offer' THEN learner_offer.lesson_request_id ELSE NULL END AS classroom_request_id
        FROM notifications n
        LEFT JOIN lesson_class_sessions s
          ON n.notification_type = 'lesson_schedule_request' AND s.id = n.related_id
        LEFT JOIN tutor_lesson_requests r ON r.id = s.lesson_request_id
        LEFT JOIN users teacher ON teacher.id = r.tutor_id
+       LEFT JOIN tutor_marketplace_invitations invitation
+         ON n.notification_type='marketplace_tutor_invitation' AND invitation.id=n.related_id
+       LEFT JOIN learner_offers learner_offer
+         ON n.notification_type='learner_offer' AND learner_offer.id=n.related_id
        WHERE n.user_id = $1
        ORDER BY n.created_at DESC
        LIMIT 100`,
