@@ -2623,6 +2623,19 @@ function renderTransactions(transactions) {
   area.replaceChildren(wrapper);
 }
 
+/* FINAL PHONE OVERRIDES: sent request cards must never collapse their text column */
+#tutorMarketplaceRequestsPanel,#tutorMarketplaceRequestsPanel *{box-sizing:border-box}
+#tutorMarketplaceRequestsPanel{width:100%;max-width:100%;min-width:0}
+#tutorMarketplaceRequestsList{width:100%;max-width:100%;min-width:0;overflow:hidden}
+#tutorMarketplaceRequestsList .request-summary{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;min-width:0!important;gap:7px!important;padding:10px!important;overflow:hidden!important}
+#tutorMarketplaceRequestsList .request-summary-person{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;max-width:100%!important;min-width:0!important;gap:10px!important}
+#tutorMarketplaceRequestsList .request-summary-copy{display:block!important;flex:1 1 0%!important;width:auto!important;min-width:0!important;max-width:100%!important;overflow:visible!important}
+#tutorMarketplaceRequestsList .request-summary-copy strong,#tutorMarketplaceRequestsList .request-summary-copy span{display:block!important;width:auto!important;max-width:100%!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important}
+#tutorMarketplaceRequestsList .request-summary-actions{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-width:0!important;gap:7px!important}
+#tutorMarketplaceRequestsList .request-status{max-width:100%;white-space:nowrap}
+#tutorMarketplaceRequestsList .request-summary-actions .button{max-width:100%;white-space:normal}
+@media(max-width:520px){#tutorMarketplaceRequestsPanel{margin:8px 0 12px!important}#tutorMarketplaceRequestsPanel .tutor-sent-requests-toggle{min-height:58px;padding:10px 12px;gap:7px}#tutorMarketplaceRequestsPanel .tutor-sent-requests-toggle small{font-size:10px}#tutorMarketplaceRequestsList{padding:0 9px 9px!important}#tutorMarketplaceRequestsList .request-summary{padding:9px!important}#tutorMarketplaceRequestsList .request-person-photo{width:42px!important;height:42px!important;flex-basis:42px!important}#tutorMarketplaceRequestsList .request-summary-copy strong{font-size:13px!important;line-height:1.3}#tutorMarketplaceRequestsList .request-summary-copy span{font-size:11px!important;line-height:1.35}}
+
 /* TEACHER DATA */
 
 function renderTutorData(data, loggedInUser) {
